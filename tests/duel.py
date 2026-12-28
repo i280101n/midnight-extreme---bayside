@@ -3,18 +3,19 @@ with sync_playwright() as w:
  b=w.chromium.launch(executable_path='/usr/bin/chromium',args=['--enable-unsafe-swiftshader'])
  p=b.new_page(viewport=dict(width=844,height=390),has_touch=True)
  errors=[]
+ p.on("console",lambda msg:print(msg.text) if msg.type=="log" else None)
  p.on('pageerror',lambda e:errors.append(str(e)))
  from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
  from threading import Thread
  server=ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler)
  Thread(target=server.serve_forever,daemon=True).start()
- p.add_init_script("window.__hold=true")
+ p.add_init_script("window.__hold=true; let seed=42; Math.random=()=> (seed=seed*16807%2147483647)/2147483647")
  p.goto(f'http://127.0.0.1:{server.server_port}/development/')
  p.tap('#start',timeout=30000)
  p.evaluate('__g.render();__g.drawHud();__g.hudDom()')
  assert p.evaluate("__g.mode==='drive' && __g.wx.tod>=1 && __g.others.some(e=>e.kind==='traffic')")
  p.tap('#flash')
- assert p.evaluate('!!__g.battle')
+ assert p.evaluate('__g.battle.gap>30')
  p.evaluate('__g.render();__g.drawHud();__g.hudDom()')
  p.screenshot(path='/tmp/check.png')
  p.evaluate("""()=>{
@@ -43,6 +44,10 @@ with sync_playwright() as w:
  }
  const tuned=build();
  check(tuned.hp>stock.hp && tuned.top>stock.top && tuned.resp>stock.resp && tuned.mu>stock.mu,'setup');
+ window.__bot=true;g.duel(r);let frames=0;
+ while(g.battle && frames<14400){tick(1);frames++}
+ check(!g.battle && Number.isFinite(a.v),"live race");
+ console.log("race",frames/120,g.G.wins,g.G.losses);
  }""")
  assert not errors,errors
  print('PASS: highway, flash, controls, SP, rewards, setup')

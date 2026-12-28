@@ -172,7 +172,7 @@ function bot(){ let tx = p.x, best = 1e9; for (const L of LANES){ let c = Math.a
 // ---------- battles ----------
 function findTarget(){ let t = null, bd = 60; for (const e of others) if (e.kind === 'rival' && !e.hunt){ const d = T.diff(e.s, p.s); if (d > 0 && d < bd){ bd = d; t = e; } } return t; }
 function flash(){ if (mode !== 'drive' || paused) return; flashT = .55; beep(); if (!battle && cool <= 0){ const t = findTarget(); if (t) startBattle(t); } }
-function startBattle(e){ const m = MOODS[e.r.mood]; battle = {e, t:0, lead:0, said:0}; p.sp = e.sp = 100; e.hunt = false;
+function startBattle(e){ const m = MOODS[e.r.mood]; battle = {e, gap:T.diff(e.s,p.s), t:0, lead:0, said:0}; p.sp = e.sp = 100; e.hunt = false;
   $('rn').textContent = e.r.name; $('rt').textContent = (e.r.boss ? 'Final rival' : e.r.wander ? 'Wanderer' : TEAMS[e.r.team].region + (e.r.leader ? ' leader' : '')) + ', ' + m.label.toLowerCase(); $('me').textContent = G.team; $('bars').hidden = false; speak(e, m.lines[Math.floor(Math.random()*2)]); $('msg').hidden = true; say.t = 0; }
 function battleStep(dt){
   const b = battle, d = T.diff(b.e.s, p.s), gap = Math.abs(d) - 5; b.t += dt; b.gap = d;
@@ -308,7 +308,7 @@ function drawHud(){
   hx.textAlign = 'left'; hx.font = F(700, 17); hx.fillStyle = f > .93 && G.opts.mt ? '#ff5a5f' : '#ffd01f'; hx.fillText(p.gear+1, cx-25*u, cy+52*u); hx.textBaseline = 'alphabetic';
   // tire heat: blue is cold, green bites, red is cooked
   { const bx = cx - rad - 17*u, by = cy - 34*u, bh = 78*u, q = clamp(p.tt/1.1, 0, 1), c = p.tt < .34 ? '#58a6ff' : p.tt < .8 ? '#35d46a' : p.tt < .95 ? '#ffd01f' : '#f0242f'; if (!port){ hx.fillStyle = 'rgba(10,8,14,.84)'; hx.fillRect(bx-2*u, by-2*u, 9*u, bh+4*u); hx.fillStyle = c; hx.fillRect(bx, by+bh*(1-q), 5*u, bh*q); } else { hx.fillStyle = 'rgba(10,8,14,.84)'; hx.fillRect(cx-rad, cy-rad-19*u, rad*2, 9*u); hx.fillStyle = c; hx.fillRect(cx-rad+2, cy-rad-17*u, (rad*2-4)*q, 5*u); }
-    hx.font = `600 ${12*u}px "Zen Kaku Gothic New","Noto Sans CJK JP",sans-serif`; hx.fillStyle = c; hx.textAlign = port ? 'left' : 'center'; hx.fillText('Tires', port ? cx-rad : bx+2*u, port ? cy-rad-23*u : by-7*u); }
+    hx.font = `600 ${12*u}px "Zen Kaku Gothic New","Noto Sans CJK JP",sans-serif`; if (!port){ hx.fillStyle = 'rgba(10,8,14,.84)'; hx.fillRect(bx-16*u,by-21*u,36*u,17*u); } hx.fillStyle = c; hx.textAlign = port ? 'left' : 'center'; hx.fillText('Tires', port ? cx-rad : bx+2*u, port ? cy-rad-23*u : by-7*u); }
   hx.font = '600 13px "Zen Kaku Gothic New","Noto Sans CJK JP",sans-serif'; hx.fillStyle = '#c9d8f4'; hx.textAlign = 'left'; hx.shadowColor = '#000'; hx.shadowBlur = 4; hx.fillText(WEATHER[wx.now].name, 14, port ? 82 : 26); hx.shadowBlur = 0;
   // boost gauge, bottle, distance to the car meet
   { const psi = p.psi||0, bx = port ? cx - rad + 6*u : cx - rad - 92*u, by = port ? cy - rad - 64*u : hh - 44*u, wd = 66*u, hot = p.knock > 1; hx.fillStyle = 'rgba(10,8,14,.82)'; hx.fillRect(bx-6*u, by-20*u, wd+12*u, 46*u); hx.textAlign = 'left'; hx.font = `900 ${17*u}px "Zen Kaku Gothic New","Noto Sans CJK JP",sans-serif`; hx.fillStyle = hot ? '#ff3b1d' : '#fff'; hx.fillText(psi.toFixed(1), bx, by-3*u); hx.font = `700 ${11*u}px "Zen Kaku Gothic New",sans-serif`; hx.fillText(hot ? 'KNOCK' : 'psi', bx+38*u, by-3*u);
@@ -372,8 +372,8 @@ function moveLot(d){ const o = order(), k = (o.indexOf(lotI) + d + o.length) % o
 function meet(){ const open = RIVALS.filter(r => available(G, r) && !r.boss), shuffle = a => a.map(v => [Math.random(), v]).sort((a,b) => a[0]-b[0]).map(v => v[1]), want = open.filter(r => G.beat[r.id] && r.who && r.who.perk && !G.crew.includes(r.id)), fresh1 = open.filter(r => !G.beat[r.id]); lotRivals = [...new Set([...shuffle(fresh1).sort((a,b) => (b.who?1:0)-(a.who?1:0)).slice(0,3), ...shuffle(want).slice(0,2), ...shuffle(open)])].slice(0,5); }
 function show(m){ mode = m; for (const [id, on] of [['title', m === 'title'], ['garage', m === 'garage'], ['play', m === 'drive'], ['meet', m === 'meet']]) $(id).hidden = !on; $('menu').hidden = true; news.length = 0; paused = false; document.body.dataset.mode = m; hudT = 0; }
 function goGarage(){ battle = null; others = []; $('bars').hidden = true; view = G.car; if (wx.tod > 2.4){ wx.tod = 0; } show('garage'); draw(); save(); }
-function goDrive(){ wx.tod = Math.max(1, wx.tod); spec0 = mySpec(); others = []; battle = null; Object.assign(p, {s:T.mod(p.s), x:1.75, h:0, v:26, st:0, gear:2, sh:0, sp:100, slip:0, yaw:0}); p.vy = p.r = p.acc = p.lat = p.h0 = 0; p.tt = .4; p.nos = 1; p.nosOn = false; p.psi = 0; p.knock = 0; $('nos').hidden = !spec0.shot; setWeather(['clear','clear','hot','cloud','rain'][Math.floor(Math.random()*5)], !G.wins); if (!G.wins) setWeather('clear', true); mode = 'warm'; populate(0); show('drive'); release(); spawnT = 0; hunterT = 40; cool = 1.5; $('shifts').hidden = !G.opts.mt; $('mir').hidden = !G.opts.mirror; $('gas').hidden = G.opts.auto; $('talk').hidden = $('near').hidden = true;
-  const r = RIVALS.find(r => available(G, r) && !G.beat[r.id] && !r.wander); if (r){
+function goDrive(encounter = true){ wx.tod = Math.max(1, wx.tod); spec0 = mySpec(); others = []; battle = null; Object.assign(p, {s:T.mod(p.s), x:1.75, h:0, v:26, st:0, gear:2, sh:0, sp:100, slip:0, yaw:0}); p.vy = p.r = p.acc = p.lat = p.h0 = 0; p.tt = .4; p.nos = 1; p.nosOn = false; p.psi = 0; p.knock = 0; $('nos').hidden = !spec0.shot; setWeather(['clear','clear','hot','cloud','rain'][Math.floor(Math.random()*5)], !G.wins); if (!G.wins) setWeather('clear', true); mode = 'warm'; populate(0); show('drive'); release(); spawnT = 0; hunterT = 40; cool = 1.5; $('shifts').hidden = !G.opts.mt; $('mir').hidden = !G.opts.mirror; $('gas').hidden = G.opts.auto; $('talk').hidden = $('near').hidden = true;
+  const r = RIVALS.find(r => available(G, r) && !G.beat[r.id] && !r.wander); if (r && encounter){
     // Leave room for the first pass in either lane.
     others = others.filter(e => T.diff(e.s, p.s) > 78);
     const rival = addRival(r, p.s + 34, p.v);
@@ -383,7 +383,7 @@ function goDrive(){ wx.tod = Math.max(1, wx.tod); spec0 = mySpec(); others = [];
     say('Flash to challenge. Stay ahead to drain their spirit.', 4);
   } else say('Look for returning rivals on the loop.', 4);
   audio(); }
-function duel(r){ audio(); goDrive(); others = others.filter(e => e.r !== r); p.v = 38; startBattle(addRival(r, p.s + 20, 38)); $('msg').hidden = true; }
+function duel(r){ audio(); goDrive(false); others = others.filter(e => e.r !== r); p.v = 38; startBattle(addRival(r, p.s + 20, 38)); $('msg').hidden = true; }
 function pause(){ if (mode !== 'drive' || paused) return; paused = true; release(); opts('mopts'); $('quit').disabled = !!battle; $('qmeet').hidden = !!battle; $('quit').textContent = battle ? 'Finish the battle first' : 'Back to the garage'; $('menu').hidden = false; }
 const OPTS = [['auto','Automatic gas'],['mt','Manual gears'],['help','Steering help'],['mirror','Rear mirror'],['snd','Sound'],['mph','Speed in mph']];
 function opts(id){ $(id).innerHTML = OPTS.map(([k,n]) => `<button class="opt" data-opt="${k}" aria-pressed="${!!G.opts[k]}"><span>${n}</span><b>${G.opts[k] ? 'On' : 'Off'}</b></button>`).join(''); }
