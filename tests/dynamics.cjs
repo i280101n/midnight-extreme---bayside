@@ -35,3 +35,13 @@ assert(spin>.5 && D.spin(spin,0,5,.5)<.1);
 assert(D.lateral(.2,0,spin)<D.lateral(.2,0,0));
 assert.equal(D.lateral(-.2,0,spin),-D.lateral(.2,0,spin));
 console.log('PASS',CARS.length,'cars, gear limits, drivetrain, boost and tire slip');
+assert(!D.clearance(-35,40,5,2.4)); // passes through lane during merge
+assert(!D.clearance(18,-10,5,1.25));
+assert(!D.clearance(7,30,5,1.25));
+assert(D.clearance(-30,-5,5,2.4));
+assert.equal(D.spiritRate(120,0,1),0);
+assert.equal(D.spiritRate(6,0,20),0);
+assert(D.spiritRate(25,10,12)<D.spiritRate(25,0,12));
+assert(D.spiritRate(25,0,12)<D.spiritRate(80,0,12));
+assert.equal(D.spiritRate(800,0,20),34);
+console.log('PASS merge conflicts, grace period, chase recovery and SP cap');

@@ -39,10 +39,10 @@ with sync_playwright() as w:
  for(const win of [false,true]){
    if(win)g.duel(r);
    const e=g.battle.e;
-   for(let i=0;i<2400 && g.battle;i++){
+   for(let i=0;i<4200 && g.battle;i++){
      e.s=a.s+(win?-100:100); tick(1);
    }
-   check(!g.battle && (win?g.G.wins===1 && g.G.beat[r.id]:g.G.losses===1),'outcome');
+   check(!g.battle && (win?g.G.wins===1 && g.G.beat[r.id]:g.G.losses===1),'outcome '+JSON.stringify([win,a.sp,e.sp,g.G.wins,g.G.losses]));
  }
  g.goGarage();g.tab='setup';g.draw();
  const car=g.G.car,o=g.G.owned[car],build=()=>spec(car,o.lv,o.st,o.vis),stock=build();
@@ -55,6 +55,21 @@ with sync_playwright() as w:
  while(g.battle && frames<14400){tick(1);frames++}
  check(!g.battle && Number.isFinite(a.v),"live race");
  console.log("race",frames/120,g.G.wins,g.G.losses);
+ window.__sim=true;
+ for(const weather of ['clear','rain']){
+   g.duel(r);g.setWeather(weather,true);
+   const count=g.G.wins+g.G.losses;
+   let i=0;
+   while(g.battle && i<14400){
+     tick(1);i++;
+     if(i%120===0) check([a.x,a.v,a.roll,a.pitch,a.frontSpin,a.rearSpin,...g.others.map(o=>o.v)].every(Number.isFinite),'finite simulation');
+   }
+   check(!g.battle && g.G.wins+g.G.losses===count+1,'unassisted '+weather);
+   console.log(weather,i/120,g.G.wins,g.G.losses);
+ }
+ const save=JSON.parse(JSON.stringify(g.G));
+ Object.assign(save.owned[car].st,{damping:3,frontTorque:-4,gear3:2});
+ check(g.merge(save) && g.G.owned[car].st.damping===3 && g.G.owned[car].st.frontTorque===-4 && g.G.owned[car].st.gear3===2,'save');
  }""")
  assert not errors,errors
  print('PASS: highway, flash, controls, SP, rewards, setup')

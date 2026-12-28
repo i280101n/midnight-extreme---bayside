@@ -182,6 +182,19 @@ function spec(id, lv = {}, st = {}, vis = {}){
 
 // Shared by the simulation and garage previews. Ratios are redline speed multipliers.
 const BaysideDynamics = Object.freeze({
+  clearance(distance, relativeSpeed, halfLengths, horizon) {
+    const buffer = halfLengths + 4;
+    return Math.abs(distance)>buffer &&
+      Math.sign(distance)*(distance + relativeSpeed*horizon)>buffer;
+  },
+  spiritRate(gap, closing, elapsed) {
+    // A recovering chaser earns relief, never free SP. No drain while overlapping.
+    if (elapsed<=1.2 || gap<=7) return 0;
+    const ramp = Math.min(1,(elapsed-1.2)/6);
+    const pressure = Math.min(34,(gap-7)*.092);
+    const recovery = 1 - .45*Math.max(0,Math.min(1,closing/10));
+    return pressure*ramp*recovery;
+  },
   gear(speed, current, spec, throttle, braking) {
     const limits = spec.gears;
     if (current > 0 && speed < limits[current-1]*(braking ? .88 : throttle ? .8 : .58))

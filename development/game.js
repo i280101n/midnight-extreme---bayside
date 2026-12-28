@@ -60,6 +60,17 @@ function populate(dt){
   if (rv < 3 && spawnT < 0){ spawnT = 3; const nb = pool.filter(r => !G.beat[r.id] && !r.wander), use = nb.length && Math.random() < .85 ? nb : pool.filter(r => !r.wander); if (use.length) addRival(use[Math.floor(Math.random()*use.length)], p.s + 240 + Math.random()*300, 31); }
 }
 
+// Reject merges across a closing vehicle, including one already targeting this lane.
+function laneClear(e, lane){
+  if (Math.abs(e.x-lane) > 3.6) return false;
+  for (let i=0; i<=others.length; i++){
+    const o = i===others.length ? p : others[i];
+    if (o===e || (Math.abs(o.x-lane)>2.3 && Math.abs((o.tx??o.x)-lane)>2.3)) continue;
+    if (!BaysideDynamics.clearance(T.diff(o.s,e.s), o.v-e.v,
+        (e.L+(o.L||4.4))/2, e.kind==='traffic' ? 2.4 : 1.25)) return false;
+  }
+  return true;
+}
 function aiStep(e, dt){
   const fast = battle && battle.e === e, rel = T.diff(e.s, p.s);
   e.hitT -= dt; e.think -= dt;
@@ -72,19 +83,28 @@ function aiStep(e, dt){
   let block = 1e9, bv = 0;
   if (e.think < 0){
     e.think = fast ? .16 : e.kind === 'traffic' ? 1.5 + Math.random()*4 : .5;
-    if (e.kind === 'traffic'){ if (Math.random() < .12 && !battle && Math.abs(rel) > 60) { const j = LANES.indexOf(e.tx), g = LANES[clamp(j + (Math.random()<.5?1:-1), 0, 3)]; if ([...others, p].every(o => o === e || (Math.abs(o.x-g) > 2 && Math.abs((o.tx === undefined ? o.x : o.tx)-g) > 2) || Math.abs(T.diff(o.s, e.s) + (o.v-e.v)*1.5) > 14 && Math.abs(T.diff(o.s, e.s)) > 14)) e.tx = g; } }
-    else { let best = 1e9; for (const L of LANES){ let c = Math.abs(L - e.x)*.7;
+    if (e.kind === 'traffic'){ if (Math.random() < .12 && !battle && Math.abs(rel) > 60) { const j = LANES.indexOf(e.tx), g = LANES[clamp(j + (Math.random()<.5?1:-1), 0, 3)]; if (laneClear(e,g)) e.tx = g; } }
+    else { let best = 1e9; for (const L of LANES){
+        if (L !== e.tx && !laneClear(e,L)) continue;
+        let c = Math.abs(L - e.x)*.7 + (L===e.tx ? 0 : 2);
         for (const o of [...others, p]){ if (o === e) continue; const d = T.diff(o.s, e.s), reach = clamp((e.v - o.v)*3.2, 26, 170); if (d > -5 && d < reach && Math.abs(o.x - L) < 2.4) c += (1 - d/reach)*40 + 6; if (d > -9 && d < 6 && Math.abs(o.x - L) < 2.3 && Math.abs(L - e.x) > 1) c += 30; }
         if (fast && rel > 4 && rel < 45){ const b = e.r.mood === 'blocker' ? 5 : e.r.leader ? 1.6 : 0; c += b*Math.abs(L - p.x)*.8; }
         c += T.curv(e.s + e.v)*L*(fast ? -180 : 0);
         if (c < best){ best = c; e.tx = L; } } }
   }
   for (const o of [...others, p]){ if (o === e) continue; const d = T.diff(o.s, e.s) - (e.L + (o.L||4.4))/2; if (d > -2 && d < block && Math.abs(o.x - e.x) < (o.W||1.75)/2 + e.W/2 + .15){ block = d; bv = o.v; } }
-  if (block < 90 && e.v > bv){ const safe = Math.sqrt(bv*bv + 2*(fast ? 9 : 5)*Math.max(0, block-(fast?1:5))); vt = Math.min(vt, safe); }
+  if (block < 180){
+    const reserve = (fast ? 1.5 : 3) + e.v*(fast ? .25 : .85);
+    const closing = Math.max(0,e.v-bv);
+    const space = block - reserve - closing*.25;
+    const brake = (fast ? 8 : 4.5)*roadGrip(e.s);
+    const safe = space > 0 ? bv + Math.sqrt(2*brake*space) : Math.max(0,bv+space*.7);
+    vt = Math.min(vt,safe);
+  }
   let a;
   if (e.kind === 'traffic') a = clamp((vt - e.v)*1.2, -7, 1.6);
   else { const S = e.spec, pull = Math.min(S.launch*S.mu*roadGrip(e.s)*9.8*.8, S.P*.9*e.pow*ease/(S.m*Math.max(e.v, 7))) - .6*S.cda*1.2*e.v*e.v/S.m - .12; a = vt > e.v ? Math.min(pull, (vt - e.v)*4) : clamp((vt - e.v)*3, -S.brk, 0); if (!fast && !e.hunt) a = clamp(a, -7, 2.5); }
-  e.brk = a < -1.5 ? 1 : 0; e.v = Math.max(5, e.v + a*dt);
+  e.brk = a < -1.5 ? 1 : 0; e.v = Math.max(0, e.v + a*dt);
   const k = T.curv(e.s), vx = clamp((e.tx - e.x)*1.7, -1, 1)*Math.min(e.kind === 'traffic' ? 1.6 : 6, e.v*.11); e.vx = mix(e.vx||0, vx, Math.min(1, dt*5)); e.x = clamp(e.x + e.vx*dt, -6.6, 6.6);
   e.s = T.mod(e.s + e.v*dt/(1 - e.x*k));
 }
@@ -196,12 +216,18 @@ function bot(){ let tx = p.x, best = 1e9; for (const L of LANES){ let c = Math.a
 
 // ---------- battles ----------
 function findTarget(){ let t = null, bd = 60; for (const e of others) if (e.kind === 'rival' && !e.hunt){ const d = T.diff(e.s, p.s); if (d > 0 && d < bd){ bd = d; t = e; } } return t; }
-function flash(){ if (mode !== 'drive' || paused) return; flashT = .55; beep(); if (!battle && cool <= 0){ const t = findTarget(); if (t) startBattle(t); } }
+function flash(){ if (mode !== 'drive' || paused) return; flashT = .55; beep(); if (!battle && cool <= 0){ const t = findTarget(); if (t) startBattle(t);
+    else say('Get within 60 m behind a marked rival, then flash.', 2); } }
 function startBattle(e){ const m = MOODS[e.r.mood]; battle = {e, gap:T.diff(e.s,p.s), t:0, lead:0, said:0}; p.sp = e.sp = 100; e.hunt = false;
   $('rn').textContent = e.r.name; $('rt').textContent = (e.r.boss ? 'Final rival' : e.r.wander ? 'Wanderer' : TEAMS[e.r.team].region + (e.r.leader ? ' leader' : '')) + ', ' + m.label.toLowerCase(); $('me').textContent = G.team; $('bars').hidden = false; speak(e, e.r.who && e.r.who.line && !G.beat[e.r.id] ? e.r.who.line : m.lines[Math.floor(Math.random()*2)], 'smirk'); $('msg').hidden = true; say.t = 0; }
 function battleStep(dt){
-  const b = battle, d = T.diff(b.e.s, p.s), gap = Math.abs(d) - 5; b.t += dt; b.gap = d;
-  if (b.t > 1.2 && gap > 9){ const r = Math.min(34, (gap - 9)*.085 + .9)*clamp((b.t - 1)/7, .15, 1); hurt(d > 0 ? p : b.e, r*dt*(d > 0 ? 1 - .12*Math.min(1, perk('sp')) : 1)); }
+  const b = battle, d = T.diff(b.e.s,p.s);
+  b.t += dt;
+  b.gap = d;
+  const behind = d > 0;
+  const closing = behind ? p.v-b.e.v : b.e.v-p.v;
+  const rate = BaysideDynamics.spiritRate(Math.abs(d),closing,b.t);
+  if (rate) hurt(behind ? p : b.e, rate*dt*(behind ? 1-.12*Math.min(1,perk('sp')) : 1));
   const lead = d > 3 ? -1 : d < -3 ? 1 : 0; if (lead && lead !== b.lead){ if (b.lead && talk.t <= 0) speak(b.e, MOODS[b.e.r.mood][lead < 0 ? 'ahead' : 'behind']); b.lead = lead; }
   if (p.sp <= 0 || b.e.sp <= 0) endBattle(b.e.sp <= 0 && p.sp > 0);
 }
