@@ -172,6 +172,7 @@ function spec(id, lv = {}, st = {}, vis = {}){
     df: .00010 * (1 + .45*L('aero') + .5*S('down') + pick('kit',[0,-.05,.05,.3])),
     brk: c.brk * 9.8 * (1.05 + .1*L('brake') + .03*L('tire') - .05*S('bias')), bias: S('bias'),
     launch: c.launch * (1 + .05*L('tire') + pick('tire',[0,-.04,.02,0,.09]) - .02*V('camber')), shift: .34 - .06*L('gear'),
+    rideFrequency: 10 + 2*S('stiff') + .35*L('susp'), // radians per second
     resp: (5.2 + .6*L('susp') + 1.8*S('steer'))*(1 + pick('tire',[0,.14,0,.12,-.2]) + .02*V('low')), low: .5 - .12*S('boost'),
     gears: [.2,.33,.48,.65,.83,1.03].map(k => k*top)};
 }

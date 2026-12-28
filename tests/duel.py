@@ -28,7 +28,7 @@ with sync_playwright() as w:
  const check=(ok,msg)=>{if(!ok)throw Error(msg)};
  const press=(id,on)=>document.getElementById(id).dispatchEvent(new PointerEvent(on?'pointerdown':'pointerup'));
  press('gas',true); tick(120); check(a.v>26 && a.psi>0,'acceleration');
- press('brake',true);let v=a.v;tick(60);check(a.v<v,'brakes');
+ press('brake',true);let v=a.v;tick(60);check(a.v<v && a.pitch>0,'brakes and pitch');
  press('brake',false);press('gas',false);
  dispatchEvent(new KeyboardEvent('keydown',{key:'a'}));tick(12);check(a.st<0,'turn');
  dispatchEvent(new KeyboardEvent('keyup',{key:'a'}));tick(24);check(a.st===0,'center');
@@ -48,7 +48,7 @@ with sync_playwright() as w:
    const el=document.getElementById('s-'+id);el.value=4;el.dispatchEvent(new Event('input',{bubbles:true}));
  }
  const tuned=build();
- check(tuned.hp>stock.hp && tuned.top>stock.top && tuned.resp>stock.resp && tuned.mu>stock.mu,'setup');
+ check(tuned.hp>stock.hp && tuned.top>stock.top && tuned.resp>stock.resp && tuned.mu>stock.mu && tuned.rideFrequency>stock.rideFrequency,'setup');
  window.__bot=true;g.duel(r);let frames=0;
  while(g.battle && frames<14400){tick(1);frames++}
  check(!g.battle && Number.isFinite(a.v),"live race");

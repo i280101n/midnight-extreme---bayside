@@ -22,7 +22,7 @@ const powerAt = (f, low) => f <= .9 ? low + (1-low)*Math.pow(Math.sin(f/.9*Math.
 
 let mode = 'title', paused = false, time = 0, battle = null, others = [], spec0 = null, target = null;
 let shake = 0, flashT = 0, talk = {t:0}, hunterT = 35, spawnT = 0, cool = 0;
-const p = {s:120, x:1.75, h:0, v:30, st:0, gear:3, rpm:4000, sh:0, sp:100, slip:0, hitT:0, brk:0, thr:0, yaw:0, roll:0, tt:.4, vy:0, r:0, acc:0, lat:0, h0:0};
+const p = {s:120, x:1.75, h:0, v:30, st:0, gear:3, rpm:4000, sh:0, sp:100, slip:0, hitT:0, brk:0, thr:0, yaw:0, roll:0, pitch:0, rollRate:0, pitchRate:0, tt:.4, vy:0, r:0, acc:0, lat:0, h0:0};
 const inp = {steer:0, gas:0, brake:0};
 // ---------- sky, weather and tires ----------
 const wx = {tod:.86, now:'clear', left:90, grip:1, heat:1, air:.3, wet:0, cloud:.35};
@@ -162,7 +162,15 @@ function playerStep(dt){
     if (im > 1.2 && p.hitT <= 0){ hurt(p, 3 + im*1.9); p.hitT = .5; thump(im/9); p.v *= 1 - Math.min(.45, im*.035); sparks = .4; } else { p.v -= 5*dt; hurt(p, 5*dt); sparks = Math.max(sparks, .12); }
     p.h = -p.h*.3; }
   for (const o of others) contact(p, o, true);
-  p.roll = mix(p.roll, -p.lat*.0032, Math.min(1, dt*7)); p.pitch = mix(p.pitch||0, -clamp(p.acc, -12, 9)*.0025, Math.min(1, dt*7));
+  // Damped chassis response at the fixed 120 Hz physics step.
+  const omega = S.rideFrequency;
+  const compliance = (10 / omega) ** 2;
+  const rollTarget = -clamp(p.lat, -15, 15)*.0032*compliance;
+  const pitchTarget = -clamp(p.acc, -12, 9)*.0025*compliance;
+  p.rollRate += ((rollTarget - p.roll)*omega*omega - 1.5*omega*p.rollRate)*dt;
+  p.pitchRate += ((pitchTarget - p.pitch)*omega*omega - 1.6*omega*p.pitchRate)*dt;
+  p.roll += p.rollRate*dt;
+  p.pitch += p.pitchRate*dt;
 }
 let sparks = 0;
 
@@ -398,7 +406,7 @@ function meet(){ const open = RIVALS.filter(r => available(G, r) && !r.boss), sh
 function show(m){ mode = m; for (const [id, on] of [['title', m === 'title'], ['garage', m === 'garage'], ['play', m === 'drive'], ['meet', m === 'meet'], ['story', m === 'story']]) $(id).hidden = !on; $('menu').hidden = true; news.length = 0; paused = false; document.body.dataset.mode = m; hudT = 0; }
 const warm = [...NPCS, ...PATROL], stock = () => { for (const r of RIVALS) if (available(G, r) && !G.beat[r.id] && !warm.includes(r.car) && !store[r.car]) warm.push(r.car); };
 function goGarage(){ stock(); battle = null; others = []; $('bars').hidden = true; view = G.car; if (wx.tod > 2.9) wx.tod = .86; show('garage'); draw(); save(); }
-function goDrive(encounter = true){ wx.tod = Math.max(1, wx.tod); spec0 = mySpec(); others = []; battle = null; Object.assign(p, {s:T.mod(p.s), x:1.75, h:0, v:26, st:0, gear:2, sh:0, sp:100, slip:0, yaw:0}); p.vy = p.r = p.acc = p.lat = p.h0 = 0; p.tt = .4; p.km0 = G.km; p.nos = 1; p.nosOn = false; p.psi = 0; p.knock = 0; $('nos').hidden = !spec0.shot; setWeather(['clear','clear','hot','cloud','rain'][Math.floor(Math.random()*5)], !G.wins); if (!G.wins) setWeather('clear', true); mode = 'warm'; populate(0); show('drive'); release(); spawnT = 0; hunterT = 40; cool = 1.5; $('shifts').hidden = !G.opts.mt; $('mir').hidden = !G.opts.mirror; $('gas').hidden = G.opts.auto; $('talk').hidden = $('near').hidden = true;
+function goDrive(encounter = true){ wx.tod = Math.max(1, wx.tod); spec0 = mySpec(); others = []; battle = null; Object.assign(p, {s:T.mod(p.s), x:1.75, h:0, v:26, st:0, gear:2, sh:0, sp:100, slip:0, yaw:0}); p.vy = p.r = p.acc = p.lat = p.h0 = 0; p.roll = p.pitch = p.rollRate = p.pitchRate = 0; p.tt = .4; p.km0 = G.km; p.nos = 1; p.nosOn = false; p.psi = 0; p.knock = 0; $('nos').hidden = !spec0.shot; setWeather(['clear','clear','hot','cloud','rain'][Math.floor(Math.random()*5)], !G.wins); if (!G.wins) setWeather('clear', true); mode = 'warm'; populate(0); show('drive'); release(); spawnT = 0; hunterT = 40; cool = 1.5; $('shifts').hidden = !G.opts.mt; $('mir').hidden = !G.opts.mirror; $('gas').hidden = G.opts.auto; $('talk').hidden = $('near').hidden = true;
   const r = RIVALS.find(r => available(G, r) && !G.beat[r.id] && !r.wander); if (r && encounter){
     // Leave room for the first pass in either lane.
     others = others.filter(e => T.diff(e.s, p.s) > 78);
