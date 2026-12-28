@@ -102,7 +102,9 @@ function contact(a, b, isP){ // a hits b
 }
 
 // boost builds with revs and throttle; past what the engine can hold it starts to knock
-function turbo(S, f, dt){ const goal = S.psi*clamp((f - .28)/.34, 0, 1); p.psi = p.psi||0; p.psi += (goal - p.psi)*Math.min(1, dt/(p.psi < goal ? S.lag : .12)); const over = p.psi > S.safe + .2; p.knock = clamp((p.knock||0) + (over ? dt*(p.psi - S.safe)*.09 : -dt), 0, 1.6);
+function turbo(S, f, dt){
+  p.psi = BaysideDynamics.pressure(p.psi||0, S, f, p.thr, p.sh > 0, dt);
+  const over = p.psi > S.safe + .2; p.knock = clamp((p.knock||0) + (over ? dt*(p.psi - S.safe)*.09 : -dt), 0, 1.6);
   if (p.knock > 1 && !p.warned){ p.warned = 1; say('Engine is knocking. Lift, or turn the boost down in Setup.', 3); } if (p.knock <= 0) p.warned = 0; return (.7 + .34*(S.psi ? p.psi/S.psi : 1))*(p.knock > 1 ? .8 : 1); }
 const assisted = () => mode !== 'drive' || G.opts.help || (window.__bot && !window.__sim);
 function playerStep(dt){
@@ -110,9 +112,14 @@ function playerStep(dt){
   p.hitT -= dt; { const unwind = p.st*(inp.steer - p.st) < 0; const q = S.resp*dt*(unwind ? 1.65 : 1)*(assisted() ? 1.4 : .95/(1 + p.v/55)); p.st += clamp(inp.steer - p.st, -q, q); };
   p.thr = inp.gas; p.brk = inp.brake;
   // gearbox
-  if (p.sh > 0) p.sh -= dt;
-  const rf = v/S.gears[p.gear];
-  if (!G.opts.mt || mode !== 'drive'){ if (p.sh <= 0){ if (rf > .955 && p.gear < 5){ p.gear++; p.sh = S.shift; } else if (p.gear > 0 && v/S.gears[p.gear-1] < (p.thr > .5 ? .8 : .6)){ p.gear--; p.sh = S.shift*.5; } } }
+  p.sh = Math.max(0, p.sh-dt);
+  if ((!G.opts.mt || mode !== 'drive') && !p.sh){
+    const next = BaysideDynamics.gear(v,p.gear,S,p.thr,p.brk);
+    if (next !== p.gear){
+      p.sh = S.shift*(next < p.gear ? .55 : 1);
+      p.gear = next;
+    }
+  }
   const f = clamp(v/S.gears[p.gear], .1, 1.03); p.rpm = mix(p.rpm, REDLINE*Math.max(.12, f), Math.min(1, dt*14));
   // forces
   const tg = mode === 'drive' ? tireGrip(p.tt)*roadGrip(p.s)*(wx.wet > .5 ? 1 + .08*perk('wet') : 1) : 1, mu = S.mu*tg*(assisted() ? 1 : .93), k0 = p.s; let draft = 1, scrub = 0;
@@ -121,10 +128,12 @@ function playerStep(dt){
   // Resolve nitrous before computing torque, including the final partial dose.
   p.nosOn = !!inp.nos && S.shot > 0 && p.nos > 0 && p.thr > 0 && p.sh <= 0 && f < 1.02;
   const dose = p.nosOn ? Math.min(1, p.nos*NOS[S.shot].t/dt) : 0;
-  const drag = (.6*S.cda*1.2*v*v/S.m)*draft + .12, eng = p.thr > 0 && p.sh <= 0 && f < 1.02 ? p.thr*(S.P*powerAt(f, S.low)*(mode === 'drive' ? turbo(S, f, dt) : 1) + (p.nosOn ? dose*NOS[S.shot].hp*745.7*.86 : 0))/(S.m*Math.max(v, 7)) : 0;
-  if (p.thr <= 0 || p.sh > 0) p.psi = Math.max(0, (p.psi||0) - (p.sh > 0 ? 14 : 34)*dt), p.knock = Math.max(0, (p.knock||0) - dt*2);
+  const boostPower = mode === 'drive' ? turbo(S,f,dt) : 1;
+  const drag = (.6*S.cda*1.2*v*v/S.m)*draft + .12, eng = p.thr > 0 && p.sh <= 0 && f < 1.02 ? p.thr*(S.P*powerAt(f, S.low)*boostPower + (p.nosOn ? dose*NOS[S.shot].hp*745.7*.86 : 0))/(S.m*Math.max(v, 7)) : 0;
+
   if (p.nosOn){ p.nos = Math.max(0, p.nos - dt/NOS[S.shot].t); shake = Math.max(shake, .12); }
   if (assisted()){
+    p.frontSpin = p.rearSpin = 0;
     const grip = mu*9.8 + S.df*9.8*v*v*tg; let a = Math.min(S.launch*mu*9.8*.8, eng);
     if (p.brk > 0) a -= p.brk*S.brk*tg; else if (!p.thr) a -= .5 + v*.012; a -= drag;
     const yawMax = v < 12 ? v*.075 : .9, auth = Math.min(grip*.95, v*yawMax), want = p.st*auth + k*v*v*.86, cap = grip*(p.brk > 0 ? .8 + .12*S.bias : 1)*(1 - .05*S.bump*(.5+.5*Math.sin(p.s*.7)));
@@ -141,25 +150,29 @@ function playerStep(dt){
     const wf = {FF:.62, FR:.53, MR:.43, RR:.39, AWD:.565}[S.layout], L = 2.55, A = L*(1-wf), B = L*wf, down = S.df*9.8*v*v, psi0 = p.h + p.yaw;
     let vy = p.vy, vx = Math.max(.5, Math.sqrt(Math.max(.25, v*v - vy*vy))), r = p.r; const shift = clamp(p.acc||0, -12, 9)*.5/L;
     const bumpy = 1 - .05*S.bump*(.5+.5*Math.sin(p.s*.7)), Nf = Math.max(1, 9.8*wf - shift + down*.45), Nr = Math.max(1, 9.8*(1-wf) + shift + down*.55), muF = mu*bumpy*(1 + .012*Math.min(S.camber,2) - .012*Math.max(0,S.camber-2)), muR = mu*bumpy*(1.055 + S.wing);
-    const front = {FF:1, AWD:.4}[S.layout] || 0; let xf = 0, xr = 0; const pull = Math.min(eng, S.launch*mu*9.8*.95); xf += pull*front; xr += pull*(1-front);
+    const front = S.frontShare; let xf = 0, xr = 0; const pull = Math.min(eng, S.launch*mu*9.8*.95); xf += pull*front; xr += pull*(1-front);
     if (p.brk > 0){ const b = p.brk*S.brk*tg, bf = .64 - .1*S.bias; xf -= b*bf; xr -= b*(1-bf); } else if (!p.thr){ const b = .5 + v*.014; xf -= b*front; xr -= b*(1-front); }
-    const capF = muF*Nf, capR = muR*Nr; xf = clamp(xf, -capF*.92, capF*.96); xr = clamp(xr, -capR*.86, capR*.96);
+    const capF = muF*Nf, capR = muR*Nr;
+    p.frontSpin = BaysideDynamics.spin(p.frontSpin||0,xf,capF,dt);
+    p.rearSpin = BaysideDynamics.spin(p.rearSpin||0,xr,capR,dt);
+    xf = clamp(xf, -capF*.92, capF*.96); xr = clamp(xr, -capR*.86, capR*.96);
     const beta = Math.atan2(vy, vx), lock = Math.min(.5, L*mu*9.8/Math.max(v*v, 60) + .092 + .01*S.soft), dl = p.st*lock, counter = Math.sign(p.st) === Math.sign(beta) ? Math.abs(beta)*Math.abs(p.st) : 0, de = clamp(dl + Math.sign(p.st)*counter, -.6, .6);
-    const curve = a => Math.sin(1.42*Math.atan((13 - 3*S.soft)*a)), af = Math.atan2(vy + A*r, vx) - de, ar = Math.atan2(vy - B*r, vx);
-    const yf = -capF*Math.sqrt(1 - (xf/capF)**2)*curve(af), yr = -capR*Math.sqrt(1 - (xr/capR)**2)*curve(ar), low = clamp(v/7, 0, 1);
+    const af = Math.atan2(vy + A*r, vx) - de, ar = Math.atan2(vy - B*r, vx);
+    const yf = -capF*Math.sqrt(1 - (xf/capF)**2)*BaysideDynamics.lateral(af,S.soft,p.frontSpin), yr = -capR*Math.sqrt(1 - (xr/capR)**2)*BaysideDynamics.lateral(ar,S.soft,p.rearSpin), low = clamp(v/7, 0, 1);
     const ax = xf*Math.cos(de) + xr - yf*Math.sin(de) - drag, ay = yf*Math.cos(de) + yr + xf*Math.sin(de);
     vx = Math.max(.1, vx + (ax + vy*r)*dt); vy = (vy + (ay - vx*r)*dt)*(1 - (1-low)*.2); r += (A*(yf*Math.cos(de) + xf*Math.sin(de)) - B*yr)/1.75*dt; r -= r*(1.5 + v*.018 + (1-low)*8)*dt; r = clamp(r, -2.2, 2.2);
     vy = clamp(vy, -vx*1.1, vx*1.1); const b2 = Math.atan2(vy, vx); p.v = Math.hypot(vx, vy);
+    if (!p.thr && v < .55 && p.v <= .51) p.v = vy = r = 0;
     let psi = psi0 + r*dt; const h = psi + b2, ds = p.v*Math.cos(h)*dt/(1 - p.x*k); p.s = T.mod(p.s + ds); psi -= k*ds; p.x += p.v*Math.sin(h)*dt;
     p.h = clamp(psi + b2, -1.2, 1.2); p.yaw = -b2; p.vy = vy; p.r = r; p.acc = ax; p.lat = ay; const pk = .13; p.slip = clamp(Math.max(Math.abs(af), Math.abs(ar))/pk - .95, 0, 1.2)*clamp(v/8,0,1); scrub = Math.min(1.8, Math.max(Math.abs(af), Math.abs(ar))/pk); p.h0 = p.h;
   }
   G.km += mode === 'drive' ? p.v*dt/1000 : 0;
   // tires warm with work, cool toward the night air
-  const work = scrub*scrub*.045 + Math.abs(p.acc)*.0022 + v*.00022; p.tt = clamp(p.tt + (work*wx.heat*S.heat*(1 - .25*Math.min(1, perk('heat'))) - (p.tt - wx.air)*(.05 + v*.0006))*dt, 0, 1.3);
+  const work = .025*((p.frontSpin||0)+(p.rearSpin||0)) + scrub*scrub*.045 + Math.abs(p.acc)*.0022 + v*.00022; p.tt = clamp(p.tt + (work*wx.heat*S.heat*(1 - .25*Math.min(1, perk('heat'))) - (p.tt - wx.air)*(.05 + v*.0006))*dt, 0, 1.3);
   const lim = T.W - (BODY[G.car].g[1]/2) - .05;
   const rp = p.x > lim-.1 && T.ramp(Math.floor(p.s/T.ds)); if (rp && rp.e.n === 15 && rp.q > 8 && rp.open && mode === 'drive' && !battle && !window.__sim && inp.steer > .05){ p.x = lim; setTimeout(goMeet, 0); return; }
   if (Math.abs(p.x) > lim){ const im = Math.max(0, p.v*Math.sin(p.h)*Math.sign(p.x)); p.x = Math.sign(p.x)*lim;
-    if (im > 1.2 && p.hitT <= 0){ hurt(p, 3 + im*1.9); p.hitT = .5; thump(im/9); p.v *= 1 - Math.min(.45, im*.035); sparks = .4; } else { p.v -= 5*dt; hurt(p, 5*dt); sparks = Math.max(sparks, .12); }
+    if (im > 1.2 && p.hitT <= 0){ hurt(p, 3 + im*1.9); p.hitT = .5; thump(im/9); p.v *= 1 - Math.min(.45, im*.035); sparks = .4; } else { p.v = Math.max(0,p.v-5*dt); hurt(p, 5*dt); sparks = Math.max(sparks, .12); }
     p.h = -p.h*.3; }
   for (const o of others) contact(p, o, true);
   // Damped chassis response at the fixed 120 Hz physics step.
@@ -167,8 +180,8 @@ function playerStep(dt){
   const compliance = (10 / omega) ** 2;
   const rollTarget = -clamp(p.lat, -15, 15)*.0032*compliance;
   const pitchTarget = -clamp(p.acc, -12, 9)*.0025*compliance;
-  p.rollRate += ((rollTarget - p.roll)*omega*omega - 1.5*omega*p.rollRate)*dt;
-  p.pitchRate += ((pitchTarget - p.pitch)*omega*omega - 1.6*omega*p.pitchRate)*dt;
+  p.rollRate += ((rollTarget - p.roll)*omega*omega - 2*S.damping*omega*p.rollRate)*dt;
+  p.pitchRate += ((pitchTarget - p.pitch)*omega*omega - 2*(S.damping+.05)*omega*p.pitchRate)*dt;
   p.roll += p.rollRate*dt;
   p.pitch += p.pitchRate*dt;
 }
@@ -406,7 +419,7 @@ function meet(){ const open = RIVALS.filter(r => available(G, r) && !r.boss), sh
 function show(m){ mode = m; for (const [id, on] of [['title', m === 'title'], ['garage', m === 'garage'], ['play', m === 'drive'], ['meet', m === 'meet'], ['story', m === 'story']]) $(id).hidden = !on; $('menu').hidden = true; news.length = 0; paused = false; document.body.dataset.mode = m; hudT = 0; }
 const warm = [...NPCS, ...PATROL], stock = () => { for (const r of RIVALS) if (available(G, r) && !G.beat[r.id] && !warm.includes(r.car) && !store[r.car]) warm.push(r.car); };
 function goGarage(){ stock(); battle = null; others = []; $('bars').hidden = true; view = G.car; if (wx.tod > 2.9) wx.tod = .86; show('garage'); draw(); save(); }
-function goDrive(encounter = true){ wx.tod = Math.max(1, wx.tod); spec0 = mySpec(); others = []; battle = null; Object.assign(p, {s:T.mod(p.s), x:1.75, h:0, v:26, st:0, gear:2, sh:0, sp:100, slip:0, yaw:0}); p.vy = p.r = p.acc = p.lat = p.h0 = 0; p.roll = p.pitch = p.rollRate = p.pitchRate = 0; p.tt = .4; p.km0 = G.km; p.nos = 1; p.nosOn = false; p.psi = 0; p.knock = 0; $('nos').hidden = !spec0.shot; setWeather(['clear','clear','hot','cloud','rain'][Math.floor(Math.random()*5)], !G.wins); if (!G.wins) setWeather('clear', true); mode = 'warm'; populate(0); show('drive'); release(); spawnT = 0; hunterT = 40; cool = 1.5; $('shifts').hidden = !G.opts.mt; $('mir').hidden = !G.opts.mirror; $('gas').hidden = G.opts.auto; $('talk').hidden = $('near').hidden = true;
+function goDrive(encounter = true){ wx.tod = Math.max(1, wx.tod); spec0 = mySpec(); others = []; battle = null; Object.assign(p, {s:T.mod(p.s), x:1.75, h:0, v:26, st:0, gear:2, sh:0, sp:100, slip:0, yaw:0}); p.vy = p.r = p.acc = p.lat = p.h0 = 0; p.frontSpin = p.rearSpin = p.roll = p.pitch = p.rollRate = p.pitchRate = 0; p.tt = .4; p.km0 = G.km; p.nos = 1; p.nosOn = false; p.psi = 0; p.knock = 0; $('nos').hidden = !spec0.shot; setWeather(['clear','clear','hot','cloud','rain'][Math.floor(Math.random()*5)], !G.wins); if (!G.wins) setWeather('clear', true); mode = 'warm'; populate(0); show('drive'); release(); spawnT = 0; hunterT = 40; cool = 1.5; $('shifts').hidden = !G.opts.mt; $('mir').hidden = !G.opts.mirror; $('gas').hidden = G.opts.auto; $('talk').hidden = $('near').hidden = true;
   const r = RIVALS.find(r => available(G, r) && !G.beat[r.id] && !r.wander); if (r && encounter){
     // Leave room for the first pass in either lane.
     others = others.filter(e => T.diff(e.s, p.s) > 78);

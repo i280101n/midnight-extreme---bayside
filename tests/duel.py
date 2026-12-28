@@ -33,6 +33,8 @@ with sync_playwright() as w:
  dispatchEvent(new KeyboardEvent('keydown',{key:'a'}));tick(12);check(a.st<0,'turn');
  dispatchEvent(new KeyboardEvent('keyup',{key:'a'}));tick(24);check(a.st===0,'center');
  const r=g.battle.e.r;
+ press('brake',true);tick(600);check(a.v===0,'full stop '+a.v);press('brake',false);
+ press('gas',true);tick(180);check(a.v>3 && a.gear===0,'launch');press('gas',false);
  // Controlled separation verifies actual SP drain and persistent result paths.
  for(const win of [false,true]){
    if(win)g.duel(r);

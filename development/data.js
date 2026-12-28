@@ -158,6 +158,7 @@ const TURBO = [['Factory','Balanced',1,.45],['Quick twins','Almost no lag, less 
 const psiOf = (lv, st) => 9 + 3*(lv.engine||0) + 1.6*(st.boost||0), safePsi = lv => 13 + 4*(lv.engine||0) + (lv.intake||0);
 // Turns a car, its part levels and its setup sheet into the numbers the physics uses.
 function spec(id, lv = {}, st = {}, vis = {}){
+  const setting = (key, fallback, lo, hi) => Number.isFinite(st[key]) ? Math.max(lo, Math.min(hi, st[key])) : fallback;
   const V = k => vis[k] || 0, pick = (k, a) => a[V(k)] || 0;
   const c = CAR[id], L = k => lv[k] || 0, S = k => (st[k] || 0) / 5;
   const hp = c.hp * (1 + [0,.12,.26,.44,.68][L('engine')] + [0,.03,.06,.1,.15][L('intake')]) * (1 + .1*S('boost')) * TURBO[V('turbo')][2];
@@ -166,6 +167,8 @@ function spec(id, lv = {}, st = {}, vis = {}){
   const vmax = Math.cbrt(2*P/(1.2*cda)) * .97;
   const top = vmax * (1 + .11*S('final'));
   return {hp:Math.round(hp), P, m, cda, vmax, top,
+    frontShare: c.drive === 'FF' ? 1 : c.drive === 'AWD' ? (40 + 4*setting('frontTorque',0,-5,5))/100 : 0,
+    damping: (75 + 6*setting('damping',0,-5,5))/100,
     layout: c.drive, psi: psiOf(lv, st), safe: safePsi(lv), lag: TURBO[V('turbo')][3]*(1 + .3*S('boost')), shot: Math.min(lv.nos||0, vis.jet === undefined ? 4 : V('jet')), wing: pick('wing',[0,-.03,.008,.02,.045]), heat: 1 + pick('tire',[0,.12,-.12,.06,-.05]), camber: V('camber'), soft: pick('tire',[0,-.1,0,-.25,.45]),
     mu: c.mu * (1 + pick('kit',[0,-.025,-.02,.005]) + pick('tire',[0,-.04,.035,.01,.012]) + .003*V('low') + .05*L('tire') + .03*L('susp') + .035*S('stiff')),
     bump: .5 + .5*S('stiff') + .1*V('low') + pick('tire',[0,.15,0,.3,-.35]),
@@ -174,5 +177,32 @@ function spec(id, lv = {}, st = {}, vis = {}){
     launch: c.launch * (1 + .05*L('tire') + pick('tire',[0,-.04,.02,0,.09]) - .02*V('camber')), shift: .34 - .06*L('gear'),
     rideFrequency: 10 + 2*S('stiff') + .35*L('susp'), // radians per second
     resp: (5.2 + .6*L('susp') + 1.8*S('steer'))*(1 + pick('tire',[0,.14,0,.12,-.2]) + .02*V('low')), low: .5 - .12*S('boost'),
-    gears: [.2,.33,.48,.65,.83,1.03].map(k => k*top)};
+    gears: [.2,.33,.48,.65,.83,1.03].map((k,i) => k*top*(1 + setting('gear'+(i+1),0,-5,5)/100))};
 }
+
+// Shared by the simulation and garage previews. Ratios are redline speed multipliers.
+const BaysideDynamics = Object.freeze({
+  gear(speed, current, spec, throttle, braking) {
+    const limits = spec.gears;
+    if (current > 0 && speed < limits[current-1]*(braking ? .88 : throttle ? .8 : .58))
+      return current - 1;
+    if (!braking && throttle && current < limits.length-1 && speed > limits[current]*.965)
+      return current + 1;
+    return current;
+  },
+  pressure(psi, spec, revs, throttle, shifting, dt) {
+    const load = Math.max(0, Math.min(1, (revs-.25)/.4));
+    const target = shifting || revs >= 1.02 ? 0 : spec.psi*load*throttle;
+    const tau = target > psi ? spec.lag : shifting ? .52 : .135;
+    return psi + (target-psi)*(-Math.expm1(-dt/tau));
+  },
+  // Drive slip consumes lateral grip progressively, then recovers on lift.
+  spin(previous, demand, capacity, dt) {
+    const excess = Math.max(0, demand/capacity - .88);
+    const target = excess/(.45 + excess);
+    return previous + (target-previous)*(-Math.expm1(-dt/(target>previous ? .105 : .19)));
+  },
+  lateral(angle, softness, spin) {
+    return Math.sin(1.42*Math.atan((13-3*softness)*angle))*(1-.38*spin);
+  }
+});
