@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Midnight Extreme</title>
 <meta name="claude:search" content="Midnight Extreme is a sunset to night highway racing game for phones and computers. Cruise a freeway loop in 3D, flash your headlights at rivals, and drain their spirit bar by pulling ahead. Win credits, buy cars, fit parts, adjust the setup and beat eight regions. Arcade street racer, spirit battle, tuning garage.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,viewport-fit=cover,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700;1,800;1,900&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#0b0815;--panel:#151024;--panel2:#1e1733;--line:#4c3f70;--hi:#b79cf2;--txt:#f6f2ff;--dim:#bfb3d8;--red:#e8152f;--redt:#ff6472;--vio:#7c3cf0;--gold:#ffc93d;--big:"Barlow Condensed","Arial Narrow","Liberation Sans Narrow",sans-serif}
@@ -71,9 +71,15 @@ button{font:italic 700 18px/1.1 var(--big);color:var(--txt);cursor:pointer;min-h
 #mbox{position:absolute;left:14px;width:min(620px,70vw);bottom:12px;background:rgba(11,8,21,.93);border:1.5px solid var(--hi);padding:12px 16px 13px;display:grid;gap:6px}#mname{font-size:32px}#mwho{color:var(--hi);font-size:16px}#msay{font-size:18px;line-height:1.25;margin-bottom:4px}
 #marr{display:flex;gap:8px;margin-left:auto}#marr button{min-width:52px;font-size:20px}
 @media (orientation:portrait){#mbox{width:auto;right:14px}#mface{height:52%;bottom:236px;right:3vw}#mface .hel{margin-top:20vh;width:150px}}
+
+.layer{inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#hud{position:absolute}
+#play{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#warning{position:fixed;z-index:99;top:env(safe-area-inset-top);left:50%;transform:translateX(-50%);background:#341333;color:white;padding:8px;pointer-events:none}
 </style></head><body>
+<div id="warning" role="alert" hidden></div>
 <canvas id="gl"></canvas>
-<section class="layer" id="title"><img id="poster" src="art/poster.webp" alt="Midnight Extreme. The Bayside crew beside their cars under an elevated freeway."><div id="tcopy"><h1>Midnight <span>Extreme</span></h1>
+<section class="layer" id="title"><img fetchpriority="high" decoding="async" id="poster" src="art/poster.webp" alt="Midnight Extreme. The Bayside crew beside their cars under an elevated freeway."><div id="tcopy"><h1>Midnight <span>Extreme</span></h1>
 <p>Build a crew. Own the loop. Flash your lights, pull away, and break their spirit first.</p>
 <div class="col"><button class="main" id="start">Start driving</button><div class="row"><button id="tog">Garage</button><button id="tmeet">Roof meet</button></div><div class="row"><button id="sshow">Watch the opening</button><button class="full">Full screen</button></div><span id="load">Building the freeway…</span></div>
 <p id="fail" hidden>This browser could not start 3D graphics. Try opening the page in Safari or Chrome.</p></div></section>

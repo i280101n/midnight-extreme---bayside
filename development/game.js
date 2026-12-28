@@ -5,15 +5,45 @@ const fresh = () => ({cp:2500, team:'My Crew', crew:[], car:'sable', owned:{sabl
 let G = fresh();
 const hexOk = c => /^#[0-9a-f]{6}$/i.test(c);
 const merge = o => { // take only what a save should hold, so a bad code cannot break the game
-  if (!o || typeof o !== 'object' || !o.owned || !CAR[o.car] || !o.owned[o.car]) return false; const f = fresh(), num = (v, d) => Number.isFinite(v) ? Math.max(0, v) : d, owned = {};
+  if (!o || typeof o !== 'object' || !o.owned || typeof o.car !== 'string' || !Object.hasOwn(CAR,o.car) || !Object.hasOwn(o.owned,o.car) || !o.owned[o.car]) return false; const f = fresh(), num = (v, d) => Number.isFinite(v) ? Math.max(0, v) : d, owned = {};
   const nums = (a, lo, hi) => Object.fromEntries(Object.entries(a||{}).filter(([k,v]) => /^\w+$/.test(k) && Number.isFinite(v)).map(([k,v]) => [k, clamp(Math.round(v), lo, hi)]));
-  for (const id in o.owned) if (CAR[id]){ const w = o.owned[id]||{}, v = w.vis||{}; owned[id] = {lv:nums(w.lv,0,4), st:nums(w.st,-5,5), paint:hexOk(w.paint) ? w.paint : CAR[id].paint, vis:{...nums(v,0,6), ...(hexOk(v.rimc) ? {rimc:v.rimc} : {}), ...(hexOk(v.acc) ? {acc:v.acc} : {})}}; for (const q of STYLE) if ((owned[id].vis[q.id]||0) >= q.opts.length) owned[id].vis[q.id] = 0; }
+  for (const id in o.owned) if (Object.hasOwn(CAR,id)){ const w = o.owned[id]||{}, v = w.vis||{}; owned[id] = {lv:nums(w.lv,0,4), st:nums(w.st,-5,5), paint:hexOk(w.paint) ? w.paint : CAR[id].paint, vis:{...nums(v,0,6), ...(hexOk(v.rimc) ? {rimc:v.rimc} : {}), ...(hexOk(v.acc) ? {acc:v.acc} : {})}}; for (const q of STYLE) if ((owned[id].vis[q.id]||0) >= q.opts.length) owned[id].vis[q.id] = 0; }
   owned.sable = owned.sable || {lv:{}, st:{}, paint:CAR.sable.paint, vis:{}};
   const beat = {}; for (const r of RIVALS) if (o.beat && o.beat[r.id]) beat[r.id] = 1; const opts = {...f.opts}; for (const k in o.opts||{}) if (typeof o.opts[k] !== 'object') opts[k] = k === 'cam' ? (o.opts.cam ? 1 : 0) : !!o.opts[k];
   G = {...f, cp:num(o.cp, f.cp), team:String(o.team||f.team).slice(0,18), crew:(Array.isArray(o.crew) ? o.crew : []).filter(id => beat[id] && WHO[id] && WHO[id].perk).slice(0,3), car:o.car, owned, beat, wins:num(o.wins,0), losses:num(o.losses,0), km:num(o.km,0), tries:nums(o.tries,0,5), opts, ...(o.seen ? {seen:1} : {})}; return true; };
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
 const perk = k => G.crew.filter(id => WHO[id] && WHO[id].perk === k).length;
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(G)); } catch (e) {} };
+const mobile = matchMedia('(pointer: coarse)').matches;
+const metrics = {fps:0, frames:0, over33ms:0, worstMs:0, saveErrors:0, recovered:false, stopped:false};
+function warn(message){
+  $('warning').textContent = message;
+  $('warning').hidden = !message;
+}
+let lastSaved;
+function save(){
+  try {
+    const data = JSON.stringify(G);
+    if (lastSaved === data) return;
+    if (localStorage.getItem(KEY) !== data) localStorage.setItem(KEY, data);
+    if (localStorage.getItem(KEY+'.backup') !== data) localStorage.setItem(KEY+'.backup', data);
+    lastSaved = data;
+    if (!metrics.stopped) warn('');
+  } catch {
+    metrics.saveErrors++;
+    if (!metrics.stopped) warn('Save or backup failed. Check Safari storage.');
+  }
+}
+function restore(snapshot){
+  if (merge(snapshot)) return;
+  for (const key of [KEY, KEY+'.backup']){
+    try {
+      if (merge(JSON.parse(localStorage.getItem(key)))){
+        metrics.recovered = key !== KEY;
+        return;
+      }
+    } catch { metrics.saveErrors++; }
+  }
+}
 const cash = n => n.toLocaleString('en-US') + ' CP';
 const own = () => G.owned[G.car];
 const mySpec = () => spec(G.car, own().lv, own().st, own().vis);
@@ -226,7 +256,7 @@ function step(dt){
 
 // ---------- drawing ----------
 const FACTORY = [[.55,.57,.6],[.7,.7,.68],[.42,.3,.12],[.1,.1,.11],[.62,.64,.68]];
-let lot, mine = null, mineKey = '', marker, R, world, truck, shadow, garage, scale = 1, slow = 0;
+let lot, mine = null, mineKey = '', marker, R, world, truck, shadow, garage, scale = mobile ? .75 : 1, slow = 0;
 const store = {}, used = [];
 const release3 = q => { const gl = R.gl; gl.deleteBuffer(q.b.b); gl.deleteTexture(q.b.tex); gl.deleteBuffer(q.wheel.b); };
 function model(id){ if (store[id]){ store[id].t = ++tick; return store[id]; } const c = CAR[id], npc = !c, cop = PATROL.includes(id), b = buildCar(c || {id}, npc ? {kit:1} : {}, 1), [st,d] = BODY[id].rim;
@@ -325,7 +355,7 @@ const inside0 = () => false;
 // ---------- HUD ----------
 const hud = $('hud'), hx = hud.getContext('2d'); let hw = 0, hh = 0, dpr = 1, mapPts = null, hudT = 0;
 function drawHud(){
-  const r = hud.getBoundingClientRect(); dpr = Math.min(devicePixelRatio||1, 2); if (hw !== r.width || hh !== r.height){ hw = r.width; hh = r.height; hud.width = hw*dpr; hud.height = hh*dpr; }
+  const r = hud.getBoundingClientRect(); dpr = Math.min(devicePixelRatio||1, mobile ? 1.5 : 2); if (hw !== r.width || hh !== r.height){ hw = r.width; hh = r.height; hud.width = hw*dpr; hud.height = hh*dpr; }
   hx.setTransform(dpr,0,0,dpr,0,0); hx.clearRect(0,0,hw,hh); const port = hh > hw, bl = hw < 740 ? 168 : 206, u = port ? Math.min(1, hw/390) : clamp(Math.min(hh/390, (hw/2 - bl - 78*hh/390)/144), .62, 1.15);
   // analog tachometer: numbered dial, red zone, needle, digital speed
   const rad = (port ? 62 : 66)*u, cx = port ? 82*u : hw - bl - rad - 5*u, cy = port ? hh - 178 : hh - 74*u, a0 = Math.PI*.75, a1 = Math.PI*1.95, f = clamp(p.rpm/REDLINE, 0, 1.03), N = 9, ang = v => mix(a0, a1, v/N), red = 8;
@@ -369,9 +399,26 @@ function controls(){ let s = padV; if (keys.ArrowLeft || keys.a) s = -1; if (key
   const br = held.brake || keys.ArrowDown || keys.s; inp.brake = br ? 1 : 0; inp.nos = held.nos || keys.n || keys.Shift ? 1 : 0; inp.gas = !br && (held.gas || keys.ArrowUp || keys.w || G.opts.auto) ? 1 : 0; }
 const held = {}; function release(){ for (const k in held) held[k] = false; for (const k in keys) keys[k] = false; padV = 0; padId = null; $('knob').style.transform = ''; document.querySelectorAll('.ctl[data-down]').forEach(b => delete b.dataset.down); }
 const pad = $('pad'); const move = e => { if (e.pointerId !== padId) return; const d = clamp((e.clientX - padX)/62, -1, 1); padV = Math.abs(d) < .06 ? 0 : d; $('knob').style.transform = `translateX(${d*46}px)`; };
-pad.addEventListener('pointerdown', e => { e.preventDefault(); padId = e.pointerId; padX = e.clientX; try { pad.setPointerCapture(e.pointerId); } catch (x) {} audio(); });
+pad.addEventListener('pointerdown', e => { e.preventDefault(); if (padId !== null) return; padId = e.pointerId; padX = e.clientX; try { pad.setPointerCapture(e.pointerId); } catch (x) {} audio(); });
 pad.addEventListener('pointermove', move); for (const t of ['pointerup','pointercancel','lostpointercapture']) pad.addEventListener(t, e => { if (e.pointerId === padId){ padId = null; padV = 0; $('knob').style.transform = ''; } });
-for (const [id, k] of [['gas','gas'],['brake','brake'],['nos','nos']]){ const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); held[k] = true; b.dataset.down = 1; try { b.setPointerCapture(e.pointerId); } catch (x) {} audio(); }); for (const t of ['pointerup','pointercancel','lostpointercapture']) b.addEventListener(t, () => { held[k] = false; delete b.dataset.down; }); }
+for (const k of ['gas','brake','nos']){
+  const b = $(k);
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (held[k]) return;
+    held[k] = {id:e.pointerId};
+    b.dataset.down = 1;
+    try { b.setPointerCapture(e.pointerId); } catch {}
+    audio();
+  });
+  for (const type of ['pointerup','pointercancel','lostpointercapture']){
+    b.addEventListener(type, e => {
+      if (held[k]?.id !== e.pointerId) return;
+      held[k] = false;
+      delete b.dataset.down;
+    });
+  }
+}
 $('flash').addEventListener('pointerdown', e => { e.preventDefault(); audio(); flash(); });
 const shift = d => { if (!G.opts.mt || p.sh > 0) return; const g = clamp(p.gear + d, 0, 5); if (d < 0 && p.v/spec0.gears[g] > 1.02) return; if (g !== p.gear){ p.gear = g; p.sh = spec0.shift; } };
 $('up').addEventListener('pointerdown', e => { e.preventDefault(); shift(1); }); $('dn').addEventListener('pointerdown', e => { e.preventDefault(); shift(-1); });
@@ -437,9 +484,24 @@ const stats = (id, lv, st, vis) => { const S = spec(id, lv, st, vis); return [['
 const bars = a => `<dl class="stats">${a.map(([n,v,f]) => `<div><dt>${n}</dt><dd>${v}</dd><i><b style="width:${clamp(f*100,4,100)}%"></b></i></div>`).join('')}</dl>`;
 const thumbs = {}; // small pictures of every car, drawn once
 function thumb(id){ if (thumbs[id]) return thumbs[id]; if (!R) return ''; const cv = document.createElement('canvas'); cv.width = 264; cv.height = 200; const g = $('gl'), w = Math.min(g.width, 396), h = Math.round(w*200/264); if (g.height < h) return ''; window.__g.look(id, .72, 1.3, 8.3, [0,0,w,h]); cv.getContext('2d').drawImage(g, 0, g.height-h, w, h, 0, 0, 264, 200); return thumbs[id] = cv.toDataURL('image/jpeg', .85); }
-function nextThumb(){ if (mode !== 'garage' || tab !== 'cars') return; const im = document.querySelector('#panel img[data-th]'); if (!im) return; const u = thumb(im.dataset.th); if (u){ im.src = u; im.removeAttribute('data-th'); } }
+let scanThumbs = true;
+const refreshThumbs = () => { scanThumbs = true; };
+$('panel').addEventListener('scroll', refreshThumbs, {passive:true});
+addEventListener('resize', refreshThumbs);
+function nextThumb(){
+  if (!scanThumbs || mode !== 'garage' || tab !== 'cars') return;
+  const panel = $('panel'), bounds = panel.getBoundingClientRect();
+  const im = Array.from(panel.querySelectorAll('img[data-th]')).find(img => {
+    const r = img.getBoundingClientRect();
+    return r.bottom >= bounds.top && r.top <= bounds.bottom;
+  });
+  if (!im){ scanThumbs = false; return; }
+  const u = thumb(im.dataset.th);
+  if (u){ im.src = u; im.removeAttribute('data-th'); }
+}
 const boostText = o => { const a = psiOf(o.lv, o.st), b = safePsi(o.lv); return a.toFixed(1) + ' psi' + (a > b ? ', over the safe ' + b : ''); };
 function draw(){
+  refreshThumbs();
   $('gcp').textContent = cash(G.cp); document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab)); const o = own(), n = leaders(G); let h = '';
   if (tab !== 'cars') view = G.car; $('gname').textContent = CAR[view].name;
   if (tab === 'cars') h = CARS.map(c => { const w = G.owned[c.id], cur = c.id === G.car; return `<article class="car" data-view="${c.id}" ${view === c.id ? 'data-sel' : ''}><img alt="" ${thumbs[c.id] ? `src="${thumbs[c.id]}"` : `data-th="${c.id}"`}><div><h3>${c.name}</h3><p>${PLATFORM[c.drive]}</p><p>${c.note}</p>${view === c.id ? bars(stats(c.id, w ? w.lv : {}, w ? w.st : {}, w ? w.vis : {})) : ''}<button data-act="${w ? 'use' : 'buy'}" data-id="${c.id}" ${cur || (!w && G.cp < c.price) ? 'disabled' : ''}>${cur ? 'Driving this one' : w ? 'Drive this one' : G.cp < c.price ? cash(c.price) + ', not enough yet' : 'Buy for ' + cash(c.price)}</button></div></article>`; }).join('');
@@ -472,14 +534,61 @@ $('panel').addEventListener('input', e => { const k = e.target.dataset.set; if (
 
 // ---------- main loop ----------
 let last = 0, acc = 0, avg = 16;
-function frame(t){ requestAnimationFrame(frame); const raw = t - last; last = t; const dt = clamp(raw/1000, 0, .05); if (window.__hold) return;
-  if (raw < 200) avg = avg*.96 + raw*.04; if (++slow > 90){ slow = 0; if (avg > 24 && scale > .5) scale = Math.max(.5, scale - .12); else if (avg < 17.4 && scale < 1) scale = Math.min(1, scale + .06); }
+let elapsed = 0, samples = 0;
+function background(){
+  release();
+  if (mode === 'drive') pause();
+  if (mode !== 'title') save();
+  sound();
+  last = acc = elapsed = samples = 0;
+}
+addEventListener('pagehide', background);
+document.addEventListener('visibilitychange', () => { if (document.hidden) background(); });
+addEventListener('orientationchange', release);
+function stopRendering(error){
+  metrics.stopped = true;
+  background();
+  warn('Graphics stopped. Reload to continue from saved progress.');
+  console.error(error);
+}
+$('gl').addEventListener('webglcontextlost', () => stopRendering('WebGL context lost'));
+function frame(t){
+  if (metrics.stopped) return;
+  try { updateFrame(t); } catch (error){ stopRendering(error); return; }
+  requestAnimationFrame(frame);
+}
+function updateFrame(t){
+  if (window.__hold || document.hidden){ last = 0; return; }
+  if (!last){ last = t; return; }
+  const raw = t - last;
+  const interval = mode === 'drive' && !paused ? 1000/60 : 1000/30;
+  if (mobile && raw < interval - 1) return;
+  last = t;
+  const dt = clamp(raw/1000, 0, .05);
+  if (mode === 'drive' && !paused && raw > 0){
+    metrics.frames++;
+    if (raw > 33.34) metrics.over33ms++;
+    metrics.worstMs = Math.max(metrics.worstMs, raw);
+    elapsed += raw;
+    samples++;
+    if (elapsed >= 1000){
+      metrics.fps = Math.round(samples*1000/elapsed);
+      elapsed = samples = 0;
+    }
+  }
+  if (!mobile || interval < 20) avg = avg*.96 + Math.min(raw, 100)*.04;
+  if (++slow > 90){
+    slow = 0;
+    const ceiling = mobile ? .75 : 1;
+    if (avg > (mobile ? 19 : 24)) scale = Math.max(.5, scale - .12);
+    else if (avg < 17.4) scale = Math.min(ceiling, scale + .06);
+  }
   if (mode === 'garage' || mode === 'meet') time += dt; else if (!paused){ acc += dt; while (acc > 1/120){ step(1/120); acc -= 1/120; if (paused) { acc = 0; break; } } timers(dt); }
   nextThumb(); if (mode !== 'drive' && mode !== 'story' && warm.length && slow%4 === 0) meshes[warm.shift()]; render(); if (mode === 'drive'){ drawHud(); hudDom(); } sound(); }
 function timers(dt){ if (talk.t > 0 && (talk.t -= dt) <= 0) $('talk').hidden = true; if (say.t > 0 && (say.t -= dt) <= 0) $('msg').hidden = true; if (!(say.t > 0) && news.length) say(news.shift(), 3.5); }
-function boot(d){ let s = d && d.g; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} merge(s); spec0 = mySpec(); view = G.car;
+function boot(d){ restore(d?.g); spec0 = mySpec(); view = G.car;
   try { initGL(); } catch (e) { $('fail').hidden = false; $('start').hidden = $('tog').hidden = true; console.error(e); return; }
   if (G.wins || G.losses) $('start').textContent = 'Continue'; stock(); mode = 'warm'; populate(0); show('title'); $('load').hidden = true; requestAnimationFrame(t => { last = t; frame(t); }); }
-window.__g = {p, inp, goMeet, moveLot, look(id,a,y,d,vp,vis){ if (vis) (G.owned[id] = {lv:{},st:{},paint:CAR[id].paint}).vis = vis; const mm = vis ? myMesh(id) : meshes[id], O=[0,500,0]; R.gl.disable(R.gl.SCISSOR_TEST); R.env.tod=1;R.env.wet=0; R.begin({eye:[Math.sin(a)*d,500+y,Math.cos(a)*d],at:[0,500.55,0],fov:.5,tun:0,show:1,hp:[0,-99,0]},vp,60); R.draw(garage,basis([1,0,0],[0,1,0],[0,0,1],O),{cs:T.lamp*.45,tint:[1,1,1]}); drawCar(mm,null,{p:O,a:0,g:0},0,{tint:PATROL.includes(id)?[.02,.021,.028]:hex(CAR[id]?CAR[id].paint:NPC[id][0]),cs:20,steer:0},0); R.flush(true); }, wx, setWeather, meet, merge, duel, set time(v){time=v}, get G(){return G}, set G(v){G=v}, get others(){return others}, get battle(){return battle}, step, startBattle, addRival, goDrive, goGarage, render, draw, set tab(v){tab=v}, get mode(){return mode}, set paused(v){paused=v}, respec(){spec0=mySpec()}, timers, hudDom, drawHud};
+window.__g = {get diagnostics(){ return {...metrics, scale}; }, p, inp, goMeet, moveLot, look(id,a,y,d,vp,vis){ if (vis) (G.owned[id] = {lv:{},st:{},paint:CAR[id].paint}).vis = vis; const mm = vis ? myMesh(id) : meshes[id], O=[0,500,0]; R.gl.disable(R.gl.SCISSOR_TEST); R.env.tod=1;R.env.wet=0; R.begin({eye:[Math.sin(a)*d,500+y,Math.cos(a)*d],at:[0,500.55,0],fov:.5,tun:0,show:1,hp:[0,-99,0]},vp,60); R.draw(garage,basis([1,0,0],[0,1,0],[0,0,1],O),{cs:T.lamp*.45,tint:[1,1,1]}); drawCar(mm,null,{p:O,a:0,g:0},0,{tint:PATROL.includes(id)?[.02,.021,.028]:hex(CAR[id]?CAR[id].paint:NPC[id][0]),cs:20,steer:0},0); R.flush(true); }, wx, setWeather, meet, merge, duel, set time(v){time=v}, get G(){return G}, set G(v){G=v}, get others(){return others}, get battle(){return battle}, step, startBattle, addRival, goDrive, goGarage, render, draw, set tab(v){tab=v}, get mode(){return mode}, set paused(v){paused=v}, respec(){spec0=mySpec()}, timers, hudDom, drawHud};
 window.claude?.hot?.snapshot?.(() => ({g:G})); window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 })();
