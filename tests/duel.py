@@ -5,6 +5,7 @@ with sync_playwright() as w:
  errors=[]
  p.on("console",lambda msg:print(msg.text) if msg.type=="log" else None)
  p.on('pageerror',lambda e:errors.append(str(e)))
+ p.on('response',lambda r:errors.append(r.url) if r.status>=400 and not r.url.endswith('favicon.ico') else None)
  from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
  from threading import Thread
  server=ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler)
@@ -12,6 +13,10 @@ with sync_playwright() as w:
  p.add_init_script("window.__hold=true; let seed=42; Math.random=()=> (seed=seed*16807%2147483647)/2147483647")
  p.goto(f'http://127.0.0.1:{server.server_port}/development/')
  p.tap('#start',timeout=30000)
+ assert p.evaluate("__g.mode==='story'")
+ while p.is_visible('#sgo'):
+  p.eval_on_selector('#simg img','img=>img.decode()')
+  p.tap('#sgo')
  p.evaluate('__g.render();__g.drawHud();__g.hudDom()')
  assert p.evaluate("__g.mode==='drive' && __g.wx.tod>=1 && __g.others.some(e=>e.kind==='traffic')")
  p.tap('#flash')
@@ -25,7 +30,7 @@ with sync_playwright() as w:
  press('gas',true); tick(120); check(a.v>26 && a.psi>0,'acceleration');
  press('brake',true);let v=a.v;tick(60);check(a.v<v,'brakes');
  press('brake',false);press('gas',false);
- dispatchEvent(new KeyboardEvent('keydown',{key:'a'}));tick(12);check(a.st>0,'turn');
+ dispatchEvent(new KeyboardEvent('keydown',{key:'a'}));tick(12);check(a.st<0,'turn');
  dispatchEvent(new KeyboardEvent('keyup',{key:'a'}));tick(24);check(a.st===0,'center');
  const r=g.battle.e.r;
  // Controlled separation verifies actual SP drain and persistent result paths.

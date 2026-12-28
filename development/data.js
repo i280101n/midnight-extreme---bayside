@@ -1,16 +1,19 @@
 // Midnight Extreme: all balance numbers live here.
 const CARS = [
-  {id:'kestrel', name:'Kestrel 18', note:'Light rear-drive hatch. Slides easy, forgives a lot.', price:0, hp:205, kg:1190, cda:0.66, mu:1.32, brk:1.05, drive:'FR', launch:0.72, paint:'#d8dde2',},
-  {id:'tanuki', name:'Tanuki 16', note:'Boxy little two-door. Under a ton and always sideways.', price:4000, hp:170, kg:940, cda:0.67, mu:1.33, brk:1.05, drive:'FR', launch:0.74, paint:'#2f9c95',},
-  {id:'pepper', name:'Pepper Hatch', note:'Front-drive pocket hatch. Pulls itself out of corners.', price:6000, hp:195, kg:1070, cda:0.64, mu:1.36, brk:1.08, drive:'FF', launch:0.7, paint:'#f2b705',},
+  {id:'sable', name:'Sable 24', note:'The Bayside fastback. A torquey 2.4 with no turbo yet. Build it before you swap it.', price:0, hp:205, kg:1200, cda:.65, mu:1.33, brk:1.06, drive:'FR', launch:.75, paint:'#eceaf0'},
+  {id:'thistle', name:'Thistle R2', note:'Orchid runs one. Twin-rotor coupe that lives near redline and grips like it means it.', price:24000, hp:280, kg:1240, cda:.62, mu:1.45, brk:1.16, drive:'FR', launch:.8, paint:'#b8557a'},
+  {id:'boulder', name:'Boulder 396', note:'Nim’s kind of car. Old iron. A big V8, a long hood and no patience for corners.', price:44000, hp:410, kg:1720, cda:.76, mu:1.36, brk:1.08, drive:'FR', launch:.88, paint:'#3a2068'},
+  {id:'kestrel', name:'Kestrel 18', note:'Light rear-drive hatch. Slides easy, forgives a lot.', price:2500, hp:205, kg:1190, cda:0.66, mu:1.32, brk:1.05, drive:'FR', launch:0.72, paint:'#2877e7',},
+  {id:'tanuki', name:'Tanuki 16', note:'Boxy little two-door. Under a ton and always sideways.', price:4000, hp:170, kg:940, cda:0.67, mu:1.33, brk:1.05, drive:'FR', launch:0.74, paint:'#efe6d2',},
+  {id:'pepper', name:'Pepper Hatch', note:'Front-drive pocket hatch. Pulls itself out of corners.', price:6000, hp:195, kg:1070, cda:0.64, mu:1.36, brk:1.08, drive:'FF', launch:0.7, paint:'#258889',},
   {id:'sparrow', name:'Sparrow S', note:'Tiny soft-top. Low power, pure balance.', price:7000, hp:190, kg:990, cda:0.6, mu:1.4, brk:1.1, drive:'FR', launch:0.76, paint:'#1d8a5a',},
   {id:'marlow', name:'Marlow Spyder', note:'Mid-engine roadster. Modest power, beautiful in the bends.', price:9000, hp:215, kg:1230, cda:0.62, mu:1.47, brk:1.18, drive:'MR', launch:0.84, paint:'#c9ced2',},
   {id:'otter', name:'Otter Wagon', note:'Turbo family wagon with grip at every corner. Nobody sees it coming.', price:12000, hp:265, kg:1470, cda:0.74, mu:1.38, brk:1.1, drive:'AWD', launch:0.96, paint:'#2a3a5c',},
-  {id:'lantern', name:'Lantern 20', note:'Turbo street coupe. The drift school favorite.', price:13500, hp:255, kg:1260, cda:0.65, mu:1.4, brk:1.12, drive:'FR', launch:0.8, paint:'#5b2a86',},
-  {id:'dorado', name:'Dorado RS', note:'Four-door turbo with all-wheel grip. Launches hard.', price:15000, hp:280, kg:1420, cda:0.72, mu:1.38, brk:1.12, drive:'AWD', launch:0.95, paint:'#c8102e',},
+  {id:'lantern', name:'Lantern 20', note:'Turbo street coupe. The drift school favorite.', price:13500, hp:255, kg:1260, cda:0.65, mu:1.4, brk:1.12, drive:'FR', launch:0.8, paint:'#d8d3ee',},
+  {id:'dorado', name:'Dorado RS', note:'Four-door turbo with all-wheel grip. Launches hard.', price:15000, hp:280, kg:1420, cda:0.72, mu:1.38, brk:1.12, drive:'AWD', launch:0.95, paint:'#3f4a68',},
   {id:'magpie', name:'Magpie Type 4', note:'Front-drive scalpel. Screams to redline.', price:18000, hp:245, kg:1100, cda:0.6, mu:1.45, brk:1.16, drive:'FF', launch:0.74, paint:'#f4f4f0',},
-  {id:'granite', name:'Granite 4', note:'Gravel-bred sedan with a big scoop and bigger torque.', price:22000, hp:305, kg:1400, cda:0.73, mu:1.43, brk:1.16, drive:'AWD', launch:1.0, paint:'#1f4fc4',},
-  {id:'koi', name:'Koi 13', note:'Curvy featherweight with a sky-high redline.', price:27000, hp:300, kg:1240, cda:0.57, mu:1.47, brk:1.18, drive:'FR', launch:0.78, paint:'#ff5a1f',},
+  {id:'granite', name:'Granite 4', note:'Gravel-bred sedan with a big scoop and bigger torque.', price:22000, hp:305, kg:1400, cda:0.73, mu:1.43, brk:1.16, drive:'AWD', launch:1.0, paint:'#1f3fb0',},
+  {id:'koi', name:'Koi 13', note:'Curvy featherweight with a sky-high redline.', price:27000, hp:300, kg:1240, cda:0.57, mu:1.47, brk:1.18, drive:'FR', launch:0.78, paint:'#f59a18',},
   {id:'mako', name:'Mako R', note:'Low, balanced and happiest near redline.', price:30000, hp:310, kg:1240, cda:0.6, mu:1.46, brk:1.15, drive:'MR', launch:0.8, paint:'#c8102e',},
   {id:'regent', name:'Regent 45', note:'Big slammed luxury sedan. V8, no apologies.', price:34000, hp:345, kg:1700, cda:0.7, mu:1.42, brk:1.16, drive:'FR', launch:0.86, paint:'#101216',},
   {id:'heron', name:'Heron Six', note:'Long hood, short tail, six cylinders. Classic grand tourer shape.', price:40000, hp:345, kg:1420, cda:0.64, mu:1.47, brk:1.18, drive:'FR', launch:0.82, paint:'#8b1e2d',},
@@ -21,7 +24,7 @@ const CARS = [
   {id:'kaiju', name:'Kaiju X', note:'Modern monster. Heavy, computerised and absurdly fast.', price:105000, hp:520, kg:1680, cda:0.66, mu:1.6, brk:1.32, drive:'AWD', launch:1.05, paint:'#5c636b',},
   {id:'tempest', name:'Tempest V', note:'Mid-engine wedge. The loop is barely long enough.', price:150000, hp:560, kg:1390, cda:0.62, mu:1.62, brk:1.35, drive:'MR', launch:0.88, paint:'#f2b705',},
   {id:'button', name:'Button 64', note:'Kei coupe with a tiny turbo behind the seats. Laughably small, hard to catch in a bend.', price:3000, hp:125, kg:730, cda:.54, mu:1.4, brk:1.12, drive:'MR', launch:.84, paint:'#e85a9b',},
-  {id:'adler', name:'Adler 30', note:'Imported German two-door. Square shoulders, straight six, perfect manners.', price:16000, hp:250, kg:1270, cda:.68, mu:1.43, brk:1.18, drive:'FR', launch:.78, paint:'#e8e4d8',},
+  {id:'adler', name:'Adler 30', note:'Imported German two-door. Square shoulders, straight six, perfect manners.', price:16000, hp:250, kg:1270, cda:.68, mu:1.43, brk:1.18, drive:'FR', launch:.78, paint:'#651c30',},
   {id:'strasse', name:'Strasse Six', note:'Imported autobahn sedan. Heavy, calm and very quick above 200.', price:38000, hp:350, kg:1650, cda:.65, mu:1.46, brk:1.22, drive:'FR', launch:.84, paint:'#20304a',},
   {id:'falke', name:'Falke RR', note:'Imported coupe with the engine hung out back. Huge traction. Lift mid-corner and it bites.', price:52000, hp:380, kg:1340, cda:.6, mu:1.53, brk:1.3, drive:'RR', launch:1.02, paint:'#f2b705',}
 ].sort((a,b) => a.price - b.price);
@@ -55,24 +58,28 @@ const PAINTS = ['#d8dde2','#101216','#7d8a99','#c8102e','#ff5a1f','#f2b705','#1d
 // Teams: four members each, then a leader who only comes out once the four are beaten.
 const PLATFORM = {FR:'Front engine, rear drive', FF:'Front engine, front drive', MR:'Mid engine, rear drive', RR:'Rear engine, rear drive', AWD:'All-wheel drive'};
 const TEAMS = [
-  {name:'Fog Line',       region:'Yokohama', color:'#9fb4c8', cars:['tanuki','kestrel','pepper','sparrow'], tier:0, cp:1500,
-   members:['Paper Lantern','Low Beam Leo','Second Gear Sid','Wet Socks'], leader:['Greyout','otter']},
-  {name:'Southgate Slide', region:'Osaka', color:'#ff7a3c', cars:['lantern','marlow','button','magpie'], tier:1, cp:2600,
-   members:['Sideways Sol','Chalkdust','Kickback','Mister Opposite'], leader:['Long Smoke','koi']},
-  {name:'Tunnel Ghosts',  region:'Seoul', color:'#7be0c3', cars:['koi','granite','mako','heron'], tier:2, cp:4400,
-   members:['Echo Nine','Tile Runner','No Reflection','Cold Exhaust'], leader:['Lady Halogen','osprey']},
-  {name:'Harbor Kings',   region:'Hong Kong', color:'#f4cf4d', cars:['comet','bison','regent','ronin'], tier:3, cp:7200,
-   members:['Anchor','Night Ferry','Rust Crown','Pier Pressure'], leader:['Old Tide','kaiju']},
-  {name:'Red Typhoon',    region:'Taipei', color:'#ff5468', cars:['adler','falke','strasse','comet'], tier:3, cp:9800,
-   members:['Plum Rain','Jade Clutch','Static','Ninety Bends'], leader:['Madame Redline','falke']},
-  {name:'Neon Orchid',    region:'Bangkok', color:'#d08bff', cars:['osprey','bison','kaiju','ronin'], tier:4, cp:13500,
-   members:['Mango Knife','Soi Eleven','Heat Index','Gold Leaf'], leader:['Orchid','tempest']}
+  {name:'Lotus Crew',      region:'Bayside', color:'#c77bff', cars:['tanuki','adler','koi','lantern'], tier:0, cp:1500,
+   members:['Hannah','Kay','Sora','Akari'], leader:['Mika','kestrel']},
+  {name:'Southgate Slide', region:'Westline Loop', color:'#ff7a3c', cars:['lantern','marlow','button','magpie'], tier:1, cp:2600,
+   members:['Sideways','Chalkdust','Kickback','Mister Opposite'], leader:['Rin','dorado']},
+  {name:'Tunnel Ghosts',   region:'Sunstripe Coast', color:'#7be0c3', cars:['koi','granite','mako','heron'], tier:2, cp:4400,
+   members:['Echo Nine','Tile Runner','No Reflection','Cold Exhaust'], leader:['Nim','boulder']},
+  {name:'Harbor Kings',    region:'Island', color:'#f4cf4d', cars:['comet','bison','regent','ronin'], tier:2, cp:6400,
+   members:['Anchor','Night Ferry','Rust Crown','Pier Pressure'], leader:['Junior','granite']},
+  {name:'Red Typhoon',     region:'River City', color:'#ff5468', cars:['adler','falke','strasse','comet'], tier:3, cp:8800,
+   members:['Plum Rain','Jade Clutch','Static','Ninety Bends'], leader:['Redline','falke']},
+  {name:'Neon Orchard',    region:'Neon Valley', color:'#ff4fb0', cars:['osprey','bison','kaiju','ronin'], tier:3, cp:11500,
+   members:['Mango Knife','Soi Eleven','Heat Index','Gold Leaf'], leader:['Night Auditor','osprey']},
+  {name:'Mirage Club',     region:'Dubai Sands', color:'#ffb347', cars:['regent','tempest','strasse','falke'], tier:3, cp:14500,
+   members:['Dry Heat','Glass Tower','Long Shadow','Dune Runner'], leader:['The Falconer','kaiju']},
+  {name:'Shuto Royals',    region:'Shuto', color:'#ff2f45', cars:['ronin','comet','kaiju','osprey'], tier:4, cp:18000,
+   members:['First Toll','Second Toll','Third Toll','Last Toll'], leader:['The Toll Master','tempest']}
 ];
 const WANDERERS = [
   {name:'Sunday Driver', car:'otter', color:'#e9e4d4', tier:1, skill:.93, cp:6000,  req:'Win 5 battles',              ok:g=>g.wins>=5},
-  {name:'Empty Wallet',  car:'regent', color:'#2b2f36', tier:2, skill:.95, cp:12000, req:'Carry 25,000 CP or more',     ok:g=>g.cp>=25000},
-  {name:'Twin Moth',     car:'kestrel',color:'#5b2a86', tier:4, skill:.97, cp:15000, req:'Drive the Kestrel 18 after 2 leaders', ok:g=>g.car==='kestrel'&&leaders(g)>=2},
-  {name:'Last Exit',     car:'tempest',color:'#0b0c10', tier:4, skill:1,   cp:60000, req:'Beat all six region leaders',  ok:g=>leaders(g)>=TEAMS.length, boss:true}
+  {name:'Tetsu', car:'sable', color:'#e8e7ee', tier:2, skill:.95, cp:12000, req:'Beat 1 region leader', ok:g=>leaders(g)>=1},
+  {name:'Orchid',     car:'thistle',color:'#5b2a86', tier:4, skill:.97, cp:15000, req:'Beat 2 region leaders', ok:g=>leaders(g)>=2},
+  {name:'Last Exit',     car:'tempest',color:'#0b0c10', tier:4, skill:1,   cp:60000, req:'Beat all eight region leaders',  ok:g=>leaders(g)>=TEAMS.length, boss:true}
 ];
 const RIVALS = [];
 TEAMS.forEach((t, ti) => {
@@ -91,21 +98,28 @@ const MOODS = {
 const MOOD_KEYS = ['cool','hot','carver','runner','blocker'];
 // The drivers behind the names. Those with a perk will join your crew once you beat them.
 const WHO = {
-  t0m0:{n:'Mio Arakawa', age:26, bio:'Paper artist by day. Folds her toll receipts into cranes.', perk:'cp', look:{s:'bob',h:'#2b2a44',h2:'#15142a',h3:'#3d3b66',e:'#8a5a2e',e2:'#e0a050',k:'#ffe3d0',k2:'#eeb29a',l:'#e8566c',o:'jacket',j:'#f4f6fb',j2:'#e5202e',bg:'#59b7e8',a:'clip'}},
-  t0m2:{n:'Sid Kuroda', age:31, bio:'Never found third gear. Never needed it.', perk:'draft'},
-  t1m0:{n:'Sol Nishida', age:27, bio:'Drift instructor. Her tires are a business expense.', perk:'heat', look:{s:'pony',h:'#ff8a3c',h2:'#b8461a',h3:'#ffb25e',e:'#2f9e6a',e2:'#8be8a8',k:'#ffdcc2',k2:'#eaa585',l:'#ec5a56',o:'halter',j:'#23262f',j2:'#ff6a1f',bg:'#ffd257',a:'headset'}},
-  t1m1:{n:'Rin Tachibana', age:29, bio:'Teaches math. Marks your line in red pen.', perk:'parts', look:{s:'long',h:'#4a2a2e',h2:'#26141a',h3:'#7a4242',e:'#a5522e',e2:'#f0a860',k:'#ffe6d6',k2:'#efb8a2',l:'#d4405e',o:'suit',j:'#8f1f3c',j2:'#f8efe2',bg:'#f6a5b8',a:'mole',sly:1}},
-  t2m0:{n:'Han Seo-yeon', age:28, bio:'Sound engineer. Can name your exhaust from two exits away.', perk:'wet', look:{s:'short',h:'#eef3ff',h2:'#93a3cc',h3:'#c4d4f6',brow:'#7e8db4',e:'#2f86e0',e2:'#9fe0ff',k:'#ffe8dc',k2:'#efbca8',l:'#e2627e',o:'suit',j:'#141a26',j2:'#3fe0c0',bg:'#3cc9b4',a:'headset'}},
-  t2L:{n:'Yoon Ha-rin', age:32, bio:'Lights stadium concerts for a living. Drives like the encore.', look:{s:'wavy',h:'#c22a4e',h2:'#6e1230',h3:'#ee5a6e',e:'#c4862a',e2:'#ffdf7a',k:'#ffe4d4',k2:'#eeb39d',l:'#c81e42',o:'halter',j:'#f7f8fc',j2:'#1a1c26',bg:'#22485e',a:'hoops',sly:1}},
-  t3m1:{n:'Cass Leung', age:30, bio:'Ferry pilot. Slow boats, fast nights.', perk:'sp', look:{s:'long',h:'#1e2440',h2:'#0c1024',h3:'#3a4a86',e:'#5a4030',e2:'#d0a070',k:'#fcd3b0',k2:'#dc9c76',l:'#d8464c',o:'jacket',j:'#1f4a94',j2:'#ffd21f',bg:'#ffcf3f',a:'shades',sly:1}},
-  t4m0:{n:'Lin Yu-tong', age:27, bio:'Forecasts weather on television. Prays for rain on weekends.', perk:'wet', look:{s:'twin',h:'#6a4aa8',h2:'#34205e',h3:'#a07ae0',e:'#8a4ae0',e2:'#e0b0ff',k:'#ffe8da',k2:'#efbaa4',l:'#ee6490',o:'jacket',j:'#ff5468',j2:'#fff4ec',bg:'#8fd0ff',a:'choker'}},
-  t4L:{n:'Vivian Zhao', age:35, bio:'Owns three tuning shops and the building you park in.', look:{s:'wavy',h:'#221a2c',h2:'#0c0812',h3:'#4c3658',e:'#b8302e',e2:'#ff9a70',k:'#fddcc4',k2:'#e4a98a',l:'#d01030',o:'halter',j:'#b0122c',j2:'#14121c',bg:'#e8452c',a:'hoops',sly:1}},
-  t5m0:{n:'Ploy Srisai', age:26, bio:'Chef. Tests brake fade the way she tests knives.', perk:'heat', look:{s:'pony',h:'#3a241e',h2:'#1c0f0c',h3:'#6a4230',e:'#7a4420',e2:'#e8a860',k:'#e8b488',k2:'#c48658',l:'#d84e52',o:'suit',j:'#ffc21f',j2:'#1c2030',bg:'#a45ae0',a:'hoops'}},
-  t5L:{n:'Orchid', age:33, bio:'Nobody in Bangkok will say her real name out loud. Undefeated since the bridge opened.', look:{s:'long',h:'#a884f8',h2:'#5a3cb0',h3:'#d8b4ff',brow:'#5a3cb0',e:'#c040d0',e2:'#ffb0f8',k:'#f0c09a',k2:'#cf9068',l:'#b8286e',o:'halter',j:'#171226',j2:'#c77bff',bg:'#3a1a6e',a:'choker',sly:1}},
-  w2:{n:'Emi and Aki Mori', age:25, bio:'Twins sharing one car. You never know which one you raced.', perk:'draft', look:{s:'twin',h:'#ff9ac2',h2:'#c0507e',h3:'#ffc8de',brow:'#b04a76',e:'#e0406e',e2:'#ffb8cc',k:'#ffeae0',k2:'#f2c0ae',l:'#ee5a86',o:'jacket',j:'#5a34a8',j2:'#ffe0ee',bg:'#ffe066',a:'ribbon'}}
+  t0m0:{n:'Hannah', art:'hannah', role:'Drift, wildcard', perk:'heat', paint:'#efe6d2', tune:1, bio:'Lives sideways. Her tires never see a second week.', line:'You saving those rear tires for somebody?'},
+  t0m1:{n:'Kay', art:'kay', role:'Close friend', perk:'sp', paint:'#651c30', tune:.84, bio:'Knew your car before you did.', line:'I remember that hatch. The door used to match.'},
+  t0m2:{n:'Sora', art:'sora', role:'Crew manager', perk:'parts', paint:'#f59a18', tune:.7, bio:'Books the runs, holds the money, remembers every bet.', line:'One run. If I win, you’re buying breakfast.'},
+  t0m3:{n:'Akari', art:'akari', role:'Media, events', perk:'cp', paint:'#d8d3ee', tune:.82, bio:'Shoots every meet on film. Outruns most of her subjects.', line:'Got a shot of you at the bridge. Want to see how close it was?'},
+  t0L:{n:'Mika', art:'mika', role:'Tuner, mechanic', paint:'#2877e7', tune:1.05, bio:'Orchid’s sister. Built half the cars parked here and can hear which ones she did not.', line:'I can hear your idle from here. It’s lying to you.'},
+  t1L:{n:'Rin', art:'rin', role:'Tech, data', paint:'#3f4a68', tune:.92, bio:'Orchid’s sister. Has your lap on a spreadsheet before you finish it.', line:'I ran the numbers. You are not in them.'},
+  t2L:{n:'Nim', art:'nim', role:'Three Kings, builder', paint:'#3a2068', tune:1.15, bio:'One of the Three Kings. Builds slow, drives heavy, forgets nothing.', line:'Tetsu send you? Figures. Line up.'},
+  t3L:{n:'Junior', art:'junior', role:'Three Kings, rival', paint:'#1f3fb0', tune:1.2, bio:'The youngest of the Three Kings, and the loudest about it.', line:'My brothers used to call this road theirs. Used to.'},
+  w1:{n:'Tetsu', art:'tetsu', role:'Three Kings, main driver', paint:'#e8e7ee', tune:1.1, bio:'Drove for the Three Kings before they split. Still drives like someone is watching.', line:'You’ve been driving well. Show me.'},
+  w2:{n:'Orchid', art:'orchid', role:'Crew leader', paint:'#b8557a', tune:1.15, bio:'Tetsu’s right hand and the reason Bayside has a crew at all.', line:'Took you long enough. Try to keep my lights in sight.'}
 };
+// The opening: Bayside, told in panels.
+const STORY = [
+  {art:'tetsu_drive', n:'Tetsu', t:'Bayside, a little after two. We won. The money’s in the trunk, and somebody called it in.'},
+  {art:'orchid_drive', n:'Orchid', t:'Two behind us, one on the ramp. They want the car with the money, Tetsu.'},
+  {art:'tetsu_angry', n:'Tetsu', t:'I can shake them.'},
+  {art:'orchid_smirk', n:'Orchid', t:'I’ve got them. Get our money home.'},
+  {art:'tetsu_calm', n:'Tetsu', t:'She took the exit. Every red and blue light in the city went with her.'},
+  {art:'orchid_laugh', n:'Orchid', t:'Told you. So this is the new driver? Give them the white fastback. Let’s see what they do with it.'}
+];
 const PERKS = {cp:'+15% CP from every win', parts:'Parts cost 12% less', sp:'You lose SP 12% slower', heat:'Tires heat 25% slower', wet:'8% more grip in the rain', draft:'Stronger slipstream'};
-RIVALS.forEach(r => { r.who = WHO[r.id]; });
+RIVALS.forEach(r => { const w = r.who = WHO[r.id]; if (w){ r.name = w.n; r.color = w.paint; r.tune = w.tune; } });
 // Weather changes the road and the tires. grip multiplies tire grip, heat is how fast tires warm up, air is where they settle.
 const WEATHER = {
   clear:{name:'Clear and dry', grip:1,    heat:1,    air:.3,  cloud:.35, wet:0},
@@ -161,4 +175,3 @@ function spec(id, lv = {}, st = {}, vis = {}){
     resp: (5.2 + .6*L('susp') + 1.8*S('steer'))*(1 + pick('tire',[0,.14,0,.12,-.2]) + .02*V('low')), low: .5 - .12*S('boost'),
     gears: [.2,.33,.48,.65,.83,1.03].map(k => k*top)};
 }
-
