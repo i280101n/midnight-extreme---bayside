@@ -104,7 +104,7 @@ function turbo(S, f, dt){ const goal = S.psi*clamp((f - .28)/.34, 0, 1); p.psi =
 const assisted = () => mode !== 'drive' || G.opts.help || (window.__bot && !window.__sim);
 function playerStep(dt){
   const S = spec0, k = T.curv(p.s), v = p.v;
-  p.hitT -= dt; { const q = S.resp*dt*(assisted() ? 1.4 : .95/(1 + p.v/55)); p.st += clamp(inp.steer - p.st, -q, q); };
+  p.hitT -= dt; { const unwind = p.st*(inp.steer - p.st) < 0; const q = S.resp*dt*(unwind ? 1.65 : 1)*(assisted() ? 1.4 : .95/(1 + p.v/55)); p.st += clamp(inp.steer - p.st, -q, q); };
   p.thr = inp.gas; p.brk = inp.brake;
   // gearbox
   if (p.sh > 0) p.sh -= dt;
@@ -115,16 +115,22 @@ function playerStep(dt){
   const tg = mode === 'drive' ? tireGrip(p.tt)*roadGrip(p.s)*(wx.wet > .5 ? 1 + .08*perk('wet') : 1) : 1, mu = S.mu*tg*(assisted() ? 1 : .93), k0 = p.s; let draft = 1, scrub = 0;
   for (const o of others){ const d = T.diff(o.s, p.s); if (d > 4 && d < 28 && Math.abs(o.x - p.x) < 1.3) draft = .72 - .14*Math.min(1, perk('draft')); }
   p.draft = draft < 1 && v > 35;
-  const drag = (.6*S.cda*1.2*v*v/S.m)*draft + .12, eng = p.thr > 0 && p.sh <= 0 && f < 1.02 ? p.thr*(S.P*powerAt(f, S.low)*(mode === 'drive' ? turbo(S, f, dt) : 1) + (p.nosOn ? NOS[S.shot].hp*745.7*.86 : 0))/(S.m*Math.max(v, 7)) : 0;
+  // Resolve nitrous before computing torque, including the final partial dose.
+  p.nosOn = !!inp.nos && S.shot > 0 && p.nos > 0 && p.thr > 0 && p.sh <= 0 && f < 1.02;
+  const dose = p.nosOn ? Math.min(1, p.nos*NOS[S.shot].t/dt) : 0;
+  const drag = (.6*S.cda*1.2*v*v/S.m)*draft + .12, eng = p.thr > 0 && p.sh <= 0 && f < 1.02 ? p.thr*(S.P*powerAt(f, S.low)*(mode === 'drive' ? turbo(S, f, dt) : 1) + (p.nosOn ? dose*NOS[S.shot].hp*745.7*.86 : 0))/(S.m*Math.max(v, 7)) : 0;
   if (p.thr <= 0 || p.sh > 0) p.psi = Math.max(0, (p.psi||0) - (p.sh > 0 ? 14 : 34)*dt), p.knock = Math.max(0, (p.knock||0) - dt*2);
-  p.nosOn = !!inp.nos && S.shot > 0 && p.nos > 0 && p.thr > 0; if (p.nosOn){ p.nos = Math.max(0, p.nos - dt/NOS[S.shot].t); shake = Math.max(shake, .12); }
+  if (p.nosOn){ p.nos = Math.max(0, p.nos - dt/NOS[S.shot].t); shake = Math.max(shake, .12); }
   if (assisted()){
     const grip = mu*9.8 + S.df*9.8*v*v*tg; let a = Math.min(S.launch*mu*9.8*.8, eng);
     if (p.brk > 0) a -= p.brk*S.brk*tg; else if (!p.thr) a -= .5 + v*.012; a -= drag;
     const yawMax = v < 12 ? v*.075 : .9, auth = Math.min(grip*.95, v*yawMax), want = p.st*auth + k*v*v*.86, cap = grip*(p.brk > 0 ? .8 + .12*S.bias : 1)*(1 - .05*S.bump*(.5+.5*Math.sin(p.s*.7)));
-    const lat = clamp(want, -cap, cap); p.slip = Math.max(0, Math.abs(want)/cap - .93); a -= p.slip*7; p.v = Math.max(0, v + a*dt);
+    // Share tire force between braking/drive and cornering.
+    const usage = clamp(Math.abs(a + drag)/grip, 0, .94);
+    const lateralLimit = cap*Math.sqrt(1 - usage*usage);
+    const lat = clamp(want, -lateralLimit, lateralLimit); p.slip = Math.max(0, Math.abs(want)/lateralLimit - .93); a -= p.slip*7; p.v = Math.max(0, v + a*dt);
     const ds = p.v*Math.cos(p.h)*dt/(1 - p.x*k); p.s = T.mod(p.s + ds); if (v > 1) p.h += lat/v*dt - k*ds;
-    p.h -= p.h*(Math.abs(inp.steer) < .08 ? 2.6 : .8)*dt; p.h = clamp(p.h, -.6, .6); p.x += p.v*Math.sin(p.h)*dt; p.acc = a; p.lat = lat; scrub = Math.abs(want)/cap; p.vy = p.r = 0;
+    p.h -= p.h*(Math.abs(inp.steer) < .08 ? 2.6 : .8)*dt; p.h = clamp(p.h, -.6, .6); p.x += p.v*Math.sin(p.h)*dt; p.acc = a; p.lat = lat; scrub = Math.abs(want)/lateralLimit; p.vy = p.r = 0;
     p.yaw = mix(p.yaw, clamp(p.slip*1.4, 0, .28)*Math.sign(lat) + p.st*.035, Math.min(1, dt*6));
   } else {
     // Two axles, each with its own grip, load and slip angle. Nothing steers for you.
@@ -366,8 +372,17 @@ function moveLot(d){ const o = order(), k = (o.indexOf(lotI) + d + o.length) % o
 function meet(){ const open = RIVALS.filter(r => available(G, r) && !r.boss), shuffle = a => a.map(v => [Math.random(), v]).sort((a,b) => a[0]-b[0]).map(v => v[1]), want = open.filter(r => G.beat[r.id] && r.who && r.who.perk && !G.crew.includes(r.id)), fresh1 = open.filter(r => !G.beat[r.id]); lotRivals = [...new Set([...shuffle(fresh1).sort((a,b) => (b.who?1:0)-(a.who?1:0)).slice(0,3), ...shuffle(want).slice(0,2), ...shuffle(open)])].slice(0,5); }
 function show(m){ mode = m; for (const [id, on] of [['title', m === 'title'], ['garage', m === 'garage'], ['play', m === 'drive'], ['meet', m === 'meet']]) $(id).hidden = !on; $('menu').hidden = true; news.length = 0; paused = false; document.body.dataset.mode = m; hudT = 0; }
 function goGarage(){ battle = null; others = []; $('bars').hidden = true; view = G.car; if (wx.tod > 2.4){ wx.tod = 0; } show('garage'); draw(); save(); }
-function goDrive(){ spec0 = mySpec(); others = []; battle = null; Object.assign(p, {s:T.mod(p.s), x:1.75, h:0, v:26, st:0, gear:2, sh:0, sp:100, slip:0, yaw:0}); p.vy = p.r = p.acc = p.lat = p.h0 = 0; p.tt = .4; p.nos = 1; p.nosOn = false; p.psi = 0; p.knock = 0; $('nos').hidden = !spec0.shot; setWeather(['clear','clear','hot','cloud','rain'][Math.floor(Math.random()*5)], !G.wins); if (!G.wins) setWeather('clear', true); mode = 'warm'; populate(0); show('drive'); release(); spawnT = 0; hunterT = 40; cool = 1.5; $('shifts').hidden = !G.opts.mt; $('mir').hidden = !G.opts.mirror; $('gas').hidden = G.opts.auto; $('talk').hidden = $('near').hidden = true;
-  const r = RIVALS.find(r => available(G, r) && !G.beat[r.id] && !r.wander); if (r) addRival(r, p.s + 170, 30); say(G.wins ? 'Red markers are rivals. Go find one.' : 'Catch the car with the red marker, then flash your lights.', 5); audio(); }
+function goDrive(){ wx.tod = Math.max(1, wx.tod); spec0 = mySpec(); others = []; battle = null; Object.assign(p, {s:T.mod(p.s), x:1.75, h:0, v:26, st:0, gear:2, sh:0, sp:100, slip:0, yaw:0}); p.vy = p.r = p.acc = p.lat = p.h0 = 0; p.tt = .4; p.nos = 1; p.nosOn = false; p.psi = 0; p.knock = 0; $('nos').hidden = !spec0.shot; setWeather(['clear','clear','hot','cloud','rain'][Math.floor(Math.random()*5)], !G.wins); if (!G.wins) setWeather('clear', true); mode = 'warm'; populate(0); show('drive'); release(); spawnT = 0; hunterT = 40; cool = 1.5; $('shifts').hidden = !G.opts.mt; $('mir').hidden = !G.opts.mirror; $('gas').hidden = G.opts.auto; $('talk').hidden = $('near').hidden = true;
+  const r = RIVALS.find(r => available(G, r) && !G.beat[r.id] && !r.wander); if (r){
+    // Leave room for the first pass in either lane.
+    others = others.filter(e => T.diff(e.s, p.s) > 78);
+    const rival = addRival(r, p.s + 34, p.v);
+    rival.x = rival.tx = -1.75;
+    rival.cruise = p.v;
+    cool = 0;
+    say('Flash to challenge. Stay ahead to drain their spirit.', 4);
+  } else say('Look for returning rivals on the loop.', 4);
+  audio(); }
 function duel(r){ audio(); goDrive(); others = others.filter(e => e.r !== r); p.v = 38; startBattle(addRival(r, p.s + 20, 38)); $('msg').hidden = true; }
 function pause(){ if (mode !== 'drive' || paused) return; paused = true; release(); opts('mopts'); $('quit').disabled = !!battle; $('qmeet').hidden = !!battle; $('quit').textContent = battle ? 'Finish the battle first' : 'Back to the garage'; $('menu').hidden = false; }
 const OPTS = [['auto','Automatic gas'],['mt','Manual gears'],['help','Steering help'],['mirror','Rear mirror'],['snd','Sound'],['mph','Speed in mph']];
@@ -418,7 +433,7 @@ $('panel').addEventListener('input', e => { const k = e.target.dataset.set; if (
 // ---------- main loop ----------
 let last = 0, acc = 0, avg = 16;
 function frame(t){ requestAnimationFrame(frame); const raw = t - last; last = t; const dt = clamp(raw/1000, 0, .05); if (window.__hold) return;
-  if (raw < 200) avg = avg*.96 + raw*.04; if (++slow > 90){ slow = 0; if (avg > 24 && scale > .5) scale -= .12; else if (avg < 17.4 && scale < 1) scale += .06; }
+  if (raw < 200) avg = avg*.96 + raw*.04; if (++slow > 90){ slow = 0; if (avg > 24 && scale > .5) scale = Math.max(.5, scale - .12); else if (avg < 17.4 && scale < 1) scale = Math.min(1, scale + .06); }
   if (mode === 'garage' || mode === 'meet') time += dt; else if (!paused){ acc += dt; while (acc > 1/120){ step(1/120); acc -= 1/120; if (paused) { acc = 0; break; } } timers(dt); }
   render(); if (mode === 'drive'){ drawHud(); hudDom(); } sound(); }
 function timers(dt){ if (talk.t > 0 && (talk.t -= dt) <= 0) $('talk').hidden = true; if (say.t > 0 && (say.t -= dt) <= 0) $('msg').hidden = true; if (!(say.t > 0) && news.length) say(news.shift(), 3.5); }

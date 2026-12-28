@@ -1,0 +1,48 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as w:
+ b=w.chromium.launch(executable_path='/usr/bin/chromium',args=['--enable-unsafe-swiftshader'])
+ p=b.new_page(viewport=dict(width=844,height=390),has_touch=True)
+ errors=[]
+ p.on('pageerror',lambda e:errors.append(str(e)))
+ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+ from threading import Thread
+ server=ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler)
+ Thread(target=server.serve_forever,daemon=True).start()
+ p.add_init_script("window.__hold=true")
+ p.goto(f'http://127.0.0.1:{server.server_port}/development/')
+ p.tap('#start',timeout=30000)
+ p.evaluate('__g.render();__g.drawHud();__g.hudDom()')
+ assert p.evaluate("__g.mode==='drive' && __g.wx.tod>=1 && __g.others.some(e=>e.kind==='traffic')")
+ p.tap('#flash')
+ assert p.evaluate('!!__g.battle')
+ p.evaluate('__g.render();__g.drawHud();__g.hudDom()')
+ p.screenshot(path='/tmp/check.png')
+ p.evaluate("""()=>{
+ const g=__g, a=g.p, tick=n=>{while(n--)g.step(1/120)};
+ const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+ const press=(id,on)=>document.getElementById(id).dispatchEvent(new PointerEvent(on?'pointerdown':'pointerup'));
+ press('gas',true); tick(120); check(a.v>26 && a.psi>0,'acceleration');
+ press('brake',true);let v=a.v;tick(60);check(a.v<v,'brakes');
+ press('brake',false);press('gas',false);
+ dispatchEvent(new KeyboardEvent('keydown',{key:'a'}));tick(12);check(a.st>0,'turn');
+ dispatchEvent(new KeyboardEvent('keyup',{key:'a'}));tick(24);check(a.st===0,'center');
+ const r=g.battle.e.r;
+ // Controlled separation verifies actual SP drain and persistent result paths.
+ for(const win of [false,true]){
+   if(win)g.duel(r);
+   const e=g.battle.e;
+   for(let i=0;i<2400 && g.battle;i++){
+     e.s=a.s+(win?-100:100); tick(1);
+   }
+   check(!g.battle && (win?g.G.wins===1 && g.G.beat[r.id]:g.G.losses===1),'outcome');
+ }
+ g.goGarage();g.tab='setup';g.draw();
+ const car=g.G.car,o=g.G.owned[car],build=()=>spec(car,o.lv,o.st,o.vis),stock=build();
+ for(const id of ['boost','final','steer','stiff']){
+   const el=document.getElementById('s-'+id);el.value=4;el.dispatchEvent(new Event('input',{bubbles:true}));
+ }
+ const tuned=build();
+ check(tuned.hp>stock.hp && tuned.top>stock.top && tuned.resp>stock.resp && tuned.mu>stock.mu,'setup');
+ }""")
+ assert not errors,errors
+ print('PASS: highway, flash, controls, SP, rewards, setup')
