@@ -149,6 +149,23 @@ function buildWorld(){
     if(false){const o=P(c+20,-W-95),Ht=125,r=y=>15*Math.pow(1-y/Ht,1.8)+.7,or=[2.3,.62,.14],wh=[1.9,1.8,1.6];for(let y=0;y<Ht;y+=6.25){const y1=y+6.25,a=r(y),b=r(y1),cc=Math.floor(y/25)%2?wh:or,t=.35;
       for(const[u,v]of[[1,1],[-1,1],[-1,-1],[1,-1]]){const A=[o[0]+u*a,y,o[2]+v*a],B=[o[0]+u*b,y1,o[2]+v*b],C=[o[0]-v*b,y1,o[2]+u*b];for(const[E,F]of[[A,B],[A,C]])for(const ax of[[t,0,0],[0,0,t]])m.quad(V.sub(E,ax),V.add(E,ax),V.add(F,ax),V.sub(F,ax),V.mul(cc,E===A&&F===C?.55:1),1)}}
       m.box(o[0]-8,62,o[2]-8,o[0]+8,66,o[2]+8,[1.6,1.5,1.3],1);m.box(o[0]-.5,Ht,o[2]-.5,o[0]+.5,Ht+4,o[2]+.5,[3,.15,.1],1)}
+    // Port gantries on the outer waterfront, batched into the bridge chunks.
+    if(br && (c/per)%2===0){
+      const i=c+Math.floor(per/2), steel=[.65,.32,.17], amber=[2.4,1.1,.32];
+      const beam=(a,b,h,k,w)=>m.quad(P(i,a,h),P(i,b,k),P(i,b,k+w),P(i,a,h+w),steel);
+      const light=(x,y)=>{const [a,b,d]=P(i,x,y);m.box(a-.32,b,d-.32,a+.32,b+.6,d+.32,amber,1)};
+      beam(74,130,-9,-9,8);
+      for(const x of [86,112]){
+        beam(x,x<100?94:104,-1,25,3);
+        beam(x,99,26,43,.65);
+      }
+      beam(98,100,25,25,19);
+      beam(53,125,24,24,2);
+      beam(53,99,26,44,.42);
+      beam(99,125,44,26,.42);
+      for(const x of [53,71,89,107,125])light(x,26);
+      light(99,45);
+    }
     // bridge towers sit at the cable peaks
     if(br||T.inZ(s0,'bridge')){const sp=T.zone.bridge;for(let k=0;k<=3;k++){const ts=mix(sp[0],sp[1],k/3),i=Math.round(ts/T.ds);if(i>=c&&i<c+per)for(const x of[W+1.2,-W-25]){const p=P(i,x),b=1.1;m.box(p[0]-b,-6,p[2]-b,p[0]+b,p[1]+36,p[2]+b,red,0);m.box(p[0]-.5,p[1]+36,p[2]-.5,p[0]+.5,p[1]+37,p[2]+.5,[2.6,.15,.1],1)}
       if(i>=c&&i<c+per)for(const[y0,y1]of[[15.6,25],[26.6,34]])for(const sd of[0,1]){const xa=W+1.2,xb=-W-25,xm=(xa+xb)/2;for(const[p,q]of[[xa,xm],[xm,xb]])m.quad(P(i,p,sd?y0:y1-.9),P(i,q,sd?y1-.9:y0),P(i,q,sd?y1:y0+.9),P(i,p,sd?y0+.9:y1),red,0)}
@@ -199,7 +216,16 @@ class Renderer {
       else if(t==4.){float s=U.y,y=U.x;float P=pool(s);o=col*.36*(lc*(.18+1.35*P*(tun>.5?1.:1.)))+col*hb*.55+col*A*.45;float rf=step(.72,y)*step(y,.86)*step(fract(s/8.),.05);o+=rf*vec3(1.6,.8,.15)*(.35+hb);if(y>1.9){o=col*vec3(.62,.46,.3)*(.45+.4*pool(s*3.));if(y<2.35)o+=vec3(.5,.36,.16);}}
       else if(t==7.){float r=h1(floor(W.xz*.35+vec2(time*.7,0.)));o=vec3(.012,.016,.035)+vec3(.2,.26,.42)*pow(1.-max(v.y,0.),5.)*(.25+.75*r)*.5;}
       else if(t==12.){float r=length(U*2.-1.);gl_FragColor=vec4(col*pow(max(0.,1.-r),1.6),1.);return;}
-      else if(t==9.){float r=length(U*2.-1.);gl_FragColor=vec4(0.,0.,0.,.72*smoothstep(1.,.35,r));return;}
+      else if(t==13.){ // twin tail reflections on wet pavement
+        float dx=abs(U.x-.5)-.28;
+        float shine=exp(-dx*dx*95.)*U.y*U.y*(.75+.25*sin(U.y*87.));
+        gl_FragColor=vec4(1.,.055,.025,shine*wet*(.33+.58*brake));return;}
+      else if(t==9.){vec2 local=U*2.-1.;
+        float phase=6.2831853*cs/lamp;
+        vec2 offset=vec2(-.12,.15*sin(phase))*(1.-tun)*(1.-show);
+        float contact=1.-smoothstep(.45,.91,length(local));
+        float penumbra=1.-smoothstep(.48,1.,length(local-offset));
+        gl_FragColor=vec4(0.,0.,0.,.55*contact+.34*penumbra);return;}
       else{ // cars: paint with a clear coat, glass, chrome, plastic and lamps
         vec3 b=t==5.?tint:col;float gl=t==5.||t==6.||t==10.?1.:0.,met=t==6.&&col.x>.2?1.:0.,em=0.;
         if(t==11.){vec4 q=texture2D(tex,U);vec3 c=pow(q.rgb,vec3(2.2));float pm=smoothstep(.7,.95,q.a);b=mix(c,c*tint,pm);em=smoothstep(.12,.2,q.a)*smoothstep(.42,.32,q.a);gl=max(pm,smoothstep(.12,.03,q.a));em*=step(.02,c.x);}
@@ -216,7 +242,8 @@ class Renderer {
         if(ry<0.)en=mix(vec3(.06,.052,.046)+lmp*.1*P,vec3(.02),smoothstep(0.,-.7,ry));
         float k=8./max(ry,.06),lz=(fract((cs+rz*k)/lamp+.5)-.5)*lamp,lx=rx*k-6.*sign(rx);float st=exp(-lz*lz*.22-lx*lx*.10)*step(.04,ry);en+=lmp*st*(tun>.5?4.:5.5);
         en+=show*(smoothstep(.86,.9,ry)+smoothstep(.03,.0,abs(ry-.42)-.05)*.7)*vec3(1.05,1.,1.1)*.8;
-        float f=.045+.955*pow(1.-nv,5.);if(met>.5)o+=en*b*1.5+en*f*.5;else o+=en*(f*1.25+.035)*gl*(t==6.||t==11.?1.15:1.);
+        float coat=mix(.045,.082,wet*(1.-show));
+        float f=coat+(1.-coat)*pow(clamp(1.-nv,0.,1.),5.);if(met>.5)o+=en*b*1.5+en*f*.5;else o+=en*(f*1.25+.035)*gl*(t==6.||t==11.?1.15:1.);
         o+=gl*(1.-met)*b*pow(max(dot(R,normalize(rt*.4+vec3(0.,1.,0.))),0.),10.)*lmp*(.1+.5*P);
         if(em>0.){vec3 lc2=b*(b.x>b.y*4.5?(.5+brake*3.2):(b.z<b.x*.5?.8:2.2));o=mix(o,lc2+en*f*.6,em);}}
       float fg=1.-exp(-pow(D/fd,1.5));o=mix(o,fog*(1.-tun*.35),fg);o=o/(1.+o*.32);float Lq=dot(o,vec3(.3,.55,.15));o=mix(vec3(dot(o,vec3(.3,.55,.15))),o,1.1);gl_FragColor=vec4(pow(max(o,0.),vec3(.4545)),1.);}`;
@@ -240,7 +267,7 @@ class Renderer {
     attrs.forEach((a,i)=>gl.bindAttribLocation(p,i,a));gl.linkProgram(p);const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const q=gl.getActiveUniform(p,i).name;u[q]=gl.getUniformLocation(p,q)}return{p,u,n:attrs.length}}
   texture(im){const gl=this.gl,t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,4);return t}
   upload(mesh){const gl=this.gl,b=gl.createBuffer(),d=new Float32Array(mesh.d);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);return{b,n:d.length/12}}
-  resize(scale){const r=this.cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2)*scale,w=Math.max(2,Math.round(r.width*d)),h=Math.max(2,Math.round(r.height*d));if(this.cv.width!==w||this.cv.height!==h){this.cv.width=w;this.cv.height=h}}
+  resize(scale){const r=this.cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2,navigator.maxTouchPoints?Math.sqrt(1100000/Math.max(1,r.width*r.height)):2)*scale,w=Math.max(2,Math.round(r.width*d)),h=Math.max(2,Math.round(r.height*d));if(this.cv.width!==w||this.cv.height!==h){this.cv.width=w;this.cv.height=h}}
   use(pr){const gl=this.gl;gl.useProgram(pr.p);for(let i=0;i<5;i++)i<pr.n?gl.enableVertexAttribArray(i):gl.disableVertexAttribArray(i)}
   begin(cam,vp,far){const gl=this.gl,u=this.main.u,[x,y,w,h]=vp;this.vp=vp;this.cam=cam;gl.viewport(x,y,w,h);gl.scissor(x,y,w,h);gl.enable(gl.SCISSOR_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);
     const E=this.env,fm=(a,b)=>a.map((v,i)=>mix(v,b[i],E.tod));this.fog=fm([.40,.14,.2],[.022,.022,.034]).map((v,i)=>mix(v,[.05,.06,.085][i]*(1+2.2*(1-E.tod)),E.wet*.55));const asp=w/h,fov=cam.fov,P=persp(fov,asp,.25,1600,cam.flip),VM=lookAt(cam.eye,cam.at,[0,1,0]);this.VP=m4mul(P,VM);

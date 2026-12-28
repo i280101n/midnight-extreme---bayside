@@ -226,7 +226,7 @@ function step(dt){
 
 // ---------- drawing ----------
 const FACTORY = [[.55,.57,.6],[.7,.7,.68],[.42,.3,.12],[.1,.1,.11],[.62,.64,.68]];
-let lot, mine = null, mineKey = '', marker, R, world, truck, shadow, garage, scale = 1, slow = 0;
+let lot, mine = null, mineKey = '', marker, R, world, truck, shadow, reflection, garage, scale = 1, slow = 0;
 const store = {}, used = [];
 const release3 = q => { const gl = R.gl; gl.deleteBuffer(q.b.b); gl.deleteTexture(q.b.tex); gl.deleteBuffer(q.wheel.b); };
 function model(id){ if (store[id]){ store[id].t = ++tick; return store[id]; } const c = CAR[id], npc = !c, cop = PATROL.includes(id), b = buildCar(c || {id}, npc ? {kit:1} : {}, 1), [st,d] = BODY[id].rim;
@@ -237,6 +237,9 @@ const meshes = new Proxy({}, {get:(_, id) => model(id)});
 function initGL(){ R = new Renderer($('gl')); world = buildWorld().map(c => ({s:c.s, b:R.upload(c.mesh)}));
   const t = buildTruck(); truck = {b:R.upload(t.mesh), wz:[], L:t.L, W:t.W};
   let m = new Mesh(); m.quad([-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1],[0,0,0],9); shadow = R.upload(m);
+  m = new Mesh();
+  m.quad([-1,0,-1],[1,0,-1],[1,0,0],[-1,0,0],[1,0,0],13);
+  reflection = R.upload(m);
   marker = [[3,.12,.16],[.4,.7,2]].map(c => { const q = new Mesh(), t = [0,-.3,0]; [[1,1],[-1,1],[-1,-1],[1,-1]].forEach(([x,z],i,A) => { const n = A[(i+1)%4], a = [x*.3,.25,z*.3], b = [n[0]*.3,.25,n[1]*.3], cc = V.mul(c, i%2 ? .6 : 1); q.quad(a,b,t,t,cc,1); q.quad(a,b,[0,.25,0],[0,.25,0],c,1); }); return R.upload(q); });
   m = new Mesh(); const wl=[.05,.036,.085], sh2=[.034,.024,.06]; m.quad([-14,0,-14],[14,0,-14],[14,0,14],[-14,0,14],[.06,.045,.1],0);
   for (const [a,b] of [[[-14,-9],[14,-9]],[[14,9],[-14,9]],[[9,-14],[9,14]],[[-9,14],[-9,-14]]]){ m.quad([a[0],0,a[1]],[b[0],0,b[1]],[b[0],7,b[1]],[a[0],7,a[1]],a[0] === b[0] ? sh2 : wl,0); }
@@ -252,7 +255,19 @@ function myMesh(id){ const w = G.owned[id]; if (!w) return meshes[id]; const v =
   mine = {b:R.upload(b.mesh), wx:b.wx + (t.w-.11)*.2, wf:b.wf + (t.w-.11)*.2, ink:b.ink, wz:b.wz, L:b.L, W:b.W, r, low:.016*(v.low||0), camber:.045*(v.camber||0), glow:GLOWS[v.glow||0], wheel:R.upload(buildWheel({style, ...t, w:t.w+.005, r, q:v.tire ? t.q : .76, d, c:v.rimc ? hex(v.rimc) : BODY[id].rc||FACTORY[CARS.indexOf(c)%5]}))}; mine.b.tex = R.texture(b.tex); mineKey = key; return mine; }
 const pools = {}; function pool(c){ const id = c + ''; if (pools[id]) return pools[id]; const m = new Mesh(); m.quad([-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1],V.mul(c, .85),12); return pools[id] = R.upload(m); }
 function drawCar(me, e, q, yaw, o, dist){ const b = carBasis(q, yaw, o.roll||0, o.pitch||0, 0), gl = R.gl, wr = me.r||WHEEL_R;
-  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); R.draw(shadow, basis(V.mul(b.x, me.W*.72), b.u, V.mul(b.z, me.L*.62), V.add(b.p, [0,.02,0]))); gl.depthMask(true); gl.disable(gl.BLEND);
+  // Keep projected effects on the road as the suspension moves.
+  const ground = carBasis(q,yaw,0,0,.022);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.depthMask(false);
+  R.draw(shadow,basis(V.mul(ground.x,me.W*.8),ground.u,V.mul(ground.z,me.L*.69),ground.p),{cs:o.cs});
+  if(e && R.env.wet>.05 && !R.cam.back && dist<65){
+    const tail=V.add(ground.p,V.mul(ground.z,-me.L*.46));
+    gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
+    R.draw(reflection,basis(V.mul(ground.x,me.W*.63),ground.u,V.mul(ground.z,1.2+2*R.env.wet),tail),{brake:o.brk?1:0});
+  }
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
   if (me.glow){ gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); R.draw(pool(me.glow), basis(V.mul(b.x, me.W*1.05), b.u, V.mul(b.z, me.L*.78), V.add(b.p, [0,.03,0]))); gl.depthMask(true); gl.disable(gl.BLEND); }
   R.draw(me.b, basis(b.x, b.u, b.z, V.add(b.p, [0,.02-(me.low||0),0])), {tint:o.tint, brake:o.brk ? 1 : 0, cs:o.cs, fwd:b.z});
   if (0) R.ink(me.b, basis(b.x, b.u, b.z, V.add(b.p, [0,.02-(me.low||0),0])), me.ink);
@@ -311,10 +326,18 @@ function render(){
   const q = T.at(p.s, p.x), carA = q.a - p.h - p.yaw, tun = T.inZ(p.s,'tunnel') ? 1 : 0, sh = shake*.18; camYaw = q.a - p.h*.55 - clamp(p.yaw, -.5, .5)*.35;
   if (mode === 'story'){ const l = others[0], c = T.at(l.s, 0), t1 = time*.12, e0 = T.at(l.s + 8 + Math.sin(t1)*2, page < 4 ? 4.6 : -5.6), pe = V.add(e0.p, [0, 1.15, 0]), a1 = T.at(l.s - (page < 4 ? (h > w ? 3.2 : 7) : -1), page < 4 ? (h > w ? -.6 : .9) : -1.2); scene({eye:pe, at:V.add(a1.p, [0,h > w ? -.3 : .1,0]), fov:h > w ? .95 : .8, s:l.s + 40, tun:0, back:true, hp:[0,-99,0], flip:false}, [0,0,w,h], 390, false); return; }
   const f = [Math.sin(camYaw), 0, Math.cos(camYaw)], fov = (h > w ? 1.14 : .98) + Math.min(.34, p.v*.0036) + (p.fk = mix(p.fk||0, p.nosOn ? .14 : 0, .08)), cf = [Math.sin(carA), q.g, Math.cos(carA)];
-  const inside = G.opts.cam === 1 && mode === 'drive', back = h > w ? 6.9 : 5.7; let eye, at;
+  const inside = G.opts.cam === 1 && mode === 'drive', [length,width,height] = BODY[G.car].g, back = (h > w ? 6.9 : 5.7) + (length-4.5)*.5; let eye, at;
   const J = () => (Math.random()-.5)*sh;
-  if (inside){ eye = V.add(q.p, [f[0]*.7+J(), 1.12+J(), f[2]*.7]); at = V.add(eye, [f[0]*10, q.g*10-.25, f[2]*10]); }
-  else { eye = V.add(q.p, [-f[0]*back+J(), 1.68 - q.g*back*.75+J(), -f[2]*back]); at = V.add(q.p, [f[0]*7, .98+q.g*7, f[2]*7]); }
+  if (inside){
+    const seat = carBasis(q,carA,0,0,height-.21);
+    eye = V.add(seat.p,V.mul(seat.x,width*.19));
+    at = V.add(eye,[cf[0]*10+J(),q.g*10-.25+clamp(p.pitch*3,-.15,.15)+J(),cf[2]*10]);
+  } else {
+    const delta = T.at(p.s+18).a-q.a;
+    const bend = clamp(Math.atan2(Math.sin(delta),Math.cos(delta)),-.18,.18);
+    eye = V.add(q.p, [-f[0]*back+J(), 1.68 - q.g*back*.75+J(), -f[2]*back]);
+    at = V.add(q.p, [Math.sin(camYaw+bend*.55)*7,.98+q.g*7,Math.cos(camYaw+bend*.55)*7]);
+  }
   const HP = V.add(q.p, [cf[0]*2, .75, cf[2]*2]), cam = {eye, at, fov, s:p.s, tun, hp:HP, hd:V.norm([cf[0], cf[1]-.045, cf[2]]), flip:false, hl:flashT > 0 && Math.sin(flashT*34) > -.3 ? 3.4 : 1};
   const far = tun ? 210 : 390; scene(cam, [0,0,w,h], far, !inside);
   if (G.opts.mirror && mode === 'drive' && !inside0()){ const m = $('mir').getBoundingClientRect(), c = R.cv.getBoundingClientRect(), k = w/c.width, vp = [Math.round((m.left-c.left)*k), Math.round(h-(m.bottom-c.top)*k), Math.round(m.width*k), Math.round(m.height*k)];
@@ -327,6 +350,19 @@ const hud = $('hud'), hx = hud.getContext('2d'); let hw = 0, hh = 0, dpr = 1, ma
 function drawHud(){
   const r = hud.getBoundingClientRect(); dpr = Math.min(devicePixelRatio||1, 2); if (hw !== r.width || hh !== r.height){ hw = r.width; hh = r.height; hud.width = hw*dpr; hud.height = hh*dpr; }
   hx.setTransform(dpr,0,0,dpr,0,0); hx.clearRect(0,0,hw,hh); const port = hh > hw, bl = hw < 740 ? 168 : 206, u = port ? Math.min(1, hw/390) : clamp(Math.min(hh/390, (hw/2 - bl - 78*hh/390)/144), .62, 1.15);
+  if(G.opts.cam===1){
+    const dash=hx.createLinearGradient(0,hh*.8,0,hh);
+    dash.addColorStop(0,'#353546'); dash.addColorStop(.32,'#161724'); dash.addColorStop(1,'#070812');
+    hx.fillStyle=dash;
+    hx.beginPath(); hx.moveTo(0,hh*.15); hx.lineTo(hw*.08,hh*.83);
+    hx.quadraticCurveTo(hw*.5,hh*.77,hw*.92,hh*.83);
+    hx.lineTo(hw,hh*.15); hx.lineTo(hw,hh); hx.lineTo(0,hh); hx.fill();
+    hx.save(); hx.translate(hw*.5,hh*1.12);
+    hx.lineWidth=hh*.046; hx.strokeStyle='#090a10';
+    hx.beginPath(); hx.arc(0,0,hh*.28,Math.PI,2*Math.PI); hx.stroke();
+    hx.rotate(p.st*.85); hx.fillStyle='#e84246'; hx.fillRect(-3,-hh*.303,6,hh*.046);
+    hx.restore();
+  }
   // analog tachometer: numbered dial, red zone, needle, digital speed
   const rad = (port ? 62 : 66)*u, cx = port ? 82*u : hw - bl - rad - 5*u, cy = port ? hh - 178 : hh - 74*u, a0 = Math.PI*.75, a1 = Math.PI*1.95, f = clamp(p.rpm/REDLINE, 0, 1.03), N = 9, ang = v => mix(a0, a1, v/N), red = 8;
   const F = (w, z) => `italic ${w} ${z*u}px "Barlow Condensed","Arial Narrow",sans-serif`;
@@ -349,7 +385,7 @@ function drawHud(){
   // manga speed lines, only near the edges of the frame
   { const k = clamp((p.v-48)/45, 0, 1) + (p.nosOn ? .5 : 0); if (k > 0){ hx.fillStyle = `rgba(255,255,255,${.2+.2*Math.min(1,k)})`; for (let i = 0; i < 26*k; i++){ const a = Math.random()*6.283, c = Math.cos(a), s2 = Math.sin(a), R1 = Math.max(hw,hh)*.72, R0 = R1*(.62+Math.random()*.2), w2 = .004+Math.random()*.007, ox = hw/2, oy = hh*.46, sy = hh/Math.max(hw,hh)*1.15, sx = hw/Math.max(hw,hh)*1.15; if (s2 > .55) continue; hx.beginPath(); hx.moveTo(ox+c*R0*sx, oy+s2*R0*sy); hx.lineTo(ox+Math.cos(a-w2)*R1*sx, oy+Math.sin(a-w2)*R1*sy); hx.lineTo(ox+Math.cos(a+w2)*R1*sx, oy+Math.sin(a+w2)*R1*sy); hx.fill(); } } }
   // rain on the glass
-  if (wx.wet > .35 && !T.inZ(p.s,'tunnel')){ const n = Math.round(90*(wx.wet-.3)), sp = clamp(p.v/60, .1, 1); hx.strokeStyle = 'rgba(190,212,255,.34)'; hx.lineWidth = 1.1; hx.beginPath(); for (let i = 0; i < n; i++){ const a = Math.random()*6.283, r0 = (.12+Math.random()*.6)*hw*.7, len = (14 + 46*sp)*(r0/(hw*.35)), ox = hw/2+Math.cos(a)*r0, oy = hh*.42+Math.sin(a)*r0*.7; hx.moveTo(ox, oy); hx.lineTo(ox+Math.cos(a)*len*sp, oy+Math.sin(a)*len*sp*.7+10*(1-sp)); } hx.stroke(); }
+  if (wx.wet > .35 && !T.inZ(p.s,'tunnel')){ const n = Math.round(90*scale*(wx.wet-.3)), sp = clamp(p.v/60, .1, 1); hx.strokeStyle = 'rgba(190,212,255,.34)'; hx.lineWidth = 1.1; hx.beginPath(); for (let i = 0; i < n; i++){ const a = i*2.39996, r0 = (.12+((i*.618+time*(.55+sp))%1)*.6)*hw*.7, len = (14 + 46*sp)*(r0/(hw*.35)), ox = hw/2+Math.cos(a)*r0, oy = hh*.42+Math.sin(a)*r0*.7; hx.moveTo(ox, oy); hx.lineTo(ox+Math.cos(a)*len*sp, oy+Math.sin(a)*len*sp*.7+10*(1-sp)); } hx.stroke(); }
   // loop map
   if (!mapPts){ let a=1e9,b=-1e9,c=1e9,d=-1e9; for (let i=0;i<T.N;i++){a=Math.min(a,T.X[i]);b=Math.max(b,T.X[i]);c=Math.min(c,T.Z[i]);d=Math.max(d,T.Z[i])} mapPts = {f:(s) => { const i = Math.floor(T.mod(s)/T.ds)%T.N; return [1-(T.X[i]-a)/(b-a), 1-(T.Z[i]-c)/(b-a)]; }}; }
   const at = s => { const q = mapPts.f(s); return [mx + 7 + q[0]*(bw-14), my + 7 + q[1]*(bw-14)]; }; hx.lineWidth = 2.4; hx.strokeStyle = 'rgba(255,255,255,.85)'; hx.beginPath(); for (let i=0;i<=120;i++){ const q = at(i/120*T.L*.99999); i ? hx.lineTo(...q) : hx.moveTo(...q); } hx.closePath(); hx.stroke();
