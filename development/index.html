@@ -71,6 +71,12 @@ button{font:italic 700 18px/1.1 var(--big);color:var(--txt);cursor:pointer;min-h
 #mbox{position:absolute;left:14px;width:min(620px,70vw);bottom:12px;background:rgba(11,8,21,.93);border:1.5px solid var(--hi);padding:12px 16px 13px;display:grid;gap:6px}#mname{font-size:32px}#mwho{color:var(--hi);font-size:16px}#msay{font-size:18px;line-height:1.25;margin-bottom:4px}
 #marr{display:flex;gap:8px;margin-left:auto}#marr button{min-width:52px;font-size:20px}
 @media (orientation:portrait){#mbox{width:auto;right:14px}#mface{height:52%;bottom:236px;right:3vw}#mface .hel{margin-top:20vh;width:150px}}
+</style><style>
+.telemetry{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:12px 0;background:#49365b;border:1px solid #49365b;border-radius:12px;overflow:hidden}
+.telemetry div{background:linear-gradient(120deg,#231831,#141022);padding:10px;color:#c3afd8;font-size:14px}
+.telemetry strong,.gain{display:block;color:#81f3df;font-variant-numeric:tabular-nums}
+.telemetry strong{font-size:18px}
+.cluster{display:grid;place-items:center;margin:16px auto;width:140px;height:140px;border:5px double currentColor;border-radius:50%;font:bold italic 26px sans-serif;box-shadow:inset 0 0 26px #000}
 </style></head><body>
 <canvas id="gl"></canvas>
 <section class="layer" id="title"><img id="poster" src="art/poster.webp" alt="Midnight Extreme. The Bayside crew beside their cars under an elevated freeway."><div id="tcopy"><h1>Midnight <span>Extreme</span></h1>
@@ -96,5 +102,5 @@ button{font:italic 700 18px/1.1 var(--big);color:var(--txt);cursor:pointer;min-h
 
 <section class="layer" id="meet" hidden><div id="mface"></div><div id="mtop"><h2>Roof meet</h2><button id="mdrive">Back on the freeway</button><button id="mout">Garage</button></div>
 <div id="mbox"><h3 id="mname"></h3><p id="mwho"></p><p id="msay"></p><div class="row"><button id="mgo">Challenge</button><button id="mcrew">Invite</button><div id="marr"><button id="mprev" aria-label="Car to the left">←</button><button id="mnext" aria-label="Car to the right">→</button></div></div></div></section>
-<script src="cars.js"></script><script src="data.js"></script><script src="faces.js"></script><script src="engine.js"></script><script src="game.js"></script>
+<script src="cars.js"></script><script src="data.js"></script><script src="faces.js"></script><script src="engine.js"></script><script src="garage.js"></script><script src="game.js"></script>
 </body></html>
