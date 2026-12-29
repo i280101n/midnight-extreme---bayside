@@ -261,7 +261,7 @@ function drawCar(me, e, q, yaw, o, dist){ const b = carBasis(q, yaw, o.roll||0, 
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   gl.depthMask(false);
   R.draw(shadow,basis(V.mul(ground.x,me.W*.8),ground.u,V.mul(ground.z,me.L*.69),ground.p),{cs:o.cs});
-  if(e && R.env.wet>.05 && !R.cam.back && dist<65){
+  if(e && R.env.wet>.05 && !R.cam.back && dist<(G.opts.economy?20:65)){
     const tail=V.add(ground.p,V.mul(ground.z,-me.L*.46));
     gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
     R.draw(reflection,basis(V.mul(ground.x,me.W*.63),ground.u,V.mul(ground.z,1.2+2*R.env.wet),tail),{brake:o.brk?1:0});
@@ -271,7 +271,7 @@ function drawCar(me, e, q, yaw, o, dist){ const b = carBasis(q, yaw, o.roll||0, 
   if (me.glow){ gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); R.draw(pool(me.glow), basis(V.mul(b.x, me.W*1.05), b.u, V.mul(b.z, me.L*.78), V.add(b.p, [0,.03,0]))); gl.depthMask(true); gl.disable(gl.BLEND); }
   R.draw(me.b, basis(b.x, b.u, b.z, V.add(b.p, [0,.02-(me.low||0),0])), {tint:o.tint, brake:o.brk ? 1 : 0, cs:o.cs, fwd:b.z});
   if (0) R.ink(me.b, basis(b.x, b.u, b.z, V.add(b.p, [0,.02-(me.low||0),0])), me.ink);
-  if (dist < 90 && me.wz.length) for (const wz of me.wz) for (const s of [1,-1]){ const st = wz > 0 ? (o.steer||0)*.4 : 0, a = o.spin||0, cs = Math.cos(st), sn = Math.sin(st);
+  if (dist < (G.opts.economy ? 48 : 90) && me.wz.length) for (const wz of me.wz) for (const s of [1,-1]){ const st = wz > 0 ? (o.steer||0)*.4 : 0, a = o.spin||0, cs = Math.cos(st), sn = Math.sin(st);
     let ax = V.add(V.mul(b.x, cs), V.mul(b.z, sn)), fz = V.add(V.mul(b.z, cs), V.mul(b.x, -sn)); const up = V.add(V.mul(b.u, Math.cos(a)), V.mul(fz, -Math.sin(a))), fr = V.add(V.mul(fz, Math.cos(a)), V.mul(b.u, Math.sin(a)));
     if (me.camber){ const c = V.mul(b.u, -s*me.camber); ax = V.norm(V.add(ax, V.mul(b.u, -s*me.camber))); }
     R.draw(me.wheel, basis(V.mul(ax, s), up, fr, V.add(V.add(V.add(b.p, V.mul(b.x, s*(wz > 0 && me.wf ? me.wf : me.wx))), V.mul(b.z, wz)), V.mul(b.u, wr)))); }
@@ -296,7 +296,18 @@ function scene(cam, vp, far, me){
   for (const [e, b, mm] of list) if (mm.cop && e.lit){ const on = Math.sin(time*16) > 0, y = mm.bar ? mm.H+.12 : 1.05; for (const s of [1,-1]) R.glow(V.add(b.p, V.add(V.mul(b.x, s*.42), [0,y,0])), (s > 0) === on ? 3.4 : .6, s > 0 ? [1,.08,.06] : [.1,.3,1], .95); }
   // long-exposure light trails, and the blue flame when the bottle is open
   if (!cam.back) for (const [e, b, mm] of list){ if (e.me){ if (p.nosOn || p.sh > .12){ const x = V.add(b.p, V.add(V.mul(b.x, mm.W*.26), V.add(V.mul(b.z, -mm.L/2-.12), [0,.27,0]))); R.glow(x, .75+Math.random()*.4, p.nosOn ? [.35,.6,1] : [1,.55,.15], 1); if (p.nosOn) R.glow(V.add(x, V.mul(b.z, -.35)), .5+Math.random()*.4, [.8,.9,1], .8); } continue; }
-    const n = Math.min(11, Math.floor(e.v/6)), hw = mm.W*.36; for (let i = 1; i <= n; i++){ const o = T.at(e.s - mm.L/2 - i*1.15, e.x); for (const sd of [1,-1]) R.glow([o.p[0]-Math.cos(o.a)*sd*hw, o.p[1]+.72, o.p[2]+Math.sin(o.a)*sd*hw], .42, tailC, .5*(1-i/(n+1))); } }
+    const n = Math.min(G.opts.economy ? 4 : 11, Math.floor(e.v/6)), hw = mm.W*.36; for (let i = 1; i <= n; i++){ const o = T.at(e.s - mm.L/2 - i*1.15, e.x); for (const sd of [1,-1]) R.glow([o.p[0]-Math.cos(o.a)*sd*hw, o.p[1]+.72, o.p[2]+Math.sin(o.a)*sd*hw], .42, tailC, .5*(1-i/(n+1))); } }
+  // Slip is sampled only. Reuse the depth-tested particle batch for tire plumes.
+  if(me && p.slip>.12 && p.v>7){
+    const body=BODY[G.car].g, count=G.opts.economy?5:10;
+    const strength=Math.min(1,p.slip-.12)*(1-.55*wx.wet);
+    for(const side of [-1,1])for(let i=0;i<count;i++){
+      const age=(i/count+time*2.1)%1;
+      const q=T.at(p.s+body[4]-age*2.3,p.x+side*(body[1]*.41+age*.34)+p.yaw*2);
+      q.p[1]+=.18+age*.58;
+      R.glow(q.p,.35+age*1.1,[.62,.59,.85],-strength*(1-age)*.32);
+    }
+  }
   if (me && sparks > 0){ const q = T.at(p.s, p.x), sd = Math.sign(p.x); for (let i = 0; i < 16; i++){ const r = Math.random; const g = T.at(p.s - r()*3.4 + 1, p.x + sd*.9); R.glow([g.p[0]+(r()-.5)*.5, g.p[1]+.2+r()*.9, g.p[2]+(r()-.5)*.5], .16+r()*.2, [1,.7,.3], 1); } }
   R.flush(true);
 }
@@ -317,7 +328,7 @@ function lotScene(w, h){ if (!lot) lot = R.upload(buildLot()); const O = 500, po
   [[myMesh(G.car), own().paint], ...lotRivals.map(r => [meshes[r.car], r.color])].forEach(([mm,c],i) => { const b = drawCar(mm, null, {p:[slotX(i),O,8.2], a:Math.PI, g:0}, Math.PI + (i%3-1)*.05, {tint:hex(c), cs:slotX(i)*2+20, steer:i%2 ? .6 : -.5}, 0); for (const s of [1,-1]) R.glow(V.add(b.p, V.add(V.mul(b.x, s*mm.W*.33), V.add(V.mul(b.z, mm.L/2+.05), [0,.56,0]))), .8, headC, .3); });
   for (const lx of LOTL) for (const z of [-2,20]) R.glow([lx,O+8,z], 3, lampC, .6); R.flush(true); }
 function render(){
-  R.resize(scale); const w = R.cv.width, h = R.cv.height; Object.assign(R.env, {tod:mode === 'story' ? 1 : Math.min(1, wx.tod), wet:wx.wet, cloud:wx.cloud});
+  R.resize(G.opts.economy ? Math.min(.72,scale) : scale); const w = R.cv.width, h = R.cv.height; Object.assign(R.env, {tod:mode === 'story' ? 1 : Math.min(1, wx.tod), wet:wx.wet, cloud:wx.cloud});
   if (mode === 'meet') return lotScene(w, h);
   if (mode === 'garage'){ const port = h > w, vp = port ? [0, Math.round(h*.56), w, Math.round(h*.44)] : [0, 0, Math.round(w*.5), h]; const O = [0,500,0], a = time*.35 + .6, d = port ? 6.6 : 7.4; R.gl.disable(R.gl.SCISSOR_TEST); R.gl.clearColor(.006,.012,.028,1); R.gl.clear(R.gl.COLOR_BUFFER_BIT);
     R.env.tod = 1; R.env.wet = 0;
@@ -339,7 +350,7 @@ function render(){
     at = V.add(q.p, [Math.sin(camYaw+bend*.55)*7,.98+q.g*7,Math.cos(camYaw+bend*.55)*7]);
   }
   const HP = V.add(q.p, [cf[0]*2, .75, cf[2]*2]), cam = {eye, at, fov, s:p.s, tun, hp:HP, hd:V.norm([cf[0], cf[1]-.045, cf[2]]), flip:false, hl:flashT > 0 && Math.sin(flashT*34) > -.3 ? 3.4 : 1};
-  const far = tun ? 210 : 390; scene(cam, [0,0,w,h], far, !inside);
+  const far = tun ? 210 : G.opts.economy ? 300 : 390; scene(cam, [0,0,w,h], far, !inside);
   if (G.opts.mirror && mode === 'drive' && !inside0()){ const m = $('mir').getBoundingClientRect(), c = R.cv.getBoundingClientRect(), k = w/c.width, vp = [Math.round((m.left-c.left)*k), Math.round(h-(m.bottom-c.top)*k), Math.round(m.width*k), Math.round(m.height*k)];
     if (vp[2] > 8) { const e2 = V.add(q.p, [-cf[0]*1.2, 1.35, -cf[2]*1.2]); scene({eye:e2, at:V.add(e2, [-cf[0]*10, -q.g*10-.4, -cf[2]*10]), fov:.36, s:p.s, tun, back:true, flip:true, hp:HP}, vp, 200, false); } }
 }
@@ -455,9 +466,9 @@ function goDrive(encounter = true){ wx.tod = Math.max(1, wx.tod); spec0 = mySpec
   audio(); }
 function duel(r){ audio(); goDrive(false); others = others.filter(e => e.r !== r); p.v = 38; startBattle(addRival(r, p.s + 20, 38)); $('msg').hidden = true; }
 function pause(){ if (mode !== 'drive' || paused) return; paused = true; release(); opts('mopts'); $('quit').disabled = !!battle; $('qmeet').hidden = !!battle; $('quit').textContent = battle ? 'Finish the battle first' : 'Back to the garage'; $('menu').hidden = false; }
-const OPTS = [['auto','Automatic gas'],['mt','Manual gears'],['help','Steering help'],['mirror','Rear mirror'],['snd','Sound'],['mph','Speed in mph']];
+const OPTS = [['auto','Automatic gas'],['mt','Manual gears'],['help','Steering help'],['mirror','Rear mirror'],['snd','Sound'],['mph','Speed in mph'],['economy','Light graphics']];
 function opts(id){ $(id).innerHTML = OPTS.map(([k,n]) => `<button class="opt" data-opt="${k}" aria-pressed="${!!G.opts[k]}"><span>${n}</span><b>${G.opts[k] ? 'On' : 'Off'}</b></button>`).join(''); }
-document.addEventListener('click', e => { const b = e.target.closest('[data-opt]'); if (b){ const k = b.dataset.opt; G.opts[k] = !G.opts[k]; p.h0 = p.h; p.vy = p.r = 0; p.yaw = 0; save(); opts(b.parentNode.id); $('shifts').hidden = !G.opts.mt; $('mir').hidden = !G.opts.mirror; $('gas').hidden = G.opts.auto; if (k === 'snd' && G.opts.snd) audio(); } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-opt]'); if (b){ const k = b.dataset.opt; G.opts[k] = !G.opts[k]; if(k==="economy"){ save(); opts(b.parentNode.id); return; } p.h0 = p.h; p.vy = p.r = 0; p.yaw = 0; save(); opts(b.parentNode.id); $('shifts').hidden = !G.opts.mt; $('mir').hidden = !G.opts.mirror; $('gas').hidden = G.opts.auto; if (k === 'snd' && G.opts.snd) audio(); } });
 // the opening plays once over the live freeway, one panel per tap
 let page = -1;
 const chase = () => { others = []; const put = (car, d, x, tint, lit) => others.push({kind:'story', car, tint, s:T.mod(p.s + d), x, tx:x, v:44, cruise:44, hitT:0, think:99, brk:0, W:1.8, L:4.5, lit}); p.s = 420*T.ds; put('sable', 16, -1.75, hex(CAR.sable.paint)); put('thistle', 7, 1.75, hex(CAR.thistle.paint)); put('unit12', -4, 5.25, [.02,.021,.028], 1); put('unit07', -13, 1.75, [.02,.021,.028], 1); };

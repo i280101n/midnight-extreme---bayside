@@ -71,6 +71,19 @@ button{font:italic 700 18px/1.1 var(--big);color:var(--txt);cursor:pointer;min-h
 #mbox{position:absolute;left:14px;width:min(620px,70vw);bottom:12px;background:rgba(11,8,21,.93);border:1.5px solid var(--hi);padding:12px 16px 13px;display:grid;gap:6px}#mname{font-size:32px}#mwho{color:var(--hi);font-size:16px}#msay{font-size:18px;line-height:1.25;margin-bottom:4px}
 #marr{display:flex;gap:8px;margin-left:auto}#marr button{min-width:52px;font-size:20px}
 @media (orientation:portrait){#mbox{width:auto;right:14px}#mface{height:52%;bottom:236px;right:3vw}#mface .hel{margin-top:20vh;width:150px}}
+/* Keep the existing control hit areas and safe-layer positioning. */
+#play .ctl:not([data-down]):not([data-on="1"]){
+  background:linear-gradient(145deg,#17162bc9,#09082180);
+  border:1px solid #c4bded9e;border-bottom:3px solid #9675cc;
+  color:#f4f3ff;font-style:italic;text-shadow:0 2px 3px #06040f;
+  transition:background-color .12s,border-color .12s
+}
+#play #gas:not([data-down]){border-bottom-color:#ff365e}
+#play #mir{border:1px solid #ad9ee7;box-shadow:0 2px 0 #1f1436}
+#play #talk{background:linear-gradient(105deg,#27163eeb,#090920ed);border:1px solid #ae89ed;border-left:3px solid #fa305f;animation:radio-in .18s ease-out}
+#play #tn{display:block;color:#ff779b;letter-spacing:.045em;text-transform:uppercase}
+@keyframes radio-in{from{opacity:0;transform:translateX(12px)}}
+@media(prefers-reduced-motion:reduce){#play #talk{animation:none}}
 </style></head><body>
 <canvas id="gl"></canvas>
 <section class="layer" id="title"><img id="poster" src="art/poster.webp" alt="Midnight Extreme. The Bayside crew beside their cars under an elevated freeway."><div id="tcopy"><h1>Midnight <span>Extreme</span></h1>
