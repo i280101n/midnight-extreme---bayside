@@ -1,6 +1,9 @@
 // Midnight Extreme: all balance numbers live here.
 const CARS = [
   {id:'sable', name:'Sable 24', note:'The Bayside fastback. A torquey 2.4 with no turbo yet. Build it before you swap it.', price:0, hp:205, kg:1200, cda:.65, mu:1.33, brk:1.06, drive:'FR', launch:.75, paint:'#eceaf0'},
+  // Zero-cost demo entries use the normal garage ownership and tuning flow.
+  {id:'fox50', name:'Mustang LX 5.0 · Fox Body', note:'American muscle · Civilian notchback. Short wheelbase, rear drive and a 5.0 V8.', price:0, hp:225, kg:1370, cda:.73, mu:1.34, brk:1.08, drive:'FR', launch:.78, paint:'#b81e32'},
+  {id:'chevelle72', name:'1972 Chevelle SS', note:'American muscle · Big-block 454 V8, twin exhausts and four round taillights.', price:0, hp:270, kg:1710, cda:.8, mu:1.31, brk:1.04, drive:'FR', launch:.8, paint:'#2157a5'},
   {id:'thistle', name:'Thistle R2', note:'Orchid runs one. Twin-rotor coupe that lives near redline and grips like it means it.', price:24000, hp:280, kg:1240, cda:.62, mu:1.45, brk:1.16, drive:'FR', launch:.8, paint:'#b8557a'},
   {id:'boulder', name:'Boulder 396', note:'Nim’s kind of car. Old iron. A big V8, a long hood and no patience for corners.', price:44000, hp:410, kg:1720, cda:.76, mu:1.36, brk:1.08, drive:'FR', launch:.88, paint:'#3a2068'},
   {id:'kestrel', name:'Kestrel 18', note:'Light rear-drive hatch. Slides easy, forgives a lot.', price:2500, hp:205, kg:1190, cda:0.66, mu:1.32, brk:1.05, drive:'FR', launch:0.72, paint:'#2877e7',},

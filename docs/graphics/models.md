@@ -39,3 +39,9 @@
 | unit12 | Patrol | 5.25 | 1.96 | 1.46 | 2.94 | 0.34 |
 | unit07 | Patrol | 4.56 | 1.80 | 1.34 | 2.60 | 0.33 |
 | tempest | Other body | 4.50 | 2.00 | 1.10 | 2.56 | 0.34 |
+| fox50 | Civilian muscle | 4.56 | 1.76 | 1.34 | 2.55 | 0.32 |
+| chevelle72 | Civilian muscle | 5.02 | 1.92 | 1.35 | 2.79 | 0.34 |
+
+The original 35 profiles plus two new racing variants total 37. These interpretations reuse Unit 07 and Boulder geometry respectively. Both are zero CP demo choices with provisional game stats. Run `python tests/muscle.py` to verify ownership and duel entry.
+
+[Mustang garage](fox50.jpg) · [Mustang race](fox50-race.jpg) · [Chevelle garage](chevelle72.jpg) · [Chevelle race](chevelle72-race.jpg)
