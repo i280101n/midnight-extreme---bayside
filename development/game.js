@@ -440,7 +440,7 @@ function thump(k){ k = clamp(k, .1, 1); shake = Math.max(shake, k); if (navigato
 function beep(){ if (!ac || !G.opts.snd) return; for (const d of [0,.13]){ const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 1150; g.gain.setValueAtTime(.06, ac.currentTime + d); g.gain.linearRampToValueAtTime(0, ac.currentTime + d + .06); o.connect(g); g.connect(au.m); o.start(ac.currentTime + d); o.stop(ac.currentTime + d + .07); } }
 
 // ---------- screens ----------
-const PA = 1840*T.ds; let view = 'sable', tab = 'cars', lotRivals = [];
+const PA = T.EXITS.find(e=>e.n===15).i*T.ds; let view = 'sable', tab = 'cars', lotRivals = [];
 let lotI = 0, lotX = 0;
 function goMeet(){ if (battle) return; meet(); others = []; $('bars').hidden = true; if (wx.tod < .75) wx.tod = .8; lotI = lotRivals.length ? 1 : 0; lotX = slotX(lotI); show('meet'); drawMeet(); save(); }
 const slotX = i => (i === 0 ? 0 : (i%2 ? 1 : -1)*Math.ceil(i/2))*3.1 + 1.55, order = () => lotRivals.map((r,i) => i+1).concat(0).sort((a,b) => slotX(b)-slotX(a));
