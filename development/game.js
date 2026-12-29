@@ -483,30 +483,57 @@ const keys = {}; let padId = null, padX = 0, padV = 0;
 function controls(){ let s = padV; if (keys.ArrowLeft || keys.a) s = -1; if (keys.ArrowRight || keys.d) s = 1; inp.steer = Math.sign(s)*Math.pow(Math.abs(s), G.opts.help ? 1.25 : 1.5);
  
   const br = held.brake || keys.ArrowDown || keys.s; inp.brake = br ? 1 : 0; inp.nos = held.nos || keys.n || keys.Shift ? 1 : 0; inp.gas = !br && (held.gas || keys.ArrowUp || keys.w || G.opts.auto) ? 1 : 0; }
-const held = {}; function release(){ for (const k in held) held[k] = false; for (const k in keys) keys[k] = false; padV = 0; padId = null; $('knob').style.transform = ''; document.querySelectorAll('.ctl[data-down]').forEach(b => delete b.dataset.down); }
-const pad = $('pad'); const move = e => { if (e.pointerId !== padId) return; const d = clamp((e.clientX - padX)/62, -1, 1); padV = Math.abs(d) < .06 ? 0 : d; $('knob').style.transform = `translateX(${d*46}px)`; };
-pad.addEventListener('pointerdown', e => { e.preventDefault(); if (padId !== null) return; padId = e.pointerId; padX = e.clientX; try { pad.setPointerCapture(e.pointerId); } catch (x) {} audio(); });
-pad.addEventListener('pointermove', move); for (const t of ['pointerup','pointercancel','lostpointercapture']) pad.addEventListener(t, e => { if (e.pointerId === padId){ padId = null; padV = 0; $('knob').style.transform = ''; } });
+const held = {}, drivingInput = () => mode === 'drive' && !paused;
+function release(){
+  for (const k in held) held[k] = false;
+  for (const k in keys) keys[k] = false;
+  padV = 0; padId = null;
+  Object.assign(inp, {steer:0,gas:0,brake:0,nos:0});
+  $('knob').style.transform = '';
+  document.querySelectorAll('.ctl[data-down]').forEach(b => delete b.dataset.down);
+}
+const pad = $('pad');
+const move = e => {
+  if (!drivingInput() || e.pointerId !== padId) return;
+  const d = clamp((e.clientX - padX)/62, -1, 1);
+  padV = Math.abs(d) < .06 ? 0 : d;
+  $('knob').style.transform = `translateX(${d*46}px)`;
+};
+function endPointer(e){
+  if (e.pointerId === padId){
+    padId = null; padV = 0; $('knob').style.transform = '';
+  }
+  for (const k of ['gas','brake','nos']){
+    if (held[k]?.id !== e.pointerId) continue;
+    held[k] = false; delete $(k).dataset.down;
+  }
+}
+// Capture normally keeps the finger attached to its control; global events
+// also handle a finger leaving the control when capture is unavailable.
+pad.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (!drivingInput() || padId !== null) return;
+  padId = e.pointerId; padX = e.clientX;
+  try { pad.setPointerCapture(e.pointerId); } catch {}
+  audio();
+});
+addEventListener('pointermove', move, {capture:true, passive:true});
+for (const type of ['pointerup','pointercancel']) addEventListener(type, endPointer, true);
+pad.addEventListener('lostpointercapture', endPointer);
 for (const k of ['gas','brake','nos']){
   const b = $(k);
   b.addEventListener('pointerdown', e => {
     e.preventDefault();
-    if (held[k]) return;
+    if (!drivingInput() || held[k]) return;
     held[k] = {id:e.pointerId};
     b.dataset.down = 1;
     try { b.setPointerCapture(e.pointerId); } catch {}
     audio();
   });
-  for (const type of ['pointerup','pointercancel','lostpointercapture']){
-    b.addEventListener(type, e => {
-      if (held[k]?.id !== e.pointerId) return;
-      held[k] = false;
-      delete b.dataset.down;
-    });
-  }
+  b.addEventListener('lostpointercapture', endPointer);
 }
-$('flash').addEventListener('pointerdown', e => { e.preventDefault(); audio(); flash(); });
-const shift = d => { if (!G.opts.mt || p.sh > 0) return; const g = clamp(p.gear + d, 0, 5); if (d < 0 && p.v/spec0.gears[g] > 1.02) return; if (g !== p.gear){ p.gear = g; p.sh = spec0.shift; } };
+$('flash').addEventListener('pointerdown', e => { e.preventDefault(); if (!drivingInput()) return; audio(); flash(); });
+const shift = d => { if (!drivingInput() || !G.opts.mt || p.sh > 0) return; const g = clamp(p.gear + d, 0, 5); if (d < 0 && p.v/spec0.gears[g] > 1.02) return; if (g !== p.gear){ p.gear = g; p.sh = spec0.shift; } };
 $('up').addEventListener('pointerdown', e => { e.preventDefault(); shift(1); }); $('dn').addEventListener('pointerdown', e => { e.preventDefault(); shift(-1); });
 addEventListener('keydown', e => { if (mode !== 'drive' || paused) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (/^(Arrow.*| )$/.test(k)) e.preventDefault(); if (e.repeat) return; keys[k] = true; audio(); if (k === ' ' || k === 'f') flash(); if (k === 'c') camNext(); if (k === 'x') shift(1); if (k === 'z') shift(-1); if (k === 'Escape' || k === 'p') pause(); });
 addEventListener('keyup', e => { keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; });
