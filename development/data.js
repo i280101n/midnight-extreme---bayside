@@ -54,7 +54,10 @@ const SETUP = [
   {id:'down',  name:'Downforce',    lo:'Less drag',    hi:'More grip'},
   {id:'steer', name:'Steering',     lo:'Calm',         hi:'Sharp'},
   {id:'stiff', name:'Spring rate',  lo:'Steady over bumps', hi:'More cornering'},
-  {id:'bias',  name:'Brake balance', lo:'Stable',      hi:'Turns in while braking'}
+  {id:'bias',  name:'Brake balance', lo:'Stable',      hi:'Turns in while braking'},
+  {id:'damping', name:'Damper response', lo:'Softer damping', hi:'Firmer damping'},
+  {id:'frontTorque', name:'AWD torque split', lo:'Rear biased', hi:'Front biased', drive:'AWD'},
+  ...Array.from({length:6}, (_,i) => ({id:'gear'+(i+1), name:['1st','2nd','3rd','4th','5th','6th'][i]+' gear', lo:'Shorter · acceleration', hi:'Longer · speed'}))
 ];
 
 const PAINTS = ['#d8dde2','#101216','#7d8a99','#c8102e','#ff5a1f','#f2b705','#1d8a5a','#1f4fc4','#5b2a86','#e85a9b'];
@@ -227,3 +230,4 @@ const BaysideDynamics = Object.freeze({
     return Math.sin(1.42*Math.atan((13-3*softness)*angle))*(1-.38*spin);
   }
 });
+
