@@ -38,6 +38,11 @@ unit12:{g:[5.25,1.96,1.46,1.54,-1.4,.34],t:[[-1,.94],[-.94,1.01],[-.5,1.02],[.3,
 unit07:{g:[4.56,1.8,1.34,1.36,-1.24,.33],t:[[-1,.93],[-.94,1.0],[-.5,1.0],[.3,.95],[.8,.89],[1,.8]],c:[.76,.18,-.7,-1.24,-.86],b:[.06,.1,0,.94,.15,.95,.12,0,.02,.72],fl:[.01,.01],f:'fixed',gr:'stock',tail:'blockamber',pan:'body',ex:'one',police:1,rim:[5,0],rc:[.05,.05,.055]},
 tempest:{g:[4.5,2.0,1.1,1.42,-1.14,.34],t:[[-1,.88],[-.94,.96],[-.4,.94],[.5,.7],[.78,.55],[1,.38]],c:[1.44,.4,-.26,-1.5,-.4],b:[.035,.2,.0,.88,.24,.96,.1,.26,.1,.5],fl:[.06,.1],f:'slash',gr:'nostrils',tail:'tribar',pan:'black',ex:'cannon',intake:2,darkroof:1,vent:1,wing:.26,rim:[4,.0]}
 };
+// Civilian race variants. Keep the patrol and Nim's original car untouched.
+BODY.fox50 = {...BODY.unit07, f:'fox', police:0, g:[4.56,1.76,1.34,1.31,-1.24,.32],
+  c:[.76,.18,-.68,-1.18,-.87], fl:[.028,.034], ex:'two', rim:[3,.045], rc:[.48,.47,.46]};
+BODY.chevelle72 = {...BODY.boulder, g:[5.02,1.92,1.35,1.47,-1.32,.34],
+  c:[.61,.06,-.87,-1.65,-.98], f:'roundbig', tail:'roundfour', fl:[.035,.065], rim:[2,.07], rc:[.28,.28,.29]};
 // what each traffic car is painted, and how the patrol cars look
 const NPC = {mame:['#a6c8b7','#c9a6a0','#e8e2d0'], kumo:['#eee3cf','#d8dde2','#93a6b5'], tobi:['#93b5dc','#e4e6ea'], vale:['#9b404d','#3b4a63','#8b8f96'], cedar:['#d2b693','#b9bec6','#5d6f62'], estate:['#21493e','#1a1c24','#4a2230']}, PATROL = ['unit12','unit07'];
 const LIVERY = [['Clean','One color'],['Twin stripes','Two bars over the top'],['Two-tone','Lower body in the second color'],['Shop car','Second color hood, roof and tail'],['Offset stripe','One fat stripe, driver side']];
@@ -153,6 +158,7 @@ function buildCar(car,vis={},K=1){
     mouth:()=>{O(-.46,0,.46,.56);O(-.88,.06,-.56,.32);O(.56,.06,.88,.32)},nostrils:()=>{O(-.84,.04,-.22,.44);O(.22,.04,.84,.44)},twinslot:()=>{O(-.9,.02,.9,.26);for(const s of[1,-1]){FF(s,.05,ny-.15,.3,ny-.03,blk,0,.004);for(let i=0;i<4;i++)FF(s,.07+i*.06,ny-.14,.08+i*.06,ny-.04,[.5,.5,.53],0,.008)}},splitwide:()=>{O(-.92,.02,-.08,.4);O(.08,.02,.92,.4)},
     grille:()=>{O(-.62,0,.62,.36);FQ(-.34*ew,ny-.17,.34*ew,ny-.05,blk,0,.004);for(let i=0;i<3;i++)FQ(-.32*ew,ny-.15+i*.035,.32*ew,ny-.142+i*.035,[.35,.36,.4],0,.008);for(const s of[1,-1])FF(s,.68,cb+.02,.9,cb+.12,am,1,.006)},oval:()=>{for(let i=0;i<14;i++){const a=i/14*6.283,b=(i+1)/14*6.283,p=t=>[Math.cos(t)*.42*ew,cb+.34*span+Math.sin(t)*.26*span];const A=p(a),B2=p(b),z=front(0,cb+.3*span)+.004;FP([0,cb+.34*span,z],[A[0],A[1],z],[B2[0],B2[1],z],[0,cb+.34*span,z],blk,0)}},bigmouth:()=>{const z=y=>front(0,y)+.004,y0=cb-.02,y1=cb+.78*span;FP([-.7*ew,y0,z(y0)],[.7*ew,y0,z(y0)],[.44*ew,y1,z(y1)],[-.44*ew,y1,z(y1)],blk,0);for(let i=0;i<4;i++){const y=y0+.05+i*.08;FQ(-.5*ew,y,.5*ew,y+.012,[.3,.31,.34],0,.01)}for(const s of[1,-1])FF(s,.76,cb,.94,cb+.3*span,blk,0,.004)},none:()=>O(-.7,.02,.7,.18)})[q.gr]();
   for(const s of[1,-1])({
+    fox:()=>{FF(s,.39,ny-.19,.97,ny-.035,blk,0,.005);FF(s,.41,ny-.175,.55,ny-.05,[.55,.53,.48],6,.01);FF(s,.56,ny-.175,.82,ny-.05,lt,1,.01);FF(s,.83,ny-.175,.96,ny-.05,am,1,.01)},
     fixed:()=>{if(s>0)FQ(-.97*ew,ny-.135,.97*ew,ny-.015,blk,0,.004);FF(s,.4,ny-.12,.8,ny-.03,[.2,.21,.23],6,.007);for(const x of[.48,.6,.72])disc(s*ew*x,ny-.075,.04,lt,1,.012);FF(s,.83,ny-.12,.965,ny-.03,am,1,.01);for(let i=0;i<2;i++)FQ(-.34*ew,ny-.1+i*.035,.34*ew,ny-.09+i*.035,[.16,.16,.18],0,.008)},
     boxy:()=>{FF(s,.6,ny-.24,.97,ny-.07,[.2,.2,.21],6,.005);FF(s,.64,ny-.22,.93,ny-.09,lt,1,.01);if(s>0)FQ(-.56*ew,ny-.22,.56*ew,ny-.15,blk,0,.004)},
     stackchrome:()=>{const c=[.62,.62,.65];if(s>0){FQ(-.68*ew,ny-.3,.68*ew,ny-.02,blk,0,.004);for(let i=0;i<5;i++)FQ(-.67*ew,ny-.27+i*.05,.67*ew,ny-.258+i*.05,[.4,.4,.43],6,.01)}FF(s,.7,ny-.36,.99,ny+.03,c,6,.006);FF(s,.73,ny-.33,.96,ny+.0,blk,0,.012);for(const y of[ny-.08,ny-.25]){disc(s*ew*.845,y,.078,c,6,.016);disc(s*ew*.845,y,.062,lt,1,.02)}},

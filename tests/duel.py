@@ -1,7 +1,7 @@
 from playwright.sync_api import sync_playwright
 with sync_playwright() as w:
  b=w.chromium.launch(executable_path='/usr/bin/chromium',args=['--enable-unsafe-swiftshader'])
- p=b.new_page(viewport=dict(width=844,height=390),has_touch=True)
+ p=b.new_page(viewport=dict(width=844,height=390),has_touch=True,device_scale_factor=3)
  errors=[]
  p.on("console",lambda msg:print(msg.text) if msg.type=="log" else None)
  p.on('pageerror',lambda e:errors.append(str(e)))
@@ -72,4 +72,20 @@ with sync_playwright() as w:
  check(g.merge(save) && g.G.owned[car].st.damping===3 && g.G.owned[car].st.frontTorque===-4 && g.G.owned[car].st.gear3===2,'save');
  }""")
  assert not errors,errors
- print('PASS: highway, flash, controls, SP, rewards, setup')
+ p.evaluate("""()=>{
+ const g=__g, canvas=document.querySelector("#gl"), gl=canvas.getContext("webgl");
+ g.goDrive(false);
+ if(g.mode!=="drive")throw Error("Camera test requires drive mode");
+ for(const [zone,cam,wet] of [["bridge",0,1],["bridge",1,1],["tunnel",1,0]]){
+   g.p.s=Track.zone[zone][0]+60; g.G.opts.cam=cam; g.wx.wet=wet;
+   g.render(); g.drawHud();
+   const bounds=canvas.getBoundingClientRect();
+   const dpr=Math.min(devicePixelRatio||1,2,navigator.maxTouchPoints?Math.sqrt(1100000/Math.max(1,bounds.width*bounds.height)):2);
+   const scale=g.G.opts.economy?Math.min(.72,g.diagnostics.scale):g.diagnostics.scale;
+   if(canvas.width*canvas.height>1102000 || Math.abs(canvas.width-Math.round(bounds.width*dpr*scale))>2)throw Error("Unexpected mobile resolution");
+   const pixels=new Uint8Array(64*64*4);
+   gl.readPixels(canvas.width/2-32,canvas.height/2-32,64,64,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+   if(gl.getError() || new Set(pixels).size<10)throw Error("Empty or failed "+zone+" camera "+cam);
+ }
+ }""")
+ print('PASS: highway, flash, controls, SP, rewards, setup, mobile resolution, wet bridge, cockpit, tunnel')

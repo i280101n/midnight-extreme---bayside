@@ -1,6 +1,9 @@
 // Midnight Extreme: all balance numbers live here.
 const CARS = [
   {id:'sable', name:'Sable 24', note:'The Bayside fastback. A torquey 2.4 with no turbo yet. Build it before you swap it.', price:0, hp:205, kg:1200, cda:.65, mu:1.33, brk:1.06, drive:'FR', launch:.75, paint:'#eceaf0'},
+  // Zero-cost demo entries use the normal garage ownership and tuning flow.
+  {id:'fox50', name:'Mustang LX 5.0 · Fox Body', note:'American muscle · Civilian notchback. Short wheelbase, rear drive and a 5.0 V8.', price:0, hp:225, kg:1370, cda:.73, mu:1.34, brk:1.08, drive:'FR', launch:.78, paint:'#b81e32'},
+  {id:'chevelle72', name:'1972 Chevelle SS', note:'American muscle · Big-block 454 V8, twin exhausts and four round taillights.', price:0, hp:270, kg:1710, cda:.8, mu:1.31, brk:1.04, drive:'FR', launch:.8, paint:'#2157a5'},
   {id:'thistle', name:'Thistle R2', note:'Orchid runs one. Twin-rotor coupe that lives near redline and grips like it means it.', price:24000, hp:280, kg:1240, cda:.62, mu:1.45, brk:1.16, drive:'FR', launch:.8, paint:'#b8557a'},
   {id:'boulder', name:'Boulder 396', note:'Nim’s kind of car. Old iron. A big V8, a long hood and no patience for corners.', price:44000, hp:410, kg:1720, cda:.76, mu:1.36, brk:1.08, drive:'FR', launch:.88, paint:'#3a2068'},
   {id:'kestrel', name:'Kestrel 18', note:'Light rear-drive hatch. Slides easy, forgives a lot.', price:2500, hp:205, kg:1190, cda:0.66, mu:1.32, brk:1.05, drive:'FR', launch:0.72, paint:'#2877e7',},
@@ -45,6 +48,7 @@ const PART_MULT = [1, 2.4, 5.5, 11];      // price steps for levels 1 to 4
 const PART_GATE = [0, 0, 1, 3];           // team leaders beaten before a level is sold
 
 const SETUP = [
+  {id:'lock', name:'Differential lock', lo:'Open · quicker turn-in', hi:'Locked · stronger launch'},
   {id:'final', name:'Final gear',   lo:'Acceleration', hi:'Top speed'},
   {id:'boost', name:'Boost pressure', lo:'Low, safe', hi:'High, laggy, can knock'},
   {id:'down',  name:'Downforce',    lo:'Less drag',    hi:'More grip'},
@@ -147,6 +151,10 @@ const STYLE = [
   {id:'tire', name:'Tire and wheel size', opts:[['Standard','Balanced'],['Stretched','Thin tire on a wide wheel. Sharp, less grip'],['Wide','More grip, more drag'],['Big wheel','Low sidewall. Sharp and skittish'],['Fat tire, small wheel','Soft sidewall. Launches hard, slow to turn in']]}
 ];
 STYLE.splice(3, 0, {id:'liv', name:'Paint scheme', opts:LIVERY}, {id:'glow', name:'Underglow', opts:[['Off','Clean and quiet'],['Cyan','Cold'],['Magenta','Loud'],['Green','Old school'],['Amber','Sodium light'],['White','Showroom']]});
+STYLE.push(
+  {id:'face', name:'Interior · gauge face', opts:[['Factory','Midnight violet'],['Marine','Deep blue'],['Copper','Burnished red'],['Forest','Dark green']]},
+  {id:'light', name:'Interior · instrument lights', opts:[['Rose','Factory illumination'],['Ice','Cool blue'],['Amber','Warm amber'],['Lime','Electric green']]}
+);
 const GLOWS = [null,[.1,.9,1],[1,.12,.75],[.2,1,.25],[1,.5,.08],[.8,.85,1]];
 const RIMC = ['#9aa0aa','#e8e8e2','#b8862f','#15171c','#c8102e','#2f7dff'];
 const TIRES = [{w:.11,r:.32,q:.72},{w:.125,r:.31,q:.8,t:.07},{w:.15,r:.325,q:.74},{w:.115,r:.33,q:.86},{w:.155,r:.345,q:.52}];
@@ -174,9 +182,9 @@ function spec(id, lv = {}, st = {}, vis = {}){
     bump: .5 + .5*S('stiff') + .1*V('low') + pick('tire',[0,.15,0,.3,-.35]),
     df: .00010 * (1 + .45*L('aero') + .5*S('down') + pick('kit',[0,-.05,.05,.3])),
     brk: c.brk * 9.8 * (1.05 + .1*L('brake') + .03*L('tire') - .05*S('bias')), bias: S('bias'),
-    launch: c.launch * (1 + .05*L('tire') + pick('tire',[0,-.04,.02,0,.09]) - .02*V('camber')), shift: .34 - .06*L('gear'),
+    launch: c.launch * (1 + .08*S('lock') + .05*L('tire') + pick('tire',[0,-.04,.02,0,.09]) - .02*V('camber')), shift: .34 - .06*L('gear'),
     rideFrequency: 10 + 2*S('stiff') + .35*L('susp'), // radians per second
-    resp: (5.2 + .6*L('susp') + 1.8*S('steer'))*(1 + pick('tire',[0,.14,0,.12,-.2]) + .02*V('low')), low: .5 - .12*S('boost'),
+    resp: (5.2 - .35*S('lock') + .6*L('susp') + 1.8*S('steer'))*(1 + pick('tire',[0,.14,0,.12,-.2]) + .02*V('low')), low: .5 - .12*S('boost'),
     gears: [.2,.33,.48,.65,.83,1.03].map((k,i) => k*top*(1 + setting('gear'+(i+1),0,-5,5)/100))};
 }
 
