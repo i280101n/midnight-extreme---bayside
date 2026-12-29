@@ -44,7 +44,8 @@ const Garage = (() => {
     return `<div class="telemetry">${[
       ['Shift',Math.round(s.shift*1000)+' ms'],['Launch limit',(s.launch*s.mu*.95).toFixed(2)+' g'],
       ['Response',s.resp.toFixed(2)+' /s'],['Boost lag',s.lag.toFixed(2)+' s'],
-      ['1st gear',Math.round(s.gears[0]*3.6)+' km/h'],['Springs',(s.rideFrequency/(2*Math.PI)).toFixed(2)+' Hz']
+      ['1st gear',Math.round(s.gears[0]*3.6)+' km/h'],['Springs',(s.rideFrequency/(2*Math.PI)).toFixed(2)+' Hz'],
+      ['Damping',s.damping.toFixed(2)+' × critical'],['Torque F:R',Math.round(s.frontShare*100)+':'+Math.round((1-s.frontShare)*100)]
     ].map(([name,value])=>`<div>${name}<strong>${value}</strong></div>`).join('')}</div>`;
   }
   function fitment(v){
@@ -56,3 +57,4 @@ const Garage = (() => {
   return {offset,normalize,quote,install,gain,telemetry,fitment,
     light:v=>lights[v?.light||0], face:v=>faces[v?.face||0]};
 })();
+
