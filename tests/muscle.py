@@ -35,11 +35,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server, sy
         assert p.evaluate("""id=>{
           const g=__g,s=g.p.s;
           for(let i=0;i<60;i++)g.step(1/120);
-          g.render();g.drawHud();
+          g.render();g.drawHud();g.hudDom();
           return g.battle && g.G.car===id && g.p.s>s &&
                  document.querySelector('#gl').getContext('webgl').getError()===0;
         }""",model)
-        p.screenshot(path=str(out/(model+'-race.jpg')),quality=92)
+        p.screenshot(path=str(out/(model+'-race.jpg')),quality=92,animations="disabled")
         p.evaluate('__g.goGarage()')
         print('PASS',model)
     p.tap('[data-tab="cars"]')
