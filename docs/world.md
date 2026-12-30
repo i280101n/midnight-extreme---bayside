@@ -56,3 +56,7 @@ Closed spurs with barricades: PCH from South City, a north road from Marin towar
 `development/tests/bayside-route.test.cjs` (geometry: curvature, grade, clearance, regions, exits, reverse lengths), `development/tests/world-build.test.cjs` (builds every route's meshes in Node and checks every landmark lands), `tests/race_loop.cjs` (bot laps every route), `tests/circuits.py` (browser, not run here: no Chromium available in this environment).
 
 Mesh budget: the main loop builds 875k vertices, up from 603k on the old 13.0 km loop, mostly road and roadside dressing. Landmarks add about 76k. Device memory and frame time on iPhone are not measured yet.
+
+## Art pass (first step)
+
+Scenery materials (matte, buildings, barriers) now get soft cel value bands in the main shader, matching the cars' existing cel shading and ink outlines. Lamps, signs, road and cars are unchanged. The shader compiles and links in `tests/shader_compile.py`; the look has not been checked on a screen, so judge it in the browser and tune the band count (9) and strength (0.4) in `engine.js` if needed. HUD polish is not started.

@@ -541,6 +541,7 @@ class Renderer {
         o+=gl*(1.-met)*b*pow(max(dot(R,normalize(rt*.4+vec3(0.,1.,0.))),0.),10.)*lmp*(.1+.5*P);
         if(t==11.||t==5.||t==6.)o=enamel(o,nv,gl*dot(en,vec3(.25,.6,.15)));
         if(em>0.){vec3 lc2=b*(b.x>b.y*4.5?(.5+brake*3.2):(b.z<b.x*.5?.8:2.2));o=mix(o,lc2+en*f*.6,em);}}
+      if(t==0.||t==2.||t==4.){float y=max(dot(o,vec3(.3,.55,.15)),.0001);float q=(floor(y*9.)+smoothstep(.3,.7,fract(y*9.)))/9.;o*=mix(1.,clamp(q/y,.6,1.6),.4);}
       float fg=1.-exp(-pow(D/fd,1.5));o=mix(o,fog*(1.-tun*.35),fg);o=o/(1.+o*.32);float Lq=dot(o,vec3(.3,.55,.15));o=mix(vec3(dot(o,vec3(.3,.55,.15))),o,1.1);gl_FragColor=vec4(pow(max(o,0.),vec3(.4545)),1.);}`;
     const ps=`attribute vec4 q;attribute vec4 k;uniform mat4 VP;uniform float H;varying vec4 K;void main(){gl_Position=VP*vec4(q.xyz,1.);gl_PointSize=clamp(q.w*H/gl_Position.w,1.5,H*.5);K=k;}`;
     const pf=`precision mediump float;varying vec4 K;void main(){vec2 d=gl_PointCoord*2.-1.;float r=dot(d,d);if(r>1.)discard;
