@@ -458,14 +458,41 @@ function buildLot(){ const m = new Mesh(), Rn = rng(5), g = (x0,z0,x1,z1,y,c,mt,
   for (const [x0,z0,x1,z1] of [[-34,24,34,24.4],[-34,-30.4,34,-30],[-34.4,-30,-34,24],[34,-30,34.4,24]]){ m.box(x0,0,z0,x1,1.05,z1,[.3,.28,.34],0); m.box(x0,1.05,z0,x1,1.12,z1,[.5,.47,.55],0); }
   for (let i = 0; i < 90; i++){ const a = i/90*6.28 + Rn()*.05, d = 62 + Rn()*92, w = 5+Rn()*8, h = -6 + Rn()*Rn()*62, x = Math.sin(a)*d, z = Math.cos(a)*d, s = Math.floor(Rn()*900)*40, H = h+44, pc = [[.9,.25,1.6],[1.7,.2,.8],[.25,.7,1.8]][i%3]; for (const [p0,p1] of [[[-w,-w],[w,-w]],[[w,-w],[w,w]],[[w,w],[-w,w]],[[-w,w],[-w,-w]]]){ m.quad([x+p0[0],-44,z+p0[1]],[x+p1[0],-44,z+p1[1]],[x+p1[0],h,z+p1[1]],[x+p0[0],h,z+p0[1]],[.09,.09,.17],2,[[s,0],[s+2*w,0],[s+2*w,H],[s,H]]); if (i%4 === 0) m.quad([x+p0[0]*1.01,h-.5,z+p0[1]*1.01],[x+p1[0]*1.01,h-.5,z+p1[1]*1.01],[x+p1[0]*1.01,h,z+p1[1]*1.01],[x+p0[0]*1.01,h,z+p0[1]*1.01],pc,1); } }
   // stair tower with the sign, light poles, drinks machines
-  m.box(13,0,17,23,5.2,23.6,[.24,.22,.29],0); m.quad([14,2.5,16.94],[22,2.5,16.94],[22,4.7,16.94],[14,4.7,16.94],[.03,.012,.06],1); glyphs(m,'ROOF MEET',40,(a,b) => [14.35+a*1.38,4.5-b*1.38,16.88],[2.4,.35,1.3]);
+  m.box(13,0,17,23,5.2,23.6,[.24,.22,.29],0); m.quad([14,2.5,16.94],[22,2.5,16.94],[22,4.7,16.94],[14,4.7,16.94],[.03,.012,.06],1); glyphs(m,'ROOF MEET',40,(a,b) => [21.65-a*1.38,4.5-b*1.38,16.88],[2.4,.35,1.3]);
   for (let i = 0; i < 4; i++){ const x = 14 + i*1.25, c = [[2.2,.25,.5],[2.0,2.0,2.3],[.35,.8,2.4]][i%3]; m.box(x,0,16.2,x+1.05,1.9,16.95,[.2,.2,.22],0); m.quad([x+.08,.8,16.18],[x+.97,.8,16.18],[x+.97,1.8,16.18],[x+.08,1.8,16.18],c,1); }
   for (const x of [-28,-14,0,28]) { m.box(x-.09,0,20,x+.09,8,20.18,[.2,.2,.24],0); m.box(x-.7,7.9,19.6,x+.7,8.05,20.3,[3,1.9,.9],1); }
   return m; }
 const LOTL = [-14,0,14];
-function lotScene(w, h){ if (!lot) lot = R.upload(buildLot()); const O = 500, port = h > w; lotX = mix(lotX, slotX(lotI), .07); const x = lotX, sw = Math.sin(time*.25)*.5;
-  R.begin({eye:[x-2.6+sw, O+1.35, port ? .2 : 1.6], at:[x + (port ? .2 : -.9), O+(port ? .1 : .22), 8], fov:port ? .95 : .74, flip:true, tun:0, show:.55, hp:[0,-99,0]}, [0,0,w,h], 170); R.draw(lot, basis([1,0,0],[0,1,0],[0,0,1],[0,O,0]), {cs:0});
-  [[myMesh(G.car), own().paint], ...lotRivals.map(r => [meshes[r.car], r.color])].forEach(([mm,c],i) => { const b = drawCar(mm, null, {p:[slotX(i),O,8.2], a:Math.PI, g:0}, Math.PI + (i%3-1)*.05, {tint:hex(c), cs:slotX(i)*2+20, steer:i%2 ? .6 : -.5}, 0); for (const s of [1,-1]) R.glow(V.add(b.p, V.add(V.mul(b.x, s*mm.W*.33), V.add(V.mul(b.z, mm.L/2+.05), [0,.56,0]))), .8, headC, .3); });
+// The roof meet is a place, not a menu: you drive your own car around the lot. Rivals park nose-out
+// on both rows with their drivers standing beside them. Roll up slowly to talk or race.
+const ROWS = [[9.6, Math.PI, -1.25], [-6.4, 0, 1.25]], SLOTS = [[-12.4,0],[6.2,1],[-6.2,1],[12.4,0],[18.6,1],[0,0],[-18.6,1],[24.8,0]];
+const lotCar = i => { const [x,row] = SLOTS[i%SLOTS.length], [z,a,dz] = ROWS[row]; return {x, z, a, fx:x+1.55, fz:z+dz*1.25+dz*.4}; };
+const fr = {x:-27, z:-.4, a:Math.PI/2, v:0, st:0, wt:0, near:-1, said:-1, cam:null};
+const people = {};
+function person(r){ const k = r.id; if (people[k]) return people[k]; const m = new Mesh(), jac = hex(r.color), skin = [.62,.42,.31], dark = [.05,.045,.06], pants = [.08,.08,.1], hair = r.who && r.who.hair ? hex(r.who.hair) : dark;
+  m.box(-.19,0,-.11,-.03,.84,.11,pants,0); m.box(.03,0,-.11,.19,.84,.11,pants,0); m.box(-.21,0,-.13,-.02,.08,.17,dark,0); m.box(.02,0,-.13,.21,.08,.17,dark,0);
+  m.box(-.24,.82,-.14,.24,1.42,.14,jac,0); m.box(-.33,.86,-.09,-.24,1.38,.09,jac,0); m.box(.24,.86,-.09,.33,1.38,.09,jac,0); m.box(-.32,.74,-.07,-.25,.86,.07,skin,0); m.box(.25,.74,-.07,.32,.86,.07,skin,0);
+  m.box(-.06,1.42,-.06,.06,1.48,.06,skin,0); m.box(-.12,1.48,-.12,.12,1.74,.12,skin,0); m.box(-.135,1.62,-.14,.135,1.79,.13,hair,0); m.box(-.135,1.5,-.14,.135,1.66,-.06,hair,0);
+  return people[k] = R.upload(m); }
+const rot = (a, p) => basis([Math.cos(a),0,-Math.sin(a)],[0,1,0],[Math.sin(a),0,Math.cos(a)],p);
+function meetStep(dt){ let s = padV; if (keys.ArrowLeft || keys.a) s = -1; if (keys.ArrowRight || keys.d) s = 1; const gas = held.gas || keys.ArrowUp || keys.w, br = held.brake || keys.ArrowDown || keys.s;
+  fr.st = mix(fr.st, clamp(s, -1, 1), Math.min(1, dt*8)); const vt = gas ? 10 : br ? (fr.v > .3 ? 0 : -4) : 0; fr.v += clamp(vt - fr.v, -(br ? 9 : 3.5)*dt, 4.5*dt);
+  fr.a -= fr.st*.58*fr.v/2.6*dt; fr.x += Math.sin(fr.a)*fr.v*dt; fr.z += Math.cos(fr.a)*fr.v*dt; fr.wt += fr.v*dt;
+  const r0 = 1.25, push = (x0,z0,x1,z1) => { const cx = clamp(fr.x, x0, x1), cz = clamp(fr.z, z0, z1), dx = fr.x-cx, dz = fr.z-cz, d = Math.hypot(dx, dz); if (d < r0){ const k = d > 1e-4 ? (r0-d)/d : 1; fr.x += dx*k; fr.z += dz*k || (d < 1e-4 ? r0 : 0); fr.v *= .35; } };
+  fr.x = clamp(fr.x, -33.2+.9, 33.2-.9); fr.z = clamp(fr.z, -29.2+.9, 23.2-.9); push(13,17,23,23.6);
+  lotRivals.forEach((r,i) => { const c = lotCar(i); push(c.x-.9, c.z-2.3, c.x+.9, c.z+2.3); push(c.fx-.25, c.fz-.25, c.fx+.25, c.fz+.25); });
+  let best = -1, bd = 6.5; lotRivals.forEach((r,i) => { const c = lotCar(i), d = Math.hypot(c.fx-fr.x, c.fz-fr.z); if (d < bd){ bd = d; best = i; } });
+  if (Math.abs(fr.v) > 4) best = -1; if (best !== fr.near){ fr.near = best; fr.said = -1; drawMeet(); } }
+function lotScene(w, h){ if (!lot) lot = R.upload(buildLot()); const O = 500, port = h > w, f = [Math.sin(fr.a), 0, Math.cos(fr.a)], back = port ? 8.2 : 6.6;
+  const want = {eye:[fr.x - f[0]*back, O + (port ? 3.4 : 2.6), fr.z - f[2]*back], at:[fr.x + f[0]*3, O + .9, fr.z + f[2]*3]};
+  fr.cam = fr.cam ? {eye:fr.cam.eye.map((v,i) => mix(v, want.eye[i], .08)), at:fr.cam.at.map((v,i) => mix(v, want.at[i], .14))} : want;
+  R.begin({eye:fr.cam.eye, at:fr.cam.at, fov:port ? 1.05 : .82, tun:0, show:.55, hp:[0,-99,0]}, [0,0,w,h], 170); R.draw(lot, basis([1,0,0],[0,1,0],[0,0,1],[0,O,0]), {cs:0});
+  lotRivals.forEach((r,i) => { const c = lotCar(i), mm = meshes[r.car], b = drawCar(mm, null, {p:[c.x,O,c.z], a:c.a, g:0}, c.a, {tint:hex(r.color), cs:c.x*2+20, steer:i%2 ? .5 : -.4}, 0);
+    for (const s of [1,-1]) R.glow(V.add(b.p, V.add(V.mul(b.x, s*mm.W*.33), V.add(V.mul(b.z, mm.L/2+.05), [0,.56,0]))), .8, headC, .3);
+    const look = i === fr.near ? Math.atan2(fr.x - c.fx, fr.z - c.fz) : c.a + Math.PI*.5 + Math.sin(time*.4 + i)*.3; R.draw(person(r), rot(look, [c.fx, O + Math.abs(Math.sin(time*1.7 + i))*.012, c.fz]), {cs:0});
+    if (!G.beat[r.id] || i === fr.near){ const k = i === fr.near ? 1.1 : .8, a = time*3, y = 2.25 + Math.sin(time*4 + i)*.06; R.draw(marker[G.beat[r.id] ? 1 : 0], basis([Math.cos(a)*k,0,-Math.sin(a)*k],[0,k,0],[Math.sin(a)*k,0,Math.cos(a)*k], [c.fx, O+y, c.fz])); } });
+  const mm = myMesh(G.car), b = drawCar(mm, null, {p:[fr.x,O,fr.z], a:fr.a, g:0}, fr.a, {tint:hex(own().paint), cs:20, steer:fr.st, spin:fr.wt/(mm.r||WHEEL_R)%6.2832, brk:fr.v > .5 && (held.brake || keys.ArrowDown || keys.s)}, 0);
+  for (const s of [1,-1]) R.glow(V.add(b.p, V.add(V.mul(b.x, s*mm.W*.33), V.add(V.mul(b.z, mm.L/2+.05), [0,.56,0]))), 1.2, headC, .45);
   for (const lx of LOTL) for (const z of [-2,20]) R.glow([lx,O+8,z], 3, lampC, .6); R.flush(true); }
 function render(){
   R.resize(G.opts.economy ? Math.min(.72,scale) : scale); const w = R.cv.width, h = R.cv.height; Object.assign(R.env, {tod:mode === 'story' ? 1 : (1-Math.cos(Math.PI*wx.tod))/2, wet:wx.wet, cloud:wx.cloud});
@@ -564,7 +591,7 @@ const keys = {}; let padId = null, padX = 0, padV = 0;
 function controls(){ let s = padV; if (keys.ArrowLeft || keys.a) s = -1; if (keys.ArrowRight || keys.d) s = 1; inp.steer = Math.sign(s)*Math.pow(Math.abs(s), G.opts.help ? 1.25 : 1.5);
  
   const br = held.brake || keys.ArrowDown || keys.s; inp.brake = br ? 1 : 0; inp.nos = held.nos || keys.n || keys.Shift ? 1 : 0; inp.gas = !br && (held.gas || keys.ArrowUp || keys.w || G.opts.auto) ? 1 : 0; }
-const held = {}, drivingInput = () => mode === 'drive' && !paused;
+const held = {}, drivingInput = () => (mode === 'drive' || mode === 'meet') && !paused;
 function release(){
   for (const k in held) held[k] = false;
   for (const k in keys) keys[k] = false;
@@ -616,7 +643,7 @@ for (const k of ['gas','brake','nos']){
 $('flash').addEventListener('pointerdown', e => { e.preventDefault(); if (!drivingInput()) return; audio(); flash(); });
 const shift = d => { if (!drivingInput() || !G.opts.mt || p.sh > 0) return; const g = clamp(p.gear + d, 0, 5); if (d < 0 && p.v/spec0.gears[g] > 1.02) return; if (g !== p.gear){ p.gear = g; p.sh = spec0.shift; } };
 $('up').addEventListener('pointerdown', e => { e.preventDefault(); shift(1); }); $('dn').addEventListener('pointerdown', e => { e.preventDefault(); shift(-1); });
-addEventListener('keydown', e => { if (mode !== 'drive' || paused) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (/^(Arrow.*| )$/.test(k)) e.preventDefault(); if (e.repeat) return; keys[k] = true; audio(); if (k === ' ' || k === 'f') flash(); if (k === 'c') camNext(); if (k === 'x') shift(1); if (k === 'z') shift(-1); if (k === 'Escape' || k === 'p') pause(); });
+addEventListener('keydown', e => { if ((mode !== 'drive' && mode !== 'meet') || paused) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (/^(Arrow.*| )$/.test(k)) e.preventDefault(); if (e.repeat) return; keys[k] = true; audio(); if (k === ' ' || k === 'f') flash(); if (k === 'c') camNext(); if (k === 'x') shift(1); if (k === 'z') shift(-1); if (k === 'Escape' || k === 'p') pause(); });
 addEventListener('keyup', e => { keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; });
 addEventListener('blur', () => { release(); if (mode === 'drive' && !paused) pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'drive' && !paused) pause(); });
 document.addEventListener('contextmenu', e => e.preventDefault()); $('play').addEventListener('touchmove', e => e.preventDefault(), {passive:false});
@@ -635,19 +662,19 @@ function beep(){ if (!ac || !G.opts.snd) return; for (const d of [0,.13]){ const
 
 // ---------- screens ----------
 const PA = T.EXITS.find(e=>e.n===15).i*T.ds; let view = 'sable', tab = 'cars', lotRivals = [];
-let lotI = 0, lotX = 0;
-function goMeet(){ if (lap || battle) return; meet(); others = []; $('bars').hidden = true; if (wx.tod < .75) wx.tod = .8; lotI = lotRivals.length ? 1 : 0; lotX = slotX(lotI); show('meet'); drawMeet(); save(); }
+function goMeet(){ if (lap || battle) return; meet(); others = []; $('bars').hidden = true; if (wx.tod < .75) wx.tod = .8; Object.assign(fr, {x:-27, z:-.4, a:Math.PI/2, v:4, st:0, near:-1, said:-1, cam:null}); release(); show('meet'); $('gas').hidden = false; $('brake').hidden = false; drawMeet(); save(); }
 const slotX = i => (i === 0 ? 0 : (i%2 ? 1 : -1)*Math.ceil(i/2))*3.1 + 1.55, order = () => lotRivals.map((r,i) => i+1).concat(0).sort((a,b) => slotX(b)-slotX(a));
-function drawMeet(){ const r = lotRivals[lotI-1], b = r && G.beat[r.id], pk = r && r.who && r.who.perk, on = r && G.crew.includes(r.id);
-  $('mface').innerHTML = r ? FACES.body(r) : ''; $('meet').dataset.fig = r && r.who && r.who.art ? 1 : 0; $('mname').textContent = r ? (r.who ? r.who.n : r.name) : own() && CAR[G.car].name; $('mwho').textContent = r ? `${r.who && r.who.role ? r.who.role + '. ' : ''}${r.team < 0 ? 'No crew' : TEAMS[r.team].region + (r.leader ? ' leader' : '')}  ${CAR[r.car].name}` : `Your ride. ${G.team}`;
-  $('msay').textContent = r ? (b ? MOODS[r.mood].lose : r.who ? r.who.bio + ' “' + r.who.line + '”' : MOODS[r.mood].lines[0]) : 'Top floor, engine ticking as it cools. Look around and see who made it tonight.';
-  $('mgo').hidden = !r; $('mgo').textContent = b ? 'Rematch' : 'Challenge'; $('mcrew').hidden = !(b && pk); if (b && pk){ $('mcrew').disabled = !on && G.crew.length > 2; $('mcrew').textContent = on ? 'On your crew' : G.crew.length > 2 ? 'Crew is full' : `Invite: ${PERKS[pk]}`; } }
-function moveLot(d){ const o = order(), k = (o.indexOf(lotI) + d + o.length) % o.length; lotI = o[k]; drawMeet(); }
+function drawMeet(){ const r = lotRivals[fr.near], b = r && G.beat[r.id], pk = r && r.who && r.who.perk, on = r && G.crew.includes(r.id);
+  $('mchip').hidden = !r; $('mhint').hidden = !!r || !lotRivals.length; if (!r) return;
+  $('mname').textContent = r.who ? r.who.n : r.name; $('mwho').textContent = `${r.who && r.who.role ? r.who.role + ' · ' : ''}${r.team < 0 ? 'No crew' : TEAMS[r.team].region + (r.leader ? ' leader' : '')} · ${CAR[r.car].name}`;
+  $('msay').hidden = fr.said !== fr.near; $('msay').textContent = b ? MOODS[r.mood].lose : r.who ? '“' + r.who.line + '”' : MOODS[r.mood].lines[0];
+  $('mgo').textContent = b ? 'Rematch' : 'Race'; $('mcrew').hidden = !(b && pk); if (b && pk){ $('mcrew').disabled = !on && G.crew.length > 2; $('mcrew').textContent = on ? 'On your crew' : G.crew.length > 2 ? 'Crew is full' : `Invite: ${PERKS[pk]}`; } }
+function moveLot(){}
 function meet(){ const open = RIVALS.filter(r => available(G, r) && !r.boss), shuffle = a => a.map(v => [Math.random(), v]).sort((a,b) => a[0]-b[0]).map(v => v[1]), want = open.filter(r => G.beat[r.id] && r.who && r.who.perk && !G.crew.includes(r.id)), fresh1 = open.filter(r => !G.beat[r.id]); lotRivals = [...new Set([...shuffle(fresh1).sort((a,b) => (b.who?1:0)-(a.who?1:0)).slice(0,3), ...shuffle(want).slice(0,2), ...shuffle(open)])].slice(0,5); }
-function show(m){ mode = m; for (const [id, on] of [['title', m === 'title'], ['garage', m === 'garage'], ['play', m === 'drive'], ['meet', m === 'meet'], ['story', m === 'story']]) $(id).hidden = !on; $('menu').hidden = true; news.length = 0; paused = false; document.body.dataset.mode = m; hudT = 0; }
+function show(m){ mode = m; for (const [id, on] of [['title', m === 'title'], ['garage', m === 'garage'], ['play', m === 'drive' || m === 'meet'], ['meet', m === 'meet'], ['story', m === 'story']]) $(id).hidden = !on; $('menu').hidden = true; news.length = 0; paused = false; document.body.dataset.mode = m; hudT = 0; }
 const warm = [...NPCS, ...PATROL], stock = () => { for (const r of RIVALS) if (available(G, r) && !G.beat[r.id] && !warm.includes(r.car) && !store[r.car]) warm.push(r.car); };
 function goGarage(){ lap=null; stock(); battle = null; others = []; $('bars').hidden = true; view = G.car;  show('garage'); draw(); save(); }
-function goDrive(encounter = true,id='bay'){ lap=null; switchRoute(id);  spec0 = T.route?.hub ? kartSpec(mySpec()) : mySpec(); others = []; battle = null; Object.assign(p, {s:T.mod(p.s), x:1.75, h:0, v:26, st:0, gear:2, sh:0, sp:100, slip:0, yaw:0}); p.vy = p.r = p.acc = p.lat = p.h0 = 0; p.frontSpin = p.rearSpin = p.roll = p.pitch = p.rollRate = p.pitchRate = 0; p.tt = .4; p.km0 = G.km; p.nos = 1; p.nosOn = false; p.psi = 0; p.knock = 0; $('nos').hidden = !spec0.shot; setWeather(['clear','clear','hot','cloud','rain'][Math.floor(Math.random()*5)], !G.wins); if (!G.wins) setWeather('clear', true); mode = 'warm'; populate(0); show('drive'); release(); spawnT = 0; hunterT = 40; cool = 1.5; $('shifts').hidden = !G.opts.mt; $('mir').hidden = !G.opts.mirror; $('gas').hidden = G.opts.auto; $('talk').hidden = $('near').hidden = true;
+function goDrive(encounter = true,id='bay'){ lap=null; switchRoute(id); $('gas').hidden = G.opts.auto;  spec0 = T.route?.hub ? kartSpec(mySpec()) : mySpec(); others = []; battle = null; Object.assign(p, {s:T.mod(p.s), x:1.75, h:0, v:26, st:0, gear:2, sh:0, sp:100, slip:0, yaw:0}); p.vy = p.r = p.acc = p.lat = p.h0 = 0; p.frontSpin = p.rearSpin = p.roll = p.pitch = p.rollRate = p.pitchRate = 0; p.tt = .4; p.km0 = G.km; p.nos = 1; p.nosOn = false; p.psi = 0; p.knock = 0; $('nos').hidden = !spec0.shot; setWeather(['clear','clear','hot','cloud','rain'][Math.floor(Math.random()*5)], !G.wins); if (!G.wins) setWeather('clear', true); mode = 'warm'; populate(0); show('drive'); release(); spawnT = 0; hunterT = 40; cool = 1.5; $('shifts').hidden = !G.opts.mt; $('mir').hidden = !G.opts.mirror; $('gas').hidden = G.opts.auto; $('talk').hidden = $('near').hidden = true;
   const r = RIVALS.find(r => available(G, r) && !G.beat[r.id] && !r.wander); if (r && encounter){
     // Leave room for the first pass in either lane.
     others = others.filter(e => T.diff(e.s, p.s) > 78);
@@ -671,7 +698,7 @@ $('sgo').onclick = () => story(page+1); $('sskip').onclick = () => story(99); $(
 // attract mode: the game opens on your car driving the loop by itself. Any tap or key wakes it straight into driving
 function wake(e){ if (mode !== 'title' || !$('load').hidden || !$('fail').hidden) return; if (e && e.preventDefault) e.preventDefault(); audio(); const v = p.v, x = p.x; G.seen = 1; goDrive(); p.v = clamp(v, 20, 40); p.x = x; for (const o of others) if (o.r && o.cruise) o.cruise = Math.max(o.cruise, p.v); save(); }
 $('title').addEventListener('pointerup', wake); addEventListener('keydown', e => { if (mode === 'title' && !e.repeat && !e.metaKey && !e.ctrlKey) wake(e); });
-$('go').onclick = () => { audio(); goDrive(); }; $('resume').onclick = () => { $('menu').hidden = true; paused = false; }; $('quit').onclick = goGarage; $('pull').onclick = $('gomeet').onclick = $('qmeet').onclick = () => { audio(); goMeet(); }; $('mprev').onclick = () => moveLot(-1); $('mnext').onclick = () => moveLot(1); $('mgo').onclick = () => { const r = lotRivals[lotI-1]; if (r) duel(r); }; $('mcrew').onclick = () => { const id = lotRivals[lotI-1].id; G.crew = G.crew.includes(id) ? G.crew.filter(q => q !== id) : [...G.crew, id].slice(0,3); save(); drawMeet(); }; $('mout').onclick = goGarage; $('mdrive').onclick = () => { audio(); goDrive(); p.s = PA + 60; };
+$('go').onclick = () => { audio(); goDrive(); }; $('resume').onclick = () => { $('menu').hidden = true; paused = false; }; $('quit').onclick = goGarage; $('pull').onclick = $('gomeet').onclick = $('qmeet').onclick = () => { audio(); goMeet(); }; $('mtalk').onclick = () => { fr.said = fr.near; drawMeet(); }; $('mgo').onclick = () => { const r = lotRivals[fr.near]; if (r) duel(r); }; $('mcrew').onclick = () => { const id = lotRivals[fr.near].id; G.crew = G.crew.includes(id) ? G.crew.filter(q => q !== id) : [...G.crew, id].slice(0,3); save(); drawMeet(); }; $('mout').onclick = goGarage; $('mdrive').onclick = () => { audio(); goDrive(); p.s = PA + 60; };
 document.querySelectorAll('.full').forEach(b => b.onclick = () => { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else { const q = d.documentElement.requestFullscreen; q ? q.call(d.documentElement).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}) : 0; } });
 if (!document.documentElement.requestFullscreen) document.querySelectorAll('.full').forEach(b => b.hidden = true);
 
@@ -803,12 +830,12 @@ function updateFrame(t){
     if (avg > (mobile ? 19 : 24)) scale = Math.max(.5, scale - .12);
     else if (avg < 17.4) scale = Math.min(ceiling, scale + .06);
   }
-  if (mode === 'garage' || mode === 'meet') time += dt; else if (!paused){ acc += dt; while (acc > 1/120){ step(1/120); acc -= 1/120; if (paused) { acc = 0; break; } } timers(dt); }
+  if (mode === 'meet'){ time += dt; meetStep(Math.min(dt, .05)); } else if (mode === 'garage') time += dt; else if (!paused){ acc += dt; while (acc > 1/120){ step(1/120); acc -= 1/120; if (paused) { acc = 0; break; } } timers(dt); }
   nextThumb(); if (mode !== 'drive' && mode !== 'story' && warm.length && slow%4 === 0) meshes[warm.shift()]; render(); if (mode === 'drive'){ drawHud(); hudDom(); } sound(); }
 function timers(dt){ if (talk.t > 0 && (talk.t -= dt) <= 0) $('talk').hidden = true; if (say.t > 0 && (say.t -= dt) <= 0) $('msg').hidden = true; if (!(say.t > 0) && news.length) say(news.shift(), 3.5); }
 function boot(d){ restore(d?.g); spec0 = mySpec(); view = G.car;
   try { initGL(); } catch (e) { $('fail').hidden = false; console.error(e); return; }
   stock(); mode = 'warm'; populate(0); show('title'); $('load').hidden = true; requestAnimationFrame(t => { last = t; frame(t); }); }
-window.__g = {get lap(){return lap}, goGarage, wake,get diagnostics(){ return {...metrics, scale}; }, p, inp, goMeet, moveLot, look(id,a,y,d,vp,vis){ if (vis) (G.owned[id] = {lv:{},st:{},paint:CAR[id].paint}).vis = vis; const mm = vis ? myMesh(id) : meshes[id], O=[0,500,0]; R.gl.disable(R.gl.SCISSOR_TEST); R.env.tod=1;R.env.wet=0; R.begin({eye:[Math.sin(a)*d,500+y,Math.cos(a)*d],at:[0,500.55,0],fov:.5,tun:0,show:1,hp:[0,-99,0]},vp,60); R.draw(garage,basis([1,0,0],[0,1,0],[0,0,1],O),{cs:T.lamp*.45,tint:[1,1,1]}); drawCar(mm,null,{p:O,a:0,g:0},0,{tint:PATROL.includes(id)?[.02,.021,.028]:hex(CAR[id]?CAR[id].paint:NPC[id][0]),cs:20,steer:0},0); R.flush(true); }, wx, setWeather, meet, merge, duel, set time(v){time=v}, get G(){return G}, set G(v){G=v}, get others(){return others}, POLICE, pursuit, get battle(){return battle}, step, startBattle, addRival, goDrive, goGarage, render, draw, set tab(v){tab=v}, get mode(){return mode}, set paused(v){paused=v}, respec(){spec0=mySpec()}, timers, hudDom, drawHud};
+window.__g = {get lap(){return lap}, goGarage, wake, release, meetStep, fr, lotCar, get lotRivals(){ return lotRivals; },get diagnostics(){ return {...metrics, scale}; }, p, inp, goMeet, moveLot, look(id,a,y,d,vp,vis){ if (vis) (G.owned[id] = {lv:{},st:{},paint:CAR[id].paint}).vis = vis; const mm = vis ? myMesh(id) : meshes[id], O=[0,500,0]; R.gl.disable(R.gl.SCISSOR_TEST); R.env.tod=1;R.env.wet=0; R.begin({eye:[Math.sin(a)*d,500+y,Math.cos(a)*d],at:[0,500.55,0],fov:.5,tun:0,show:1,hp:[0,-99,0]},vp,60); R.draw(garage,basis([1,0,0],[0,1,0],[0,0,1],O),{cs:T.lamp*.45,tint:[1,1,1]}); drawCar(mm,null,{p:O,a:0,g:0},0,{tint:PATROL.includes(id)?[.02,.021,.028]:hex(CAR[id]?CAR[id].paint:NPC[id][0]),cs:20,steer:0},0); R.flush(true); }, wx, setWeather, meet, merge, duel, set time(v){time=v}, get G(){return G}, set G(v){G=v}, get others(){return others}, POLICE, pursuit, get battle(){return battle}, step, startBattle, addRival, goDrive, goGarage, render, draw, set tab(v){tab=v}, get mode(){return mode}, set paused(v){paused=v}, respec(){spec0=mySpec()}, timers, hudDom, drawHud};
 window.claude?.hot?.snapshot?.(() => ({g:G})); window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 })();
