@@ -81,7 +81,7 @@ function addTraffic(s){
 }
 function populate(dt){
   if (mode === 'story') return;
-  others = others.filter(e => { if (battle && e === battle.e) return true; const d = T.diff(e.s, p.s); return d > (e.hunt ? -400 : -170) && d < 760 && !e.gone; });
+  others = others.filter(e => { if (battle && e === battle.e) return true; const d = T.diff(e.s, p.s); return d > (e.hunt ? -400 : e.chase ? -520 : -170) && d < 760 && !e.gone; });
   let n = 0, rv = 0; for (const e of others) e.kind === 'rival' ? rv++ : n++;
   const want = T.route?.hub ? 0 : battle ? 10 : 13;
   while (n < want){ const d = mode === 'warm' ? 60+Math.random()*640 : 420+Math.random()*320; const s = p.s + d; if (others.some(e => Math.abs(T.diff(e.s, s)) < 14)) { n++; continue; } addTraffic(s); n++; }
@@ -103,10 +103,26 @@ function laneClear(e, lane){
   }
   return true;
 }
+// Bayside Highway Patrol. Speed past a patrol car and it lights you up and gives chase.
+// Pull 450 m clear to lose it (small CP reward); get boxed in at low speed for two seconds and you pay a fine.
+const POLICE = {limit:36, notice:130, lose:450, fine:300, reward:150};
+function pursuit(e, rel, dt){
+  if (mode !== 'drive' || lap || battle || T.route?.hub) { if (e.chase){ e.chase = false; e.lit = false; } return; }
+  if (!e.chase){
+    if (p.v > POLICE.limit && Math.abs(rel) < POLICE.notice && !e.gone){ e.chase = true; e.lit = true; e.bust = 0; say('Bayside Highway Patrol · Lights on you', 2.2); }
+    return;
+  }
+  if (rel < -POLICE.lose){ e.chase = false; e.lit = false; e.gone = true; G.cp += POLICE.reward; say('Lost the patrol · +'+POLICE.reward+' CP', 2.4); save(); return; }
+  const close = rel > -9 && rel < 9 && Math.abs(e.x - p.x) < 3.6;
+  e.bust = close && p.v < 8 ? (e.bust||0) + dt : 0;
+  if (e.bust > 2){ const fine = Math.min(POLICE.fine, Math.max(0, G.cp)); G.cp -= fine; e.chase = false; e.lit = false; e.gone = true; say('Pulled over · −'+fine+' CP fine', 2.6); save(); }
+}
 function aiStep(e, dt){
   const fast = battle && battle.e === e, rel = T.diff(e.s, p.s);
   e.hitT -= dt; e.think -= dt;
   let vt = e.cruise;
+  if (e.cop) pursuit(e, rel, dt);
+  if (e.chase){ vt = clamp(p.v + clamp((-7-rel)*.5, -4, 22), 18, 78); if (e.think > .4) e.think = .4; }
   if (e.hunt && !fast) vt = clamp(p.v + clamp((-14-rel)*.35, -6, 16), 20, 95);
   const ease = fast && rel > 14 ? 1 - Math.min(e.r.boss ? .1 : e.r.leader ? .16 : .22, (rel-14)*.006) : 1; // a rival with a big lead lifts a little
   if (fast){ vt = e.spec.top*.96*ease; }
@@ -115,7 +131,8 @@ function aiStep(e, dt){
   let block = 1e9, bv = 0;
   if (e.think < 0){
     e.think = fast ? .16 : e.kind === 'traffic' ? 1.5 + Math.random()*4 : .5;
-    if (e.kind === 'traffic'){ if (Math.random() < .12 && !battle && Math.abs(rel) > 60) { const j = LANES.indexOf(e.tx), g = LANES[clamp(j + (Math.random()<.5?1:-1), 0, 3)]; if (laneClear(e,g)) e.tx = g; } }
+    if (e.chase){ e.tx = LANES.reduce((a,b) => Math.abs(b-p.x) < Math.abs(a-p.x) ? b : a); }
+    else if (e.kind === 'traffic'){ if (Math.random() < .12 && !battle && Math.abs(rel) > 60) { const j = LANES.indexOf(e.tx), g = LANES[clamp(j + (Math.random()<.5?1:-1), 0, 3)]; if (laneClear(e,g)) e.tx = g; } }
     else { let best = 1e9; for (const L of LANES){
         if (L !== e.tx && !laneClear(e,L)) continue;
         let c = Math.abs(L - e.x)*.7 + (L===e.tx ? 0 : 2);
@@ -134,7 +151,7 @@ function aiStep(e, dt){
     vt = Math.min(vt,safe);
   }
   let a;
-  if (e.kind === 'traffic') a = clamp((vt - e.v)*1.2, -7, 1.6);
+  if (e.kind === 'traffic') a = clamp((vt - e.v)*(e.chase ? 2.4 : 1.2), -7, e.chase ? 5.5 : 1.6);
   else { const S = e.spec, pull = Math.min(S.launch*S.mu*roadGrip(e.s)*9.8*.8, S.P*.9*e.pow*ease/(S.m*Math.max(e.v, 7))) - .6*S.cda*1.2*e.v*e.v/S.m - .12; a = vt > e.v ? Math.min(pull, (vt - e.v)*4) : clamp((vt - e.v)*3, -S.brk, 0); if (!fast && !e.hunt) a = clamp(a, -7, 2.5); }
   e.brk = a < -1.5 ? 1 : 0; e.v = Math.max(0, e.v + a*dt);
   const k = T.curv(e.s), vx = clamp((e.tx - e.x)*1.7, -1, 1)*Math.min(e.kind === 'traffic' ? 1.6 : 6, e.v*.11); e.vx = mix(e.vx||0, vx, Math.min(1, dt*5)); e.x = clamp(e.x + e.vx*dt, -6.6, 6.6);
@@ -365,8 +382,8 @@ function initGL(){ R = new Renderer($('gl')); world = buildWorld().map(c => ({s:
 
 function carBasis(q, yaw, roll, pitch, y){ const cy = Math.cos(yaw), sy = Math.sin(yaw), g = q.g + pitch; let z = V.norm([sy, g, cy]), x = [cy, 0, -sy], u = V.cross(z, x); x = V.norm(V.add(x, V.mul(u, roll))); u = V.cross(z, x); return {x, u, z, p:[q.p[0], q.p[1]+y, q.p[2]]}; }
 // your own car is rebuilt whenever its look changes
-function myMesh(id){ const w = G.owned[id]; if (!w) return meshes[id]; const v = w.vis||{}, key = id + JSON.stringify(v); if (key === mineKey) return mine;
-  if (mine){ release3(mine); } const c = CAR[id], b = buildCar(c, v, 2), t = TIRES[v.tire||0], [fs,fd] = BODY[id].rim, d = v.dish ? [0,.05,.095][v.dish] : fd, style = v.rim ? v.rim-1 : fs, r = b.r*t.r/.32;
+function myMesh(id){ const w = G.owned[id]; if (!w) return meshes[id]; const v = w.vis||{}, kart = mode === 'drive' && !!T.route?.hub, key = id + JSON.stringify(v) + (kart ? ':kart' : ''); if (key === mineKey) return mine;
+  if (mine){ release3(mine); } const c = CAR[id], b = kart ? buildKart(c, v) : buildCar(c, v, 2), t = TIRES[v.tire||0], [fs,fd] = BODY[id].rim, d = v.dish ? [0,.05,.095][v.dish] : fd, style = v.rim ? v.rim-1 : fs, r = b.r*t.r/.32;
   mine = {b:R.upload(b.mesh), wx:b.wx - Garage.offset(v,"rearET")/1000 + (t.w-.11)*.2, wf:b.wf - Garage.offset(v,"frontET")/1000 + (t.w-.11)*.2, ink:b.ink, wz:b.wz, L:b.L, W:b.W, r, low:.016*(v.low||0), camber:.045*(v.camber||0), glow:GLOWS[v.glow||0], wheel:R.upload(buildWheel({style, ...t, w:t.w+.005, r, q:v.tire ? t.q : .76, d, c:v.rimc ? hex(v.rimc) : BODY[id].rc||FACTORY[CARS.indexOf(c)%5]}))}; mine.b.tex = R.texture(b.tex); mineKey = key; return mine; }
 const pools = {}; function pool(c){ const id = c + ''; if (pools[id]) return pools[id]; const m = new Mesh(); m.quad([-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1],V.mul(c, .85),12); return pools[id] = R.upload(m); }
 function drawCar(me, e, q, yaw, o, dist){ const b = carBasis(q, yaw, o.roll||0, o.pitch||0, 0), gl = R.gl, wr = me.r||WHEEL_R;
@@ -630,7 +647,7 @@ function meet(){ const open = RIVALS.filter(r => available(G, r) && !r.boss), sh
 function show(m){ mode = m; for (const [id, on] of [['title', m === 'title'], ['garage', m === 'garage'], ['play', m === 'drive'], ['meet', m === 'meet'], ['story', m === 'story']]) $(id).hidden = !on; $('menu').hidden = true; news.length = 0; paused = false; document.body.dataset.mode = m; hudT = 0; }
 const warm = [...NPCS, ...PATROL], stock = () => { for (const r of RIVALS) if (available(G, r) && !G.beat[r.id] && !warm.includes(r.car) && !store[r.car]) warm.push(r.car); };
 function goGarage(){ lap=null; stock(); battle = null; others = []; $('bars').hidden = true; view = G.car;  show('garage'); draw(); save(); }
-function goDrive(encounter = true,id='bay'){ lap=null; switchRoute(id);  spec0 = mySpec(); others = []; battle = null; Object.assign(p, {s:T.mod(p.s), x:1.75, h:0, v:26, st:0, gear:2, sh:0, sp:100, slip:0, yaw:0}); p.vy = p.r = p.acc = p.lat = p.h0 = 0; p.frontSpin = p.rearSpin = p.roll = p.pitch = p.rollRate = p.pitchRate = 0; p.tt = .4; p.km0 = G.km; p.nos = 1; p.nosOn = false; p.psi = 0; p.knock = 0; $('nos').hidden = !spec0.shot; setWeather(['clear','clear','hot','cloud','rain'][Math.floor(Math.random()*5)], !G.wins); if (!G.wins) setWeather('clear', true); mode = 'warm'; populate(0); show('drive'); release(); spawnT = 0; hunterT = 40; cool = 1.5; $('shifts').hidden = !G.opts.mt; $('mir').hidden = !G.opts.mirror; $('gas').hidden = G.opts.auto; $('talk').hidden = $('near').hidden = true;
+function goDrive(encounter = true,id='bay'){ lap=null; switchRoute(id);  spec0 = T.route?.hub ? kartSpec(mySpec()) : mySpec(); others = []; battle = null; Object.assign(p, {s:T.mod(p.s), x:1.75, h:0, v:26, st:0, gear:2, sh:0, sp:100, slip:0, yaw:0}); p.vy = p.r = p.acc = p.lat = p.h0 = 0; p.frontSpin = p.rearSpin = p.roll = p.pitch = p.rollRate = p.pitchRate = 0; p.tt = .4; p.km0 = G.km; p.nos = 1; p.nosOn = false; p.psi = 0; p.knock = 0; $('nos').hidden = !spec0.shot; setWeather(['clear','clear','hot','cloud','rain'][Math.floor(Math.random()*5)], !G.wins); if (!G.wins) setWeather('clear', true); mode = 'warm'; populate(0); show('drive'); release(); spawnT = 0; hunterT = 40; cool = 1.5; $('shifts').hidden = !G.opts.mt; $('mir').hidden = !G.opts.mirror; $('gas').hidden = G.opts.auto; $('talk').hidden = $('near').hidden = true;
   const r = RIVALS.find(r => available(G, r) && !G.beat[r.id] && !r.wander); if (r && encounter){
     // Leave room for the first pass in either lane.
     others = others.filter(e => T.diff(e.s, p.s) > 78);
@@ -790,6 +807,6 @@ function timers(dt){ if (talk.t > 0 && (talk.t -= dt) <= 0) $('talk').hidden = t
 function boot(d){ restore(d?.g); spec0 = mySpec(); view = G.car;
   try { initGL(); } catch (e) { $('fail').hidden = false; $('start').hidden = $('tog').hidden = true; console.error(e); return; }
   if (G.wins || G.losses) $('start').textContent = 'Continue'; stock(); mode = 'warm'; populate(0); show('title'); $('load').hidden = true; requestAnimationFrame(t => { last = t; frame(t); }); }
-window.__g = {get lap(){return lap},get diagnostics(){ return {...metrics, scale}; }, p, inp, goMeet, moveLot, look(id,a,y,d,vp,vis){ if (vis) (G.owned[id] = {lv:{},st:{},paint:CAR[id].paint}).vis = vis; const mm = vis ? myMesh(id) : meshes[id], O=[0,500,0]; R.gl.disable(R.gl.SCISSOR_TEST); R.env.tod=1;R.env.wet=0; R.begin({eye:[Math.sin(a)*d,500+y,Math.cos(a)*d],at:[0,500.55,0],fov:.5,tun:0,show:1,hp:[0,-99,0]},vp,60); R.draw(garage,basis([1,0,0],[0,1,0],[0,0,1],O),{cs:T.lamp*.45,tint:[1,1,1]}); drawCar(mm,null,{p:O,a:0,g:0},0,{tint:PATROL.includes(id)?[.02,.021,.028]:hex(CAR[id]?CAR[id].paint:NPC[id][0]),cs:20,steer:0},0); R.flush(true); }, wx, setWeather, meet, merge, duel, set time(v){time=v}, get G(){return G}, set G(v){G=v}, get others(){return others}, get battle(){return battle}, step, startBattle, addRival, goDrive, goGarage, render, draw, set tab(v){tab=v}, get mode(){return mode}, set paused(v){paused=v}, respec(){spec0=mySpec()}, timers, hudDom, drawHud};
+window.__g = {get lap(){return lap},get diagnostics(){ return {...metrics, scale}; }, p, inp, goMeet, moveLot, look(id,a,y,d,vp,vis){ if (vis) (G.owned[id] = {lv:{},st:{},paint:CAR[id].paint}).vis = vis; const mm = vis ? myMesh(id) : meshes[id], O=[0,500,0]; R.gl.disable(R.gl.SCISSOR_TEST); R.env.tod=1;R.env.wet=0; R.begin({eye:[Math.sin(a)*d,500+y,Math.cos(a)*d],at:[0,500.55,0],fov:.5,tun:0,show:1,hp:[0,-99,0]},vp,60); R.draw(garage,basis([1,0,0],[0,1,0],[0,0,1],O),{cs:T.lamp*.45,tint:[1,1,1]}); drawCar(mm,null,{p:O,a:0,g:0},0,{tint:PATROL.includes(id)?[.02,.021,.028]:hex(CAR[id]?CAR[id].paint:NPC[id][0]),cs:20,steer:0},0); R.flush(true); }, wx, setWeather, meet, merge, duel, set time(v){time=v}, get G(){return G}, set G(v){G=v}, get others(){return others}, POLICE, pursuit, get battle(){return battle}, step, startBattle, addRival, goDrive, goGarage, render, draw, set tab(v){tab=v}, get mode(){return mode}, set paused(v){paused=v}, respec(){spec0=mySpec()}, timers, hudDom, drawHud};
 window.claude?.hot?.snapshot?.(() => ({g:G})); window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 })();

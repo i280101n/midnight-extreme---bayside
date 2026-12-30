@@ -227,3 +227,48 @@ function buildCar(car,vis={},K=1){
   const A=g.getImageData(0,0,S*K,S*K),B=h.getImageData(0,0,S*K,S*K).data,D=A.data;for(let i=3;i<D.length;i+=4)D[i]=B[i-1];
   const tire=TIRES[vis.tire||0];return{mesh:m,tex:A,wx:side(ar)-.115,wf:side(af)-.115,wz:[ar,af],L,W:W0,r:r0,H,ink:0};
 }
+
+// ---------- mini drift karts ----------
+// Open half-scale karts for the home-base tracks: tube frame, seat, roll hoop, no roof.
+// Only the body kit panels take the car's look: its paint, its lamp style and its tail.
+function buildKart(car, vis = {}){
+  const q = BODY[car.id] || BODY.sable, m = new Mesh(), PAINT = [1,1,1], blk = [.02,.02,.024], steel = [.5,.5,.55], seat = [.05,.05,.06];
+  const L = 2.1, W = 1.36, r = .14, wf = .6, wx = .6, wz = [-.72,.7], lampY = .36;
+  const prism = (pts, y0, y1, col, mat) => { // extrude a plan outline (x,z pairs) from y0 to y1
+    for (let i = 0; i < pts.length; i++){ const [ax,az] = pts[i], [bx,bz] = pts[(i+1)%pts.length]; m.quad([ax,y0,az],[bx,y0,bz],[bx,y1,bz],[ax,y1,az],col,mat); }
+    const c = pts.reduce((s,p) => [s[0]+p[0]/pts.length, s[1]+p[1]/pts.length],[0,0]);
+    for (let i = 0; i < pts.length; i++){ const [ax,az] = pts[i], [bx,bz] = pts[(i+1)%pts.length]; m.v([c[0],y1,c[1]],[0,1,0],col,mat); m.v([bx,y1,bz],[0,1,0],col,mat); m.v([ax,y1,az],[0,1,0],col,mat); } };
+  // frame and floor tray
+  m.box(-.5,.07,-.95,.5,.11,.98,blk,0);
+  for (const s of [-1,1]){ m.box(s*.5-.025,.09,-.95,s*.5+.025,.14,.98,steel,0); m.box(s*.62-.02,.12,wz[0]-.03,s*.42,.16,wz[0]+.03,steel,0); m.box(s*.62-.02,.12,wz[1]-.03,s*.42,.16,wz[1]+.03,steel,0); }
+  // kit panels: nose in the car's shape, side pods and a tail panel
+  const pop = q.f === 'pop', nose = [[-.6,.45],[.6,.45],[.64,.78],[.52,1.04],[-.52,1.04],[-.64,.78]];
+  prism(nose,.1,lampY-.02,PAINT,5);
+  m.quad([-.52,lampY-.02,1.04],[.52,lampY-.02,1.04],[.6,lampY+.06,.5],[-.6,lampY+.06,.5],PAINT,5); // sloped hood
+  for (const s of [-1,1]){
+    if (pop){ m.box(s*.42-.11,lampY+.02,.86,s*.42+.11,lampY+.12,.98,PAINT,5); m.box(s*.42-.1,lampY+.03,.985,s*.42+.1,lampY+.11,.99,[2.4,2.3,2],1); }
+    else m.box(s*.4-.13,lampY-.08,1.03,s*.4+.13,lampY-.03,1.05,[2.4,2.3,2],1);
+    m.box(s*.55-.05,.16,1.03,s*.55+.05,.2,1.05,[2.2,1.1,.2],1); // amber indicator
+    { const pod = [[s*.5,-.55],[s*.68,-.5],[s*.68,.38],[s*.5,.44]]; prism(s > 0 ? pod : pod.reverse(),.11,.34,PAINT,5); } // side pod
+  }
+  m.box(-.6,.1,-1.05,.6,.46,-.78,PAINT,5);
+  m.box(-.5,.3,-1.056,.5,.38,-1.05,[1.7,.06,.05],8); // full-width tail light like the car's panel
+  m.box(-.6,.1,1.0,.6,.16,1.06,blk,0); // front lip
+  // seat, roll hoop, steering and wing
+  m.box(-.24,.11,-.45,.24,.2,.05,seat,0); m.box(-.24,.2,-.5,.24,.78,-.38,seat,0);
+  for (const s of [-1,1]) m.box(s*.27-.025,.11,-.56,s*.27+.025,1.02,-.51,steel,0);
+  m.box(-.3,.98,-.56,.3,1.03,-.51,steel,0);
+  m.box(-.02,.3,.28,.02,.55,.32,steel,0); m.disc(0,.58,.27,.13,blk,0,'z',1,12);
+  for (const s of [-1,1]) m.box(s*.4-.02,.46,-.98,s*.4+.02,.78,-.92,blk,0);
+  m.box(-.66,.78,-1.06,.66,.81,-.86,PAINT,5);
+  // 369 race plate on each pod
+  for (const s of [-1,1]) m.quad([s*.685,.17,-.1],[s*.685,.17,.18],[s*.685,.31,.18],[s*.685,.31,-.1],[.95,.95,.92],0);
+  const tex = typeof document !== 'undefined' ? (() => { const c = document.createElement('canvas'); c.width = c.height = 4; return c; })() : null;
+  return {mesh:m.smooth(.9), tex, wx, wf, wz, L, W, r, H:1.03, ink:0, kart:true};
+}
+// FR Legends-style kart feel from a car's spec: light, short-geared, loose at the rear, quick to steer.
+function kartSpec(s){
+  const P = 16*735.5, m = 190, cda = .55, top = Math.cbrt(2*P/(1.2*cda))*.97;
+  return {...s, hp:16, P, m, cda, vmax:top, top, mu:s.mu*.9, df:0, launch:.82, resp:s.resp*1.35, shift:.22, frontShare:0, layout:'FR', shot:0,
+    gears:[.3,.46,.62,.78,.92,1.03].map(k => k*top), kart:true};
+}
