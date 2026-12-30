@@ -28,7 +28,7 @@ const c = {
 };
 c.window = c;
 vm.createContext(c);
-for (const file of ['cars.js','data.js','faces.js','engine.js','garage.js','game.js'])
+for (const file of ['cars.js','data.js','faces.js','engine.js','garage.js','championship.js','wardrobe.js','game.js'])
   vm.runInContext(fs.readFileSync('development/'+file,'utf8'),c,{filename:file});
 vm.runInContext('let seed=42; Math.random=()=> (seed=seed*16807%2147483647)/2147483647',c);
 const g = c.__g;
@@ -144,3 +144,24 @@ for (const id of ['bay','sf','daly','marin']){
   assert.equal(g.G.best[id],trial.time);
   console.log(id,Math.round(run('Track.L')),trial.time.toFixed(2));
 }
+assert(g.G.best.bay >= 300 && g.G.best.bay <= 360);
+const records = {...g.G.best};
+assert(g.merge(JSON.parse(memory.get('bayline1'))));
+assert.deepEqual({...g.G.best},records);
+assert(g.merge({...g.G,best:{bay:-1,daly:'invalid',other:42}}));
+assert.deepEqual({...g.G.best},{});
+assert(g.merge({...g.G,best:undefined}));
+assert.deepEqual({...g.G.best},{});
+console.log('PASS lap timing, record persistence and legacy saves');
+
+const bank=g.G.cp;
+action('event','bay');
+assert.equal(g.lap,null,'Finale remains locked');
+action('event','sf');
+assert.equal(g.lap.event,true);
+while (g.lap && g.lap.time<200) g.step(1/120);
+assert.equal(g.G.series.stage,1);
+assert.equal(g.G.cp,bank+600);
+assert(g.merge(JSON.parse(memory.get('bayline1'))));
+assert.equal(g.G.series.rep,100);
+console.log('PASS regional race through garage, reward and reload');

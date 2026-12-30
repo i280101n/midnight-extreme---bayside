@@ -1,7 +1,7 @@
 // Midnight Extreme: driving, battles, garage, HUD.
 (() => {
 const $ = id => document.getElementById(id), T = Track, KEY = 'bayline1';
-const fresh = () => ({best:{},cp:2500, team:'My Crew', crew:[], car:'sable', owned:{sable:{lv:{},st:{},paint:'#eceaf0'}}, beat:{}, wins:0, losses:0, km:0, tries:{}, opts:{auto:false,mt:false,cam:0,snd:true,mirror:true,help:false}});
+const fresh = () => ({series:Championship.restore(),style:Wardrobe.restore(),best:{},cp:2500, team:'My Crew', crew:[], car:'sable', owned:{sable:{lv:{},st:{},paint:'#eceaf0'}}, beat:{}, wins:0, losses:0, km:0, tries:{}, opts:{auto:false,mt:false,cam:0,snd:true,mirror:true,help:false}});
 let G = fresh();
 const hexOk = c => /^#[0-9a-f]{6}$/i.test(c);
 const merge = o => { // take only what a save should hold, so a bad code cannot break the game
@@ -12,7 +12,7 @@ const merge = o => { // take only what a save should hold, so a bad code cannot 
   const beat = {}; for (const r of RIVALS) if (o.beat && o.beat[r.id]) beat[r.id] = 1; const opts = {...f.opts}; for (const k in o.opts||{}) if (typeof o.opts[k] !== 'object') opts[k] = k === 'cam' ? (o.opts.cam ? 1 : 0) : !!o.opts[k];
   const best = {};
   for (const id of Object.keys(T.names)) if (num(o.best?.[id],0)>0) best[id]=o.best[id];
-  G = {...f, best, cp:num(o.cp, f.cp), team:String(o.team||f.team).slice(0,18), crew:(Array.isArray(o.crew) ? o.crew : []).filter(id => beat[id] && WHO[id] && WHO[id].perk).slice(0,3), car:o.car, owned, beat, wins:num(o.wins,0), losses:num(o.losses,0), km:num(o.km,0), tries:nums(o.tries,0,5), opts, ...(o.seen ? {seen:1} : {})}; return true; };
+  G = {...f, series:Championship.restore(o.series), style:Wardrobe.restore(o.style), best, cp:num(o.cp, f.cp), team:String(o.team||f.team).slice(0,18), crew:(Array.isArray(o.crew) ? o.crew : []).filter(id => beat[id] && WHO[id] && WHO[id].perk).slice(0,3), car:o.car, owned, beat, wins:num(o.wins,0), losses:num(o.losses,0), km:num(o.km,0), tries:nums(o.tries,0,5), opts, ...(o.seen ? {seen:1} : {})}; return true; };
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
 const perk = k => G.crew.filter(id => WHO[id] && WHO[id].perk === k).length;
 const mobile = matchMedia('(pointer: coarse)').matches;
@@ -60,7 +60,7 @@ const inp = {steer:0, gas:0, brake:0};
 const wx = {tod:.86, now:'clear', left:90, grip:1, heat:1, air:.3, wet:0, cloud:.35};
 function setWeather(k, now){ wx.now = k; wx.left = 80 + Math.random()*70; if (now){ const w = WEATHER[k]; Object.assign(wx, {grip:w.grip, heat:w.heat, air:w.air, wet:w.wet, cloud:w.cloud}); } }
 function weather(dt){
-  wx.tod = Math.min(3, wx.tod + dt/210); wx.left -= dt; const w = WEATHER[wx.now], a = Math.min(1, dt*.12);
+  wx.tod = (wx.tod + dt/210) % 2; wx.left -= dt; const w = WEATHER[wx.now], a = Math.min(1, dt*.12);
   for (const k of ['grip','heat','air','wet','cloud']) wx[k] += (w[k]-wx[k])*a;
   if (wx.left < 0 && !battle){ const next = {clear:['cloud','hot','cloud'], hot:['clear','cloud'], cloud:['rain','rain','clear'], rain:['cloud','clear']}[wx.now]; setWeather(next[Math.floor(Math.random()*next.length)]); if (mode === 'drive') say({clear:'Skies are clearing.', hot:'Heat coming off the road. Watch your tires.', cloud:'Clouds rolling in.', rain:'Rain. Brake early, the road is slick.'}[wx.now], 4); }
 }
@@ -295,16 +295,17 @@ function switchRoute(id){
   }
   p.s = 0;
 }
-function startLap(id){
+function startLap(id,event=false){
   if (!Object.hasOwn(T.names,id)) return;
   p.s = 0;
   goDrive(false,id);
-  lap = {id, time:0, distance:0, gate:1, count:id==='bay'?8:4};
+  lap = {id, event, target:event ? Championship.target(G.series) : null, drift:0, time:0, distance:0, gate:1, count:id==='bay'?8:4};
   say(T.names[id]+' · Rolling start',2);
 }
 function advanceLap(dt,previous){
   const r = lap;
   r.time += dt;
+  if (p.v>10 && Math.abs(p.yaw)>.08 && p.slip>.12 && Math.abs(p.x)<T.W-1) r.drift += dt;
   r.distance += T.diff(p.s,previous);
   if (r.distance < T.L*r.gate/r.count) return;
   if (r.gate++ < r.count){
@@ -313,9 +314,12 @@ function advanceLap(dt,previous){
   }
   const record = !G.best[r.id] || r.time < G.best[r.id];
   if (record) G.best[r.id] = r.time;
+  const result = r.event ? Championship.finish(G.series,r) : null;
+  if (result) G.cp += result.cp;
   lap = null;
   goGarage();
-  $('panel').insertAdjacentHTML('afterbegin',`<section class="sty"><h3>${T.names[r.id]} · ${r.time.toFixed(2)} s ${record?'· Personal best':''}</h3></section>`);
+  $('panel').scrollTop = 0;
+  $('panel').insertAdjacentHTML('afterbegin',`<section class="sty"><h3>${T.names[r.id]} · ${r.time.toFixed(2)} s ${record?'· Personal best':''}</h3>${result ? '<p>'+esc(result.message)+'</p>' : ''}</section>`);
 }
 function step(dt){
   if (mode === 'story'){ time += dt; flashT = 0; for (const e of others){ const sway = e.car === 'sable' ? 0 : Math.sin(time*.7 + e.L*9 + e.tx)*.5; if (page === 3 && e.car !== 'sable') e.s = T.mod(e.s - 5*dt); e.vx = (sway + e.tx - e.x)*.8; e.x += e.vx*dt; e.s = T.mod(e.s + e.v*dt); e.wt = (e.wt||0) + e.v*dt; } return; }
@@ -392,6 +396,14 @@ function scene(cam, vp, far, me){
   R.begin(cam, vp, far); const base = cam.s; for (const c of world){ const d = T.diff(c.s, base); if (cam.back ? d < 120 && d > -340 : d > -150 && d < far*2.1+120) R.draw(c.b, ID, {cs:0}); }
   const list = [];
   for (const e of others){ const d = T.diff(e.s, base); if (cam.back ? d > 5 || d < -260 : d < -14 || d > far*1.7) continue; const q = T.at(e.s, e.x), yaw = q.a - clamp((e.vx||0)/Math.max(e.v, 8), -.2, .2), mm = e.truck ? truck : meshes[e.car]; const b = drawCar(mm, e, q, yaw, {tint:e.tint, brk:e.brk, cs:e.s, spin:(e.wt||0)/(mm.r||WHEEL_R)%6.2832, steer:e.vSt, roll:e.vRo, pitch:e.vPi}, Math.abs(d)); list.push([e, b, mm, d]); }
+  // The finale pace car is a non-contact benchmark, outside the traffic pool.
+  if (lap?.event && lap.id==='bay' && lap.time<lap.target.limit){
+    const s=T.L*lap.time/lap.target.limit, d=T.diff(s,base);
+    if (cam.back ? d<5 && d>-260 : d>-14 && d<far){
+      const mm=meshes.fox50, q=T.at(s,-1.75);
+      drawCar(mm,null,q,q.a,{tint:[.92,.06,.12],cs:s,spin:s/(mm.r||WHEEL_R)%6.2832},Math.abs(d));
+    }
+  }
   if (me){ const q = T.at(p.s, p.x), mm = myMesh(G.car), b = drawCar(mm, p, q, q.a - p.h - p.yaw, {tint:hex(own().paint), brk:p.brk > 0, cs:p.s, spin:(p.wt||0)/(mm.r||WHEEL_R)%6.2832, steer:p.st, roll:p.roll, pitch:p.pitch}, 0); list.push([{me:1, brk:p.brk, L:4.4}, b, mm, 0]); }
   for (const [e, b, mm, d] of list) if (e.kind === 'rival' && !cam.back){ const k = clamp(d/45, .8, 3.2), a = time*3, y = 1.75 + k*.35 + Math.sin(time*5)*.08; R.draw(marker[G.beat[e.r.id] ? 1 : 0], basis([Math.cos(a)*k,0,-Math.sin(a)*k],[0,k,0],[Math.sin(a)*k,0,Math.cos(a)*k], [b.p[0], b.p[1]+y, b.p[2]])); }
   // wet-road reflections first (no depth), then the lights themselves
@@ -438,7 +450,7 @@ function lotScene(w, h){ if (!lot) lot = R.upload(buildLot()); const O = 500, po
   [[myMesh(G.car), own().paint], ...lotRivals.map(r => [meshes[r.car], r.color])].forEach(([mm,c],i) => { const b = drawCar(mm, null, {p:[slotX(i),O,8.2], a:Math.PI, g:0}, Math.PI + (i%3-1)*.05, {tint:hex(c), cs:slotX(i)*2+20, steer:i%2 ? .6 : -.5}, 0); for (const s of [1,-1]) R.glow(V.add(b.p, V.add(V.mul(b.x, s*mm.W*.33), V.add(V.mul(b.z, mm.L/2+.05), [0,.56,0]))), .8, headC, .3); });
   for (const lx of LOTL) for (const z of [-2,20]) R.glow([lx,O+8,z], 3, lampC, .6); R.flush(true); }
 function render(){
-  R.resize(G.opts.economy ? Math.min(.72,scale) : scale); const w = R.cv.width, h = R.cv.height; Object.assign(R.env, {tod:mode === 'story' ? 1 : Math.min(1, wx.tod), wet:wx.wet, cloud:wx.cloud});
+  R.resize(G.opts.economy ? Math.min(.72,scale) : scale); const w = R.cv.width, h = R.cv.height; Object.assign(R.env, {tod:mode === 'story' ? 1 : (1-Math.cos(Math.PI*wx.tod))/2, wet:wx.wet, cloud:wx.cloud});
   if (mode === 'meet') return lotScene(w, h);
   if (mode === 'garage'){ const port = h > w, vp = port ? [0, Math.round(h*.56), w, Math.round(h*.44)] : [0, 0, Math.round(w*.5), h]; const O = [0,500,0], a = time*.35 + .6, d = port ? 6.6 : 7.4; R.gl.disable(R.gl.SCISSOR_TEST); R.gl.clearColor(.006,.012,.028,1); R.gl.clear(R.gl.COLOR_BUFFER_BIT);
     R.env.tod = 1; R.env.wet = 0;
@@ -511,7 +523,16 @@ function drawHud(){
   // loop map
   if (!mapPts){ let a=1e9,b=-1e9,c=1e9,d=-1e9; for (let i=0;i<T.N;i++){a=Math.min(a,T.X[i]);b=Math.max(b,T.X[i]);c=Math.min(c,T.Z[i]);d=Math.max(d,T.Z[i])} mapPts = {f:(s) => { const i = Math.floor(T.mod(s)/T.ds)%T.N; return [1-(T.X[i]-a)/(b-a), 1-(T.Z[i]-c)/(b-a)]; }}; }
   const at = s => { const q = mapPts.f(s); return [mx + 7 + q[0]*(bw-14), my + 7 + q[1]*(bw-14)]; }; hx.lineWidth = 2.4; hx.strokeStyle = 'rgba(255,255,255,.85)'; hx.beginPath(); for (let i=0;i<=120;i++){ const q = at(i/120*T.L*.99999); i ? hx.lineTo(...q) : hx.moveTo(...q); } hx.closePath(); hx.stroke();
-  const dot = (s,c,z) => { const q = at(s); hx.fillStyle = c; hx.beginPath(); hx.arc(q[0],q[1],z,0,7); hx.fill(); }; if (lap) dot(T.L*lap.gate/lap.count, '#ffc93d', 5); for (const e of others) if (e.kind === 'rival') dot(e.s, G.beat[e.r.id] ? '#7f9bd6' : '#ff3355', 3.4); dot(p.s, '#fff', 4.2);
+  const dot = (s,c,z) => { const q = at(s); hx.fillStyle = c; hx.beginPath(); hx.arc(q[0],q[1],z,0,7); hx.fill(); }; if (lap?.target){
+    const t = lap.target;
+    const pace = T.L*lap.time/t.limit;
+    dot(Math.min(T.L,pace),'#ff3355',4);
+    hx.textAlign='left';
+    hx.fillStyle='#ffc93d';
+    hx.fillText(t.drift ? `Drift ${lap.drift.toFixed(1)}/${t.drift}s · ${Math.ceil(t.limit-lap.time)}s left` :
+      `Pace ${Math.round(lap.distance-pace)} m · ${Math.ceil(t.limit-lap.time)}s left`,mx,my+bw+16);
+  }
+  if (lap) dot(T.L*lap.gate/lap.count, '#ffc93d', 5); for (const e of others) if (e.kind === 'rival') dot(e.s, G.beat[e.r.id] ? '#7f9bd6' : '#ff3355', 3.4); dot(p.s, '#fff', 4.2);
 }
 function hudDom(){
   if (battle){ for (const [q,v] of [['b1',p.sp],['b2',battle.e.sp]]) $(q).style.setProperty('--c', v > 50 ? '#35d46a' : v > 25 ? '#ffc93d' : '#f0242f'); $('b1').style.transform = `scaleX(${p.sp/100})`; $('b2').style.transform = `scaleX(${battle.e.sp/100})`; const g = battle.gap||0; $('gap').textContent = (g > 0 ? Math.round(g)+' m behind' : Math.round(-g)+' m ahead'); { const t = battle.t; $('clk').textContent = String(Math.floor(t/60)).padStart(2,'0') + ':' + (t%60).toFixed(2).padStart(5,'0'); } $('bars').dataset.low = p.sp < 30 ? 1 : 0; }
@@ -607,8 +628,8 @@ function moveLot(d){ const o = order(), k = (o.indexOf(lotI) + d + o.length) % o
 function meet(){ const open = RIVALS.filter(r => available(G, r) && !r.boss), shuffle = a => a.map(v => [Math.random(), v]).sort((a,b) => a[0]-b[0]).map(v => v[1]), want = open.filter(r => G.beat[r.id] && r.who && r.who.perk && !G.crew.includes(r.id)), fresh1 = open.filter(r => !G.beat[r.id]); lotRivals = [...new Set([...shuffle(fresh1).sort((a,b) => (b.who?1:0)-(a.who?1:0)).slice(0,3), ...shuffle(want).slice(0,2), ...shuffle(open)])].slice(0,5); }
 function show(m){ mode = m; for (const [id, on] of [['title', m === 'title'], ['garage', m === 'garage'], ['play', m === 'drive'], ['meet', m === 'meet'], ['story', m === 'story']]) $(id).hidden = !on; $('menu').hidden = true; news.length = 0; paused = false; document.body.dataset.mode = m; hudT = 0; }
 const warm = [...NPCS, ...PATROL], stock = () => { for (const r of RIVALS) if (available(G, r) && !G.beat[r.id] && !warm.includes(r.car) && !store[r.car]) warm.push(r.car); };
-function goGarage(){ lap=null; stock(); battle = null; others = []; $('bars').hidden = true; view = G.car; if (wx.tod > 2.9) wx.tod = .86; show('garage'); draw(); save(); }
-function goDrive(encounter = true,id='bay'){ lap=null; switchRoute(id); wx.tod = Math.max(1, wx.tod); spec0 = mySpec(); others = []; battle = null; Object.assign(p, {s:T.mod(p.s), x:1.75, h:0, v:26, st:0, gear:2, sh:0, sp:100, slip:0, yaw:0}); p.vy = p.r = p.acc = p.lat = p.h0 = 0; p.frontSpin = p.rearSpin = p.roll = p.pitch = p.rollRate = p.pitchRate = 0; p.tt = .4; p.km0 = G.km; p.nos = 1; p.nosOn = false; p.psi = 0; p.knock = 0; $('nos').hidden = !spec0.shot; setWeather(['clear','clear','hot','cloud','rain'][Math.floor(Math.random()*5)], !G.wins); if (!G.wins) setWeather('clear', true); mode = 'warm'; populate(0); show('drive'); release(); spawnT = 0; hunterT = 40; cool = 1.5; $('shifts').hidden = !G.opts.mt; $('mir').hidden = !G.opts.mirror; $('gas').hidden = G.opts.auto; $('talk').hidden = $('near').hidden = true;
+function goGarage(){ lap=null; stock(); battle = null; others = []; $('bars').hidden = true; view = G.car;  show('garage'); draw(); save(); }
+function goDrive(encounter = true,id='bay'){ lap=null; switchRoute(id);  spec0 = mySpec(); others = []; battle = null; Object.assign(p, {s:T.mod(p.s), x:1.75, h:0, v:26, st:0, gear:2, sh:0, sp:100, slip:0, yaw:0}); p.vy = p.r = p.acc = p.lat = p.h0 = 0; p.frontSpin = p.rearSpin = p.roll = p.pitch = p.rollRate = p.pitchRate = 0; p.tt = .4; p.km0 = G.km; p.nos = 1; p.nosOn = false; p.psi = 0; p.knock = 0; $('nos').hidden = !spec0.shot; setWeather(['clear','clear','hot','cloud','rain'][Math.floor(Math.random()*5)], !G.wins); if (!G.wins) setWeather('clear', true); mode = 'warm'; populate(0); show('drive'); release(); spawnT = 0; hunterT = 40; cool = 1.5; $('shifts').hidden = !G.opts.mt; $('mir').hidden = !G.opts.mirror; $('gas').hidden = G.opts.auto; $('talk').hidden = $('near').hidden = true;
   const r = RIVALS.find(r => available(G, r) && !G.beat[r.id] && !r.wander); if (r && encounter){
     // Leave room for the first pass in either lane.
     others = others.filter(e => T.diff(e.s, p.s) > 78);
@@ -669,7 +690,8 @@ function draw(){
     `<section class="sty"><h3>Second color</h3><div class="paints">${['#111318','#f4f4f0','#e5202e','#ffc21f','#1f6fe0','#12a87a'].map(c => `<button data-act="acc" data-id="${c}" style="background:${c}" aria-label="Second color ${c}" aria-pressed="${v.acc === c}"></button>`).join('')}</div></section><section class="sty"><h3>Wheel color</h3><div class="paints">${RIMC.map(c => `<button data-act="rimc" data-id="${c}" style="background:${c}" aria-label="Wheel color ${c}" aria-pressed="${v.rimc === c}"></button>`).join('')}</div></section>` +
     [['low','Ride height','Factory','Slammed'],['camber','Wheel tilt','Upright','Stanced']].map(([k,n,a,b]) => `<label class="set" for="v-${k}"><span>${n}<output>${v[k]||0}</output></span><input type="range" id="v-${k}" data-vis="${k}" min="0" max="5" step="1" value="${v[k]||0}"><small><span>${a}</span><span>${b}</span></small></label>`).join('') + '<p>Lower is sharper but rides rough. A little tilt helps turn-in. Too much costs grip and launch.</p>'; }
   if (tab === 'crew'){ const can = RIVALS.filter(r => r.who && r.who.perk); h = `<label class="tname" for="team">Crew name<input id="team" maxlength="18" value="${esc(G.team)}" autocomplete="off"></label><p>Bayside is home. Beat every region’s crew, one leader at a time. Three drivers can ride with you, and each one helps in their own way.</p><ol class="regions">${TEAMS.map((t,i) => `<li ${G.beat[`t${i}L`] ? 'data-won' : ''} style="--c:${t.color};background-image:linear-gradient(90deg,#0a0713ee 20%,#0a071366),url(art/region${REGION_ART[i]}.webp)"><b>${t.region}</b> ${G.beat[`t${i}L`] ? 'taken' : RIVALS.filter(r => r.team === i && G.beat[r.id]).length + ' of 5 beaten'}</li>`).join('')}</ol>` + can.map(r => { const b = G.beat[r.id], c = G.crew.includes(r.id); return `<article class="drv" ${b ? '' : 'data-lock'}>${pic(r, b ? 'laugh' : 'smirk')}<div><h3>${r.who.n}</h3><small>${r.who.role}. ${PERKS[r.who.perk]}</small><p>${r.who.bio}</p><button data-act="crew" data-id="${r.id}" ${!b || (!c && G.crew.length > 2) ? 'disabled' : ''}>${!b ? 'Beat them first' : c ? 'Riding with you. Bench' : G.crew.length > 2 ? 'Crew is full' : 'Add to crew'}</button></div></article>`; }).join(''); }
-  if (tab === 'rivals') h = `<section class="sty"><h3>Time trials · One lap</h3><div>
+  if (tab === 'crew') h = Wardrobe.menu(G) + h;
+  if (tab === 'rivals') h = Championship.menu(G.series) + `<section class="sty"><h3>Time trials · One lap</h3><div>
     ${Object.entries(T.names).map(([id,name])=>`<button style="min-height:44px" data-act="lap" data-id="${id}">${name} · ${G.best[id]?G.best[id].toFixed(2)+' s':'Start'}</button>`).join('')}
     </div></section><p>${Object.keys(G.beat).length} of ${RIVALS.length} beaten. ${G.wins} wins, ${G.losses} losses, ${Math.round(G.km)} km driven.</p>` + TEAMS.map((t,i) => `<section class="team"><h3 style="--c:${t.color}">${t.region}: ${t.name}</h3>${RIVALS.filter(r => r.team === i).map(row).join('')}</section>`).join('') + `<section class="team"><h3 style="--c:#e9e4d4">Wanderers</h3>${RIVALS.filter(r => r.wander).map(row).join('')}</section>`;
   if (tab === 'options'){ h = '<div id="gopts"></div><p>The game saves by itself in this browser. To move your save, copy this code and load it on the other device.</p><textarea id="code" rows="3" spellcheck="false" aria-label="Save code">' + btoa(unescape(encodeURIComponent(JSON.stringify(G)))) + '</textarea><div class="row"><button data-act="copy">Copy code</button><button data-act="load">Load code</button></div><p class="keys">Keyboard: arrows or WASD to drive, Space to flash, C for camera, Z and X to shift, P to pause.</p><button data-act="wipe" class="quiet">Erase my save</button>'; }
@@ -692,6 +714,8 @@ function dyno(){ const c = $('dyno'); if (!c) return; const w = c.clientWidth, h
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b){ tab = b.dataset.tab; draw(); $('panel').scrollTop = 0; } });
 $('panel').addEventListener('click', e => { const b = e.target.closest('[data-act]'), v = e.target.closest('[data-view]'); const keep = $('panel').scrollTop;
   if (b){ const id = b.dataset.id, a = b.dataset.act; if (a === 'use' && G.owned[id]) G.car = view = id; if (a === 'buy' && !G.owned[id] && CAR[id] && G.cp >= CAR[id].price){ G.cp -= CAR[id].price; G.owned[id] = {lv:{},st:{},paint:CAR[id].paint}; G.car = view = id; } if (a === 'part') Garage.install(G,id,perk('parts')); if (a === 'paint') own().paint = id; if (a === 'vis') (own().vis = own().vis||{})[id] = +b.dataset.v; if (a === 'acc') (own().vis = own().vis||{}).acc = id; if (a === 'rimc') (own().vis = own().vis||{}).rimc = id;
+    if (a === 'wardrobe') Wardrobe.act(G,id);
+    if (a === 'event'){ if (Championship.canStart(G.series,id)) startLap(id,true); return; }
     if (a === 'lap'){ startLap(id); return; }
     if (a === 'crew') G.crew = G.crew.includes(id) ? G.crew.filter(q => q !== id) : [...G.crew, id].slice(0,3); if (a === 'duel'){ const r = RIVALS.find(r => r.id === id); if (r && available(G,r)){ save(); duel(r); } return; }
     if (a === 'copy'){ const t = $('code'); t.select(); const ok = () => b.textContent = 'Copied', no = () => { try { document.execCommand('copy') ? ok() : b.textContent = 'Selected, copy it'; } catch (e) { b.textContent = 'Selected, copy it'; } }; navigator.clipboard ? navigator.clipboard.writeText(t.value).then(ok, no) : no(); return; }
