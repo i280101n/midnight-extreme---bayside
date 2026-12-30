@@ -1,11 +1,15 @@
 // Body shapes. Every car has its own profile, plan, roofline, face and tail.
 // g: length width height front-axle rear-axle wheel-radius | t: top line, tail to nose, as [z fraction, height] | c: windshield base, roof front, roof rear, rear glass base, rear pillar
 // b: corner radius, tumblehome, waist, nose width, nose curve, tail width, tail curve, front lean, rear lean, roof width | fl: front/rear haunch
+// Real sizes (length, width, height, wheelbase) used for the reference cars, from published specs:
+// sable/kestrel 180SX 4,540 x 1,690 x 1,290, wb 2,475 (Nissan Heritage); granite Impreza WRX GC8 4,340 x 1,690 x 1,405, wb 2,520 (Encycarpedia);
+// boulder 1966 GTO 206.4 x 74.4 x 54.2 in, wb 115 in (Over-Drive fact sheet); thistle FC3S 4,335 x 1,690 x 1,270 (j-pn listing), wb 2,430 assumed.
 const BODY = {
-sable:{g:[4.52,1.76,1.27,1.33,-1.22,.32],t:[[-1,.93],[-.95,1.0],[-.84,1.02],[-.4,.965],[.24,.915],[.62,.86],[.9,.77],[1,.69]],c:[.6,-.02,-.74,-1.86,-.74],b:[.085,.12,.01,.9,.2,.94,.12,.05,.015,.6],fl:[.03,.04],f:'fixed',gr:'cooler',tail:'pairs',pan:'black',ex:'one',darkhood:1,qwin:1,wing:.15,rim:[3,.07],rc:[.36,.25,.15]},
-thistle:{g:[4.32,1.7,1.26,1.26,-1.18,.32],t:[[-1,.9],[-.95,.985],[-.84,1.0],[-.4,.95],[.24,.9],[.6,.83],[.88,.72],[1,.6]],c:[.56,0,-.62,-1.72,-.62],b:[.075,.12,.01,.88,.24,.93,.12,.04,.02,.62],fl:[.04,.05],f:'flat',gr:'grid',tail:'roundfour',pan:'black',ex:'twin',darkhood:1,qwin:1,strip:1,duck:.06,rim:[2,.05],rc:[.68,.69,.71]},
-boulder:{g:[5.04,1.92,1.36,1.62,-1.36,.34],t:[[-1,.9],[-.95,.99],[-.5,1.02],[.14,.98],[.6,.97],[.94,.94],[1,.9]],c:[.5,.02,-.82,-1.62,-.96],b:[.07,.1,.02,.96,.1,.93,.14,-.03,.06,.68],fl:[.03,.05],f:'stackchrome',gr:'none',tail:'tower',pan:'body',ex:'two',chrome:1,chromebar:1,scoop:0,rim:[0,.05],rc:[.66,.66,.68]},
-kestrel:{g:[4.47,1.75,1.26,1.32,-1.22,.32],t:[[-1,.9],[-.92,.99],[-.6,.97],[-.36,.95],[.3,.89],[.66,.8],[.9,.7],[1,.58]],c:[.66,.1,-.62,-1.9,-.62],b:[.085,.12,.02,.88,.26,.93,.13,.05,.0,.62],fl:[.03,.04],f:'pop',gr:'cooler',tail:'fullbarw',pan:'body',ex:'one',qwin:1,darkroof:1,duck:.09,darkduck:1,rim:[0,.05],rc:[.86,.86,.86]},
+// Sable 24: the Sileighty-style starter. Real 180SX (RPS13) sizes from Nissan Heritage: 4,540 x 1,690 x 1,290 mm, wheelbase 2,475 mm, track 1,465/1,460 mm.
+sable:{g:[4.54,1.69,1.29,1.29,-1.185,.31],t:[[-1,.95],[-.95,1.0],[-.84,1.01],[-.4,.965],[.24,.9],[.62,.835],[.9,.75],[1,.66]],c:[.86,.04,-.7,-1.94,-.74],b:[.05,.07,.012,.93,.14,.96,.08,.05,.015,.66],fl:[.015,.02],crisp:1,f:'fixed',gr:'cooler',tail:'pairs',pan:'black',ex:'one',darkhood:1,qwin:1,wing:.15,rim:[3,.07],rc:[.36,.25,.15]},
+thistle:{g:[4.335,1.69,1.27,1.2175,-1.2125,.31],t:[[-1,.9],[-.95,.985],[-.84,1.0],[-.4,.95],[.24,.9],[.6,.83],[.88,.72],[1,.6]],c:[.56,0,-.62,-1.72,-.62],b:[.075,.12,.01,.88,.24,.93,.12,.04,.02,.62],fl:[.04,.05],f:'flat',gr:'grid',tail:'roundfour',pan:'black',ex:'twin',darkhood:1,qwin:1,strip:1,duck:.06,rim:[2,.05],rc:[.68,.69,.71]},
+boulder:{g:[5.24,1.89,1.38,1.62,-1.30,.34],t:[[-1,.9],[-.95,.99],[-.5,1.02],[.14,.98],[.6,.97],[.94,.94],[1,.9]],c:[.5,.02,-.82,-1.62,-.96],b:[.07,.1,.02,.96,.1,.93,.14,-.03,.06,.68],fl:[.03,.05],f:'stackchrome',gr:'none',tail:'tower',pan:'body',ex:'two',chrome:1,chromebar:1,scoop:0,rim:[0,.05],rc:[.66,.66,.68]},
+kestrel:{g:[4.54,1.69,1.29,1.29,-1.185,.31],t:[[-1,.9],[-.92,.99],[-.6,.97],[-.36,.95],[.3,.89],[.66,.8],[.9,.7],[1,.58]],c:[.66,.1,-.62,-1.9,-.62],b:[.085,.12,.02,.88,.26,.93,.13,.05,.0,.62],fl:[.03,.04],f:'pop',gr:'cooler',tail:'fullbarw',pan:'body',ex:'one',qwin:1,darkroof:1,duck:.09,darkduck:1,rim:[0,.05],rc:[.86,.86,.86]},
 button:{g:[3.32,1.48,1.2,1.12,-1.02,.28],t:[[-1,.82],[-.8,.95],[-.35,.93],[.42,.84],[.8,.74],[1,.6]],c:[.86,.32,-.34,-.62,-.44],b:[.2,.1,.0,.7,.55,.72,.5,.0,.0,.66],fl:[.05,.07],f:'roundbig',gr:'smile',tail:'roundone',pan:'body',ex:'center',rim:[5,.0]},
 tanuki:{g:[4.16,1.64,1.31,1.22,-1.18,.31],t:[[-1,.9],[-.94,.96],[-.5,.96],[.3,.9],[.72,.8],[.92,.72],[1,.63]],c:[.68,.2,-.62,-1.84,-1.0],b:[.05,.1,.0,.94,.14,.96,.1,.02,.02,.7],fl:[.03,.04],f:'pop',gr:'cooler',tail:'blockamber',pan:'black',ex:'one',darkhood:1,two:1,hatch:0,duck:.05,rim:[3,.05],rc:[.6,.62,.66]},
 pepper:{g:[3.96,1.7,1.38,1.26,-1.2,.31],t:[[-1,.88],[-.94,.97],[-.5,.96],[.36,.92],[.8,.84],[1,.72]],c:[1.0,.34,-1.3,-1.76,-1.34],b:[.075,.1,.0,.92,.22,.94,.12,.02,-.02,.72],fl:[.03,.04],f:'fixed',gr:'cooler',tail:'pillar',pan:'body',ex:'one',hatch:1,rim:[0,.04],rc:[.42,.3,.16]},
@@ -16,7 +20,7 @@ lantern:{g:[4.5,1.75,1.26,1.32,-1.24,.32],t:[[-1,.88],[-.9,.95],[-.46,.94],[.28,
 dorado:{g:[4.6,1.79,1.36,1.38,-1.28,.33],t:[[-1,.94],[-.93,1.0],[-.55,1.0],[.34,.93],[.76,.87],[.94,.79],[1,.72]],c:[.82,.3,-.72,-1.26,-.9],b:[.06,.11,.0,.94,.16,.95,.12,.03,.0,.72],fl:[.04,.05],f:'fixed',gr:'cooler',tail:'roundfour',pan:'body',ex:'one',doors:4,wing:.26,rim:[3,.05],rc:[.6,.62,.66]},
 adler:{g:[4.32,1.68,1.37,1.34,-1.22,.31],t:[[-1,.93],[-.9,.97],[-.5,.97],[.32,.92],[.8,.88],[1,.83]],c:[.66,.3,-.72,-1.1,-.84],b:[.05,.07,.0,.97,.1,.97,.1,-.14,.05,.76],fl:[.05,.06],f:'cover',gr:'wide',tail:'pill',pan:'black',ex:'two',duck:.05,rim:[2,.06]},
 magpie:{g:[4.35,1.72,1.3,1.34,-1.22,.31],t:[[-1,.8],[-.93,.98],[-.5,.95],[.34,.84],[.72,.74],[1,.6]],c:[.84,.16,-1.0,-1.9,-1.12],b:[.1,.12,.02,.82,.36,.92,.14,.04,-.06,.64],fl:[.02,.03],f:'quadslim',gr:'smile',tail:'thin',pan:'black',ex:'one',hatch:1,wing:.2,rim:[1,.0]},
-granite:{g:[4.4,1.76,1.4,1.32,-1.24,.33],t:[[-1,.95],[-.93,1.02],[-.55,1.02],[.34,.95],[.76,.89],[.94,.81],[1,.74]],c:[.86,.36,-.72,-1.24,-.92],b:[.08,.1,.0,.92,.2,.94,.14,.03,.0,.72],fl:[.05,.06],f:'fixed',gr:'cooler',tail:'blockwhite',pan:'body',ex:'one',doors:4,scoop:1,wing:.36,hoop:1,rim:[0,.03],rc:[.62,.43,.13]},
+granite:{g:[4.34,1.69,1.405,1.28,-1.24,.31],t:[[-1,.95],[-.93,1.02],[-.55,1.02],[.34,.95],[.76,.89],[.94,.81],[1,.74]],c:[.86,.36,-.72,-1.24,-.92],b:[.08,.1,.0,.92,.2,.94,.14,.03,.0,.72],fl:[.05,.06],f:'fixed',gr:'cooler',tail:'blockwhite',pan:'body',ex:'one',doors:4,scoop:1,wing:.36,hoop:1,rim:[0,.03],rc:[.62,.43,.13]},
 koi:{g:[4.28,1.78,1.2,1.34,-1.22,.31],t:[[-1,.74],[-.84,.88],[-.45,.86],[.24,.82],[.66,.72],[1,.5]],c:[.52,.02,-.56,-1.34,-.7],b:[.24,.1,.05,.68,.6,.72,.5,.12,.0,.56],fl:[.07,.09],f:'flush',gr:'mouth',tail:'pill',pan:'body',ex:'one',vent:1,wing:.14,bubble:1,rim:[4,.03]},
 mako:{g:[4.4,1.8,1.15,1.44,-1.16,.31],t:[[-1,.82],[-.9,.92],[-.4,.9],[.44,.72],[.76,.6],[1,.45]],c:[1.14,.4,-.3,-1.28,-.42],b:[.1,.15,.02,.82,.34,.92,.14,.2,-.04,.56],fl:[.02,.05],f:'slim',gr:'nostrils',tail:'fullbar',pan:'black',ex:'center',intake:1,darkroof:1,wing:.1,rim:[4,.0]},
 regent:{g:[4.98,1.86,1.42,1.5,-1.42,.33],t:[[-1,.98],[-.9,1.02],[-.52,1.02],[.36,.97],[.8,.92],[1,.86]],c:[.94,.3,-.98,-1.62,-1.14],b:[.08,.1,.0,.93,.2,.93,.18,-.03,.03,.72],fl:[.02,.02],f:'limo',gr:'none',tail:'fullbar',pan:'body',ex:'two',doors:4,chrome:1,rim:[5,.03]},
@@ -55,13 +59,13 @@ function pchip(pts){const n=pts.length,x=pts.map(p=>p[0]),y=pts.map(p=>p[1]),d=[
 // fenders and corners are one curved surface. Lamps, gaps and glass are drawn into a texture on top of it.
 const ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 function buildCar(car,vis={},K=1){
-  const id2=car.id,q=BODY[car.id],m=new Mesh(),[L,w00,H0,af,ar,rr]=q.g,r0=rr*1.09,W0=w00*1.02,H=.06+(H0-.06)*.95,W=W0/2,F=L/2,[wf,wt,rt,rb,cp]=q.c,[rc,tum,waist,nw,nl,tw,tl,lnF,lnR,rw]=q.b;
+  const id2=car.id,q0=BODY[car.id],q=q0.crisp!=null||q0.soft||q0.bubble?q0:{...q0,crisp:1},m=new Mesh(),[L,w00,H0,af,ar,rr]=q.g,r0=rr*1.09,W0=w00,H=q.crisp?H0:.06+(H0-.06)*.95,W=W0/2,F=L/2,[wf,wt,rt,rb,cp]=q.c,[rc,tum,waist,nw,nl,tw,tl,lnF,lnR,rw]=q.b;
   const kit=['wide','narrow','street','circuit'][vis.kit||0],wide=kit==='wide',yb=kit==='narrow'?.165:.12,Ra=r0+.04,cy=r0+.005,PAINT=[1,1,1],blk=[.012,.012,.014],dark=[.03,.03,.034],chr=[.6,.61,.64],acc=vis.acc?hex(vis.acc):[.62,.62,.6],liv=vis.liv||0;
   const wv=vis.wing||0,dk=wv===2?.1:wv?0:q.duck||(wide&&!q.wing&&!q.hatch&&!q.bed?.05:0),Tb=pchip(q.t.map(([z,y])=>[z*F,.16+(y-.16)*.925])),T0=z=>Tb(z)+dk*ss(-F+.3,-F+.02,z);
   const extra=wide?.075:kit==='circuit'?.06:kit==='street'?.015:0,lip=kit==='narrow'?0:kit==='street'?.02:.035,lipF=kit==='circuit'?.1:lip;
   const ew=W*Math.max(.86,nw),tw2=W*Math.max(.88,tw),ny=q.t[q.t.length-1][1]-rc*.6-.01,cb=yb+.12,span=ny-cb,dy=q.t[0][1],ty=dy-rc-.09;
   const Df=clamp(.2+(1-nw)*1.35,.2,F-af-Ra-.03),Dr=clamp(.17+(1-tw)*1.35,.17,F+ar-Ra-.03),nf=clamp(6.5-(1-nw)*11,2.7,6.2),nr=clamp(6.8-(1-tw)*11,2.8,6.5);
-  const bl=ny-(q.f==='boxy'?.27:q.f==='stackchrome'?.39:.185),br=ty-(q.tail==='tower'?.22:q.tail==='corner'?.27:.14),rcc=Math.min(rc,.11)+.035,yc=Math.min(T0(0)-rcc-.02,.76);
+  const bl=ny-(q.f==='boxy'?.27:q.f==='stackchrome'?.39:.185),br=ty-(q.tail==='tower'?.22:q.tail==='corner'?.27:.14),rcc=Math.min(rc,.11)+(q.crisp?.012:.035),yc=Math.min(T0(0)-rcc-.02,.76);
   const flare=(z,y)=>{let f=0;for(const[a,v]of[[af,q.fl[0]+extra],[ar,q.fl[1]+extra*1.15]]){const d=Math.hypot((z-a)*.92,Math.max(0,y-cy)*.86)-Ra;if(y>=cy-.02||Math.abs(z-a)>Ra*.8){const k=1-ss(.02,.44,Math.max(0,d+(y<cy?(cy-y)*.25:0)));f=Math.max(f,v*k*(1.15-.15*k))}}return f};
   const base=z=>W*(1-.03*Math.pow(Math.abs(z/F),3))*(1-waist*Math.exp(-z*z/.5)),wy=(z,y)=>base(z)*(1-tum*Math.max(0,y-.5))-.22*Math.max(0,.34-y)+.011*Math.exp(-Math.pow((y-yc)/.05,2))-.012*Math.exp(-Math.pow((y-yc+.11)/.07,2))+flare(z,y);
   const side=z=>wy(z,cy+Ra*.72);
@@ -69,7 +73,7 @@ function buildCar(car,vis={},K=1){
   const zF=y=>F-.035-lnF*(y-.5)*1.7+.04*ss(yb,yb+.12,y)*(1-ss(bl-.03,bl+.03,y))-.05*ss(ny-.03,ny+.09,y),zR=y=>-F+.035+lnR*(y-.5)*1.7-.04*ss(yb,yb+.12,y)*(1-ss(br-.03,br+.03,y))-.018*ss(dy-.07,dy-.02,y);
   // columns
   const C=[],NC=13;for(let i=0;i<=NC;i++){const a=i/NC*1.5708;C.push({k:'f',x:Math.pow(Math.sin(a),2/nf),d:1-Math.pow(Math.max(0,Math.cos(a)),2/nf)})}
-  const zs=new Set();for(let i=1;i<24;i++)zs.add(+mix(F-Df-.05,-F+Dr+.05,i/24).toFixed(3));for(const a of[af,ar])for(let i=0;i<=16;i++)zs.add(+(a+Math.cos(i/16*Math.PI)*Ra).toFixed(3));
+  const zs=new Set();const NZ=K>1?40:28;for(let i=1;i<NZ;i++)zs.add(+mix(F-Df-.05,-F+Dr+.05,i/NZ).toFixed(3));for(const a of[af,ar])for(let i=0;i<=16;i++)zs.add(+(a+Math.cos(i/16*Math.PI)*Ra).toFixed(3));
   [...zs].filter(z=>z<F-Df-.03&&z>-F+Dr+.03).sort((a,b)=>b-a).filter((z,i,A)=>!i||A[i-1]-z>.006).forEach(z=>C.push({k:'s',z}));
   for(let i=NC;i>=0;i--){const a=i/NC*1.5708;C.push({k:'r',x:Math.pow(Math.sin(a),2/nr),d:1-Math.pow(Math.max(0,Math.cos(a)),2/nr)})}
   const crown=.032,yE=z=>{let y=T0(z)-crown;for(const a of[af,ar]){const t=cy+Ra+.06-.75*(z-a)*(z-a),d=t-y;if(d>-.12)y+=Math.log(1+Math.exp(d/.03))*.03}return y},nom=c=>c.k==='s'?c.z:c.k==='f'?F-.03-Df*c.d:-F+.03+Dr*c.d;
@@ -77,7 +81,7 @@ function buildCar(car,vis={},K=1){
     if(c.k==='s')return[wy(c.z,y)-ins+(lp?lip:0),y,c.z];
     if(c.k==='f'){const w=wy(F-Df-.03,y)-ins+(lp?lipF*.6:0);return[w*c.x,y,zF(y)-ins*1.1+(lp?lipF:0)-Df*c.d-.045*c.x*c.x]}
     const w=wy(-F+Dr+.03,y)-ins+(lp?lip:0);return[w*c.x,y,zR(y)+ins*.8-(lp?lip:0)+Dr*c.d+.03*c.x*c.x]};
-  const fr=[.1,.2,.31,.42,.52,.62,.71,.8,.88,.95],shell=C.map(c=>{const z=nom(c),yt=yE(z),u=under(z),ys=[yb,yb+.05,yb+.052,...fr.map(f=>mix(yb+.052,yt-rcc,f)),yt-rcc,yt-rcc*.72,yt-rcc*.45,yt-rcc*.2,yt-rcc*.03];
+  const fr=K>1?[.06,.12,.19,.26,.33,.4,.47,.54,.61,.68,.75,.81,.87,.92,.96]:[.1,.2,.31,.42,.52,.62,.71,.8,.88,.95],shell=C.map(c=>{const z=nom(c),yt=yE(z),u=under(z),ys=[yb,yb+.05,yb+.052,...fr.map(f=>mix(yb+.052,yt-rcc,f)),yt-rcc,yt-rcc*.72,yt-rcc*.45,yt-rcc*.2,yt-rcc*.03];
     return ys.map((y,i)=>pos(c,Math.min(Math.max(y,u),yt-rcc*.03),yt,i<2&&u<=yb+.001))});
   // texture atlas: side, front and rear, top, cabin strip. s is pixels per metre before the size factor
   const S=1024,sS=S/5.4,sE=236,X2=[S*.25,S*.75],Y0=228,YE=Y0+282,YT=YE+8+200,YC=S-112,uvS=(z,y)=>[(S/2-z*sS)/S,(Y0-y*sS)/S],uvF=(x,y)=>[(X2[0]+x*sE)/S,(YE-y*sE)/S],uvR=(x,y)=>[(X2[1]-x*sE)/S,(YE-y*sE)/S],uvT=(x,z)=>[(S/2-z*sS)/S,(YT+x*sS*.97)/S],uvC=(u,v)=>[(6+u*(S-12))/S,(S-4-v*104)/S];
@@ -93,7 +97,7 @@ function buildCar(car,vis={},K=1){
   const cU=c=>{const p=(c.x+c.d*.25)/1.25;return c.k==='f'?.3*p:c.k==='s'?mix(.3,.7,c.s):1-.3*p},vr=[0,.1,.25,.42,.6,.76,.88,.95,.985,1],cab=CC.map(c=>{const a=cb0(c),b=rf(c);return vr.map(v=>{const bow=(q.bubble?.045:.02)*Math.sin(v*3.1416),e=clamp((v-.86)/.14,0,1),r=1-.07*e*e,k=mix(1,1,v);const x=mix(a[0],b[0],v)*(1+bow)*(c.k==='s'||c.x>.6?r:mix(1,r,c.x/.6)),z=mix(a[2],b[2],v)+(c.k==='f'?bow:c.k==='r'?-bow:0);return[x,mix(a[1],b[1],v)+.012*Math.sin(e*1.57)+bow*.3,z]})});
   for(let i=0;i<CC.length-1;i++){const a=cab[i],b=cab[i+1],u0=cU(CC[i]),u1=cU(CC[i+1]);for(let j=0;j<vr.length-1;j++){const A=uvC(u1,vr[j]),B=uvC(u0,vr[j]),D=uvC(u0,vr[j+1]),E=uvC(u1,vr[j+1]),M=p=>[-p[0],p[1],p[2]];const p=[b[j],a[j],a[j+1],b[j+1]];T3(p[0],p[1],p[2],A,B,D);T3(p[0],p[2],p[3],A,D,E);T3(M(p[2]),M(p[1]),M(p[0]),D,B,A);T3(M(p[3]),M(p[2]),M(p[0]),E,D,A)}
     const e0=a[vr.length-1],e1=b[vr.length-1],kk=[1,.96,.85,.65,.4,0],P=(e,k)=>[e[0]*k,e[1]+rdrop*.75*(1-k*k),e[2]];for(let j=0;j<kk.length-1;j++)Q4(P(e1,kk[j]),P(e0,kk[j]),P(e0,kk[j+1]),P(e1,kk[j+1]),p=>uvT(p[0],p[2]))}
-  for(const t of tri){const fn=V.norm(t[6]);for(let i=0;i<3;i++){let n=[0,0,0];for(const o of nm.get(key(t[i])))if(V.dot(V.norm(o),fn)>.55)n=V.add(n,o);n=V.norm(n);m.d.push(...t[i],...n,1,1,1,11,...t[3+i])}}
+  for(const t of tri){const fn=V.norm(t[6]);for(let i=0;i<3;i++){let n=[0,0,0];for(const o of nm.get(key(t[i])))if(V.dot(V.norm(o),fn)>(q.crisp?.84:.7))n=V.add(n,o);n=V.norm(n);m.d.push(...t[i],...n,1,1,1,11,...t[3+i])}}
   // ---------- drawing on the car ----------
   const cv=document.createElement('canvas'),mk=document.createElement('canvas');cv.width=cv.height=mk.width=mk.height=S*K;const g=cv.getContext('2d',{willReadFrequently:true}),h=mk.getContext('2d',{willReadFrequently:true});g.scale(K,K);h.scale(K,K);g.fillStyle=h.fillStyle='#fff';g.fillRect(0,0,S,S);h.fillRect(0,0,S,S);
   const css=(c,k=1)=>`rgb(${c.map(v=>Math.round(255*Math.pow(clamp(v*k,0,1),.4545))).join()})`,MAT={paint:'#fff',matte:'#808080',lens:'#404040',glass:'#000'},ink=(c,mt)=>{g.fillStyle=typeof c==='string'?c:css(c);h.fillStyle=MAT[mt]};
@@ -218,7 +222,7 @@ function buildCar(car,vis={},K=1){
   if(wh){const gt=wh>.39,yD=T0(-F+.2)-.02,w=W*(gt?1:.93),n=22,z=-F+(gt?.02:.05),ch=gt?.24:.17,c=gt?[.02,.02,.024]:PAINT,mt=gt?6:5,sec=[[.5,0],[.32,.016],[0,.022],[-.35,.012],[-.5,.02],[-.35,-.004],[0,-.012],[.32,-.012],[.5,0]],P=(i,k)=>{const u=i/n*2-1,au=Math.abs(u),x=u*w,drop=gt?0:Math.pow(1-Math.pow(au,q.hoop?7:9),.6),y=gt?yD+wh:yD+wh*drop;return[x,y+sec[k][1]*(gt?1.2:1.5),z+sec[k][0]*ch+(gt?0:.05*au*au)]};
     for(let i=0;i<n;i++)for(let k=0;k<8;k++)m.quad(P(i,k),P(i+1,k),P(i+1,k+1),P(i,k+1),c,mt);
     if(gt)for(const s of[1,-1]){m.box(s*w*.45-.01,yD-.03,z-.05,s*w*.45+.01,yD+wh,z+.06,blk,6);m.box(s*w-.008,yD+wh-.09,z-.17,s*w+.008,yD+wh+.08,z+.17,c,mt)}else if(!q.hoop)for(const s of[1,-1])m.box(s*.3-.012,yD-.02,z-.03,s*.3+.012,yD+wh,z+.05,PAINT,5)}
-  m.smooth(.5);
+  m.smooth(q.crisp?.8:.62);
   // pack colour and surface type into one image
   const A=g.getImageData(0,0,S*K,S*K),B=h.getImageData(0,0,S*K,S*K).data,D=A.data;for(let i=3;i<D.length;i+=4)D[i]=B[i-1];
   const tire=TIRES[vis.tire||0];return{mesh:m,tex:A,wx:side(ar)-.115,wf:side(af)-.115,wz:[ar,af],L,W:W0,r:r0,H,ink:0};
