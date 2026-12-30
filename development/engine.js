@@ -40,26 +40,38 @@ class Mesh {
 
 // ---------- the loop ----------
 const Track = (() => {
-  const M=6000,raw=[];
-  for(let i=0;i<M;i++){const t=i/M*Math.PI*2,r=1050*(1+.2*Math.sin(2*t+.4)+.13*Math.sin(3*t+1)+.06*Math.sin(5*t+2)+.022*Math.sin(8*t+.5)+.008*Math.sin(22*t)*(Math.exp(-(((t-1.15)/.3)**2))+Math.exp(-(((t-5.55)/.3)**2))));raw.push([Math.sin(t)*r*1.25,Math.cos(t)*r])}
+  // Compact fictional Bay loop. Control points: [east, north, elevation] in provisional metres.
+  // SF -> Bay Bridge -> Pill Hill/Caldecott -> East Bay return -> Richmond crossing -> Marin -> Golden Gate -> SF.
+  const control=[[0,0,14],[650,0,14],[1300,0,16],[2000,0,23],[2750,0,23],[3400,-40,18],[4050,-90,20],[4550,-100,25],[4780,-280,33],[4590,-540,52],[4260,-560,62],[4070,-780,80],[4300,-970,83],[4070,-1160,70],[3600,-1180,44],[3000,-1250,25],[2350,-1450,22],[1700,-1600,22],[1000,-1750,30],[500,-1850,52],[150,-1800,73],[0,-1650,89],[250,-1500,98],[350,-1360,100],[100,-1220,85],[-180,-1320,77],[-360,-1190,61],[-120,-1020,53],[0,-860,39],[-260,-730,27],[-420,-500,24],[-350,-250,18],[-180,-60,14]],raw=[],steps=160,scale=.8;
+  const M=control.length*steps;
+  for(let k=0;k<control.length;k++){
+    const [a,b,c,d]=[-1,0,1,2].map(j=>control[(k+j+control.length)%control.length]);
+    for(let j=0;j<steps;j++){
+      const t=j/steps,t2=t*t,t3=t2*t;
+      raw.push(b.map((v,h)=>scale*.5*(2*v+(-a[h]+c[h])*t+(2*a[h]-5*v+4*c[h]-d[h])*t2+(-a[h]+3*v-3*c[h]+d[h])*t3)));
+    }
+  }
   const cum=[0];for(let i=1;i<=M;i++){const a=raw[i-1],b=raw[i%M];cum.push(cum[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1]))}
   const L=cum[M],N=Math.round(L/4),ds=L/N,X=new Float32Array(N),Z=new Float32Array(N),Y=new Float32Array(N),A=new Float32Array(N),K=new Float32Array(N),G=new Float32Array(N);
-  for(let i=0,j=0;i<N;i++){const s=i*ds;while(cum[j+1]<s)j++;const f=(s-cum[j])/(cum[j+1]-cum[j]),a=raw[j],b=raw[(j+1)%M];X[i]=mix(a[0],b[0],f);Z[i]=mix(a[1],b[1],f);
-    const u=s/L*Math.PI*2;Y[i]=16+6*Math.sin(3*u)+3.2*Math.sin(7*u+1)}
+  for(let i=0,j=0;i<N;i++){const s=i*ds;while(cum[j+1]<s)j++;const f=(s-cum[j])/(cum[j+1]-cum[j]),a=raw[j],b=raw[(j+1)%M];
+    X[i]=mix(a[0],b[0],f);Z[i]=mix(a[1],b[1],f);Y[i]=mix(a[2],b[2],f)}
+  const mark=i=>cum[i*steps];
   const w=i=>(i%N+N)%N,wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
   for(let i=0;i<N;i++){A[i]=Math.atan2(X[w(i+1)]-X[w(i-1)],Z[w(i+1)]-Z[w(i-1)]);G[i]=(Y[w(i+1)]-Y[w(i-1)])/(2*ds)}
   for(let i=0;i<N;i++)K[i]=-wrapA(A[w(i+2)]-A[w(i-2)])/(4*ds); // positive = right-hand bend
-  const zone={tunnel:[.3*L,.395*L],bridge:[.62*L,.76*L]};
-  const inZ=(s,z)=>s>zone[z][0]&&s<zone[z][1];
+  const zone={tunnel:[mark(6),mark(7)],bridge:[[mark(3),mark(4)],[mark(16),mark(17)],[mark(29),mark(30)]],marin:[mark(19),mark(29)],caldecott:[mark(7),mark(14)]};
+  const range=(s,z)=>{const q=zone[z];if(!q)return null;return (Array.isArray(q[0])?q:[q]).find(([a,b])=>s>=a&&s<b)||null};
+  const inZ=(s,z)=>!!range(s,z);
+  const district=s=>{s=mod(s);return inZ(s,'marin')?'MARIN DRIFT':inZ(s,'caldecott')?'CALDECOTT HILLS':inZ(s,'tunnel')?'CALDECOTT TUNNEL':inZ(s,'bridge')?'BAY CROSSING':s<mark(3)||s>=mark(30)?'SAN FRANCISCO':'EAST BAY'};
   const mod=s=>((s%L)+L)%L, diff=(a,b)=>{let d=mod(a-b);return d>L/2?d-L:d};
   function at(s,x=0,y=0){s=mod(s);const f=s/ds,i=Math.floor(f)%N,j=(i+1)%N,t=f-Math.floor(f),a=A[i]+wrapA(A[j]-A[i])*t;
     return{p:[mix(X[i],X[j],t)-Math.cos(a)*x,mix(Y[i],Y[j],t)+y,mix(Z[i],Z[j],t)+Math.sin(a)*x],a,g:mix(G[i],G[j],t)}}
   const curv=s=>{const f=mod(s)/ds,i=Math.floor(f)%N;return mix(K[i],K[(i+1)%N],f-Math.floor(f))};
   const lamp=L/Math.round(L/42);
   // exits on the right: how far the ramp has moved away from the outer lane, by road sample
-  const EXITS=[{n:12,name:'Pier 9',i:1214},{n:14,name:'Warehouse',i:1730},{n:15,name:'Roof Meet',i:1840}],ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*u*(10+u*(-15+6*u))};
+  const EXITS=[{n:12,name:'Pier 9',i:Math.round(220/ds)},{n:14,name:'Warehouse',i:Math.round(665/ds)},{n:15,name:'Roof Meet',i:Math.round(1110/ds)}],ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*u*(10+u*(-15+6*u))};
   const ramp=i=>{for(const e of EXITS){const q=w(i-e.i+30);if(q<=96){const c=5.25+.94*ease(q/30)+14*(q/60)**2;return{e,q,c,out:Math.max(8,c+2.35+1.2*ease(q/20)),in:c-2.7,open:c-2.7<8.15,y:-.0009*Math.max(0,q-34)**2}}}return null};
-  return{L,N,ds,X,Y,Z,A,K,at,curv,mod,diff,lamp,zone,inZ,W:7.6,EXITS,ramp};
+  return{L,N,ds,X,Y,Z,A,K,at,curv,mod,diff,lamp,zone,inZ,range,district,W:7.6,EXITS,ramp};
 })();
 
 // Real lettering on signs: draw the word small, then turn the lit pixels into merged rectangles.
@@ -107,7 +119,7 @@ function buildWorld(){
         if(!br&&!rp&&(c/per)%4===1){strip(W+.75,1,W+.75,3.7,[.5,.6,.72],4,1.02,1.7);strip(W+.7,3.7,W+.85,3.75,[.9,.95,1],4,1,1);if(i%2===0){const f=T.A[i],a=P(i,W+.7),z=.07;m.quad([a[0]-z*Math.sin(f),a[1]+1,a[2]-z*Math.cos(f)],[a[0]+z*Math.sin(f),a[1]+1,a[2]+z*Math.cos(f)],[a[0]+z*Math.sin(f),a[1]+3.8,a[2]+z*Math.cos(f)],[a[0]-z*Math.sin(f),a[1]+3.8,a[2]-z*Math.cos(f)],steel,0)}}
         const kv=T.curv(s);if(Math.abs(kv)>.0032&&i%5===0){const sd=0,o=[W+.95,-W-.2].map((x,n)=>x),f=T.A[i];for(const x of o){if(rp&&x>0)continue;const g=(u,y,z)=>{const p=P(i,x-u,y);return[p[0]-Math.sin(f)*z,p[1],p[2]-Math.cos(f)*z]},dr=kv>0?-1:1;m.quad(g(0,1.15,0),g(.9,1.15,0),g(.9,2.25,0),g(0,2.25,0),[1.7,1.15,.05],1);const X=v=>dr>0?v:.9-v;for(const[y0,y1]of[[1.25,1.7],[2.15,1.7]])m.quad(g(X(.2),y0,.04),g(X(.42),y0,.04),g(X(.75),y1,.04),g(X(.53),y1,.04),[.01,.01,.01],1)}}
         if(br){ // hangers and main cable
-          const span=T.zone.bridge,u=((s-span[0])/(span[1]-span[0])*3)%1,h=2.2+30*Math.pow(Math.abs(u-.5)*2,2),h2=2.2+30*Math.pow(Math.abs((((s1-span[0])/(span[1]-span[0])*3)%1)-.5)*2,2);
+          const span=T.range(s,'bridge'),u=((s-span[0])/(span[1]-span[0])*3)%1,h=2.2+30*Math.pow(Math.abs(u-.5)*2,2),h2=2.2+30*Math.pow(Math.abs((((s1-span[0])/(span[1]-span[0])*3)%1)-.5)*2,2);
           for(const x of[W+1.2,-W-25]){if(Math.abs(h-h2)<6)m.quad(P(i,x,h),P(i,x,h+.35),P(j,x,h2+.35),P(j,x,h2),red,0);
             if(i%2===0){const l=P(i,x,h+.55);m.box(l[0]-.13,l[1],l[2]-.13,l[0]+.13,l[1]+.26,l[2]+.13,[3,2.2,1.1],1)}
             if(i%3===0){const a=P(i,x),f=T.A[i%T.N];m.quad([a[0]-.06*Math.sin(f),a[1],a[2]-.06*Math.cos(f)],[a[0]+.06*Math.sin(f),a[1],a[2]+.06*Math.cos(f)],[a[0]+.06*Math.sin(f),a[1]+h,a[2]+.06*Math.cos(f)],[a[0]-.06*Math.sin(f),a[1]+h,a[2]-.06*Math.cos(f)],red,0)}}
@@ -127,7 +139,7 @@ function buildWorld(){
         m.quad(q(a0-.3,z0,yt-H1),q(a0+sz*1.13+.3,z0,yt-H1),q(a0+sz*1.13+.3,z0,yt+.3),q(a0-.3,z0,yt+.3),V.mul(cc,.055),1);for(const e of[a0-.35,a0+sz*1.13+.25])m.quad(q(e,z0-.05,yt-H1),q(e+.12,z0-.05,yt-H1),q(e+.12,z0-.05,yt+.3),q(e,z0-.05,yt+.3),cc,1);
         glyphs(m,word,16,(u,v)=>q(a0+(1.13-u)*sz,z0-.08,yt-v*sz),cc,true)}
       if(h>58){m.box(x-.5,h,z-.5,x+.5,h+9,z+.5,dark,0);m.box(x-.7,h+9,z-.7,x+.7,h+10.2,z+.7,[2.4,.15,.1],1)}};
-    const nearX=T.EXITS.some(e=>c+per>e.i-36&&c<e.i+76);if(!tun&&!br){for(let k=0;k<15;k++){const side=nearX&&k%3!==2?-1:R()<.6?1:-1,far=k%3===2,i=c+Math.floor(R()*per),w=7+R()*11,d=7+R()*11,o=(side>0?W+14:W+40)+Math.max(w,d)*1.2+(far?70+R()*120:R()*26)+(nearX&&side>0?34:0),
+    const nearX=T.EXITS.some(e=>c+per>e.i-36&&c<e.i+76);if(!tun&&!br&&!T.inZ(sM,'marin')&&!T.inZ(sM,'caldecott')){for(let k=0;k<15;k++){const side=nearX&&k%3!==2?-1:R()<.6?1:-1,far=k%3===2,i=c+Math.floor(R()*per),w=7+R()*11,d=7+R()*11,o=(side>0?W+14:W+40)+Math.max(w,d)*1.2+(far?70+R()*120:R()*26)+(nearX&&side>0?34:0),
         a=P(i,side*o),down=.5+.5*Math.sin(s0/T.L*12.6+1),h=T.Y[i%T.N]+(far?20+R()*70*(.4+down):-4+R()*34*(.5+down)),sh=R();
         wall(a[0],a[2],w,d,Math.max(10,h),T.A[i%T.N]+(!far&&k%3===0?0:R()<.3?.4:0),sh<.33?[.10,.13,.2]:sh<.66?[.08,.1,.16]:[.13,.13,.17],!far&&k%3===0?side:0)}
     }
@@ -194,7 +206,7 @@ function buildWorld(){
       light(99,45);
     }
     // bridge towers sit at the cable peaks
-    if(T.inZ(s0,'bridge')||T.inZ(end*T.ds,'bridge')){const sp=T.zone.bridge;for(let k=0;k<=3;k++){const ts=mix(sp[0],sp[1],k/3),i=Math.round(ts/T.ds);if(i>=c&&i<c+per)for(const x of[W+1.2,-W-25]){const p=P(i,x),b=1.1;m.box(p[0]-b,-6,p[2]-b,p[0]+b,p[1]+36,p[2]+b,red,0);m.box(p[0]-.5,p[1]+36,p[2]-.5,p[0]+.5,p[1]+37,p[2]+.5,[2.6,.15,.1],1)}
+    for(const sp of T.zone.bridge){for(let k=0;k<=3;k++){const ts=mix(sp[0],sp[1],k/3),i=Math.round(ts/T.ds);if(i>=c&&i<c+per)for(const x of[W+1.2,-W-25]){const p=P(i,x),b=1.1;m.box(p[0]-b,-6,p[2]-b,p[0]+b,p[1]+36,p[2]+b,red,0);m.box(p[0]-.5,p[1]+36,p[2]-.5,p[0]+.5,p[1]+37,p[2]+.5,[2.6,.15,.1],1)}
       if(i>=c&&i<c+per)for(const[y0,y1]of[[15.6,25],[26.6,34]])for(const sd of[0,1]){const xa=W+1.2,xb=-W-25,xm=(xa+xb)/2;for(const[p,q]of[[xa,xm],[xm,xb]])m.quad(P(i,p,sd?y0:y1-.9),P(i,q,sd?y1-.9:y0),P(i,q,sd?y1:y0+.9),P(i,p,sd?y0+.9:y1),red,0)}
       if(i>=c&&i<c+per)for(const y of[14,25,34])m.quad(P(i,W+1.2,y),P(i,-W-25,y),P(i,-W-25,y+1.6),P(i,W+1.2,y+1.6),red,0)}}
     // lamp posts

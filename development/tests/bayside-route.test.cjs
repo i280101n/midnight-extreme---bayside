@@ -1,0 +1,6 @@
+// Run: node development/tests/bayside-route.test.cjs
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const source=fs.readFileSync(path.join(__dirname,'..','engine.js'),'utf8');
+const start=source.indexOf('const Track ='),end=source.indexOf('// Real lettering',start);
+const Track=vm.runInNewContext('const mix=(a,b,t)=>a+(b-a)*t;\n'+source.slice(start,end)+'\nTrack;');
+const T=Track;const assert=require('node:assert/strict');assert(T.L>8000&&T.L<12000);assert(T.N>0);let k=0,grade=0,clearance=Infinity;for(let i=0;i<T.N;i++){const t=T.at(i*T.ds);assert(t.p.every(Number.isFinite));k=Math.max(k,Math.abs(T.curv(i*T.ds)));grade=Math.max(grade,Math.abs(t.g));for(let j=i+1;j<T.N;j++){if(Math.min(j-i,T.N-j+i)*T.ds<200)continue;clearance=Math.min(clearance,Math.hypot(T.X[i]-T.X[j],T.Z[i]-T.Z[j]));}}assert(k*T.W<.6);assert(grade<.12);assert(clearance>50);assert.equal(JSON.stringify(T.at(0)),JSON.stringify(T.at(T.L)));assert(T.zone.bridge.length===3);for(const [a,b] of T.zone.bridge)assert(T.inZ((a+b)/2,'bridge'));for(const e of T.EXITS)assert(T.ramp(e.i).e.n===e.n);console.log({lengthM:Math.round(T.L),sampleCount:T.N,maxCurvature:k,maxGrade:grade,minNonLocalClearance:clearance,exits:T.EXITS});
