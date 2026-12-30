@@ -6,10 +6,10 @@
 // boulder 1966 GTO 206.4 x 74.4 x 54.2 in, wb 115 in (Over-Drive fact sheet); thistle FC3S 4,335 x 1,690 x 1,270 (j-pn listing), wb 2,430 assumed.
 const BODY = {
 // Sable 24: the Sileighty-style starter. Real 180SX (RPS13) sizes from Nissan Heritage: 4,540 x 1,690 x 1,290 mm, wheelbase 2,475 mm, track 1,465/1,460 mm.
-sable:{g:[4.54,1.69,1.29,1.29,-1.185,.31],t:[[-1,.95],[-.95,1.0],[-.84,1.01],[-.4,.965],[.24,.9],[.62,.835],[.9,.75],[1,.66]],c:[.86,.04,-.7,-1.94,-.74],b:[.05,.07,.012,.93,.14,.96,.08,.05,.015,.66],fl:[.015,.02],crisp:1,f:'fixed',gr:'cooler',tail:'pairs',pan:'black',ex:'one',darkhood:1,qwin:1,wing:.15,rim:[3,.07],rc:[.36,.25,.15]},
+sable:{g:[4.54,1.69,1.29,1.29,-1.185,.31],t:[[-1,.88],[-.96,.965],[-.88,1.0],[-.4,.965],[.24,.9],[.62,.835],[.9,.75],[1,.64]],c:[.86,.04,-.7,-1.94,-.74],b:[.07,.07,.012,.9,.22,.9,.24,.07,.07,.66],fl:[.015,.02],crisp:1,f:'fixed',gr:'cooler',tail:'pairs',pan:'black',ex:'one',darkhood:1,qwin:1,wing:.15,rim:[3,.07],rc:[.36,.25,.15]},
 thistle:{g:[4.335,1.69,1.27,1.2175,-1.2125,.31],t:[[-1,.9],[-.95,.985],[-.84,1.0],[-.4,.95],[.24,.9],[.6,.83],[.88,.72],[1,.6]],c:[.56,0,-.62,-1.72,-.62],b:[.075,.12,.01,.88,.24,.93,.12,.04,.02,.62],fl:[.04,.05],f:'flat',gr:'grid',tail:'roundfour',pan:'black',ex:'twin',darkhood:1,qwin:1,strip:1,duck:.06,rim:[2,.05],rc:[.68,.69,.71]},
 boulder:{g:[5.24,1.89,1.38,1.62,-1.30,.34],t:[[-1,.9],[-.95,.99],[-.5,1.02],[.14,.98],[.6,.97],[.94,.94],[1,.9]],c:[.5,.02,-.82,-1.62,-.96],b:[.07,.1,.02,.96,.1,.93,.14,-.03,.06,.68],fl:[.03,.05],f:'stackchrome',gr:'none',tail:'tower',pan:'body',ex:'two',chrome:1,chromebar:1,scoop:0,rim:[0,.05],rc:[.66,.66,.68]},
-kestrel:{g:[4.54,1.69,1.29,1.29,-1.185,.31],t:[[-1,.9],[-.92,.99],[-.6,.97],[-.36,.95],[.3,.89],[.66,.8],[.9,.7],[1,.58]],c:[.66,.1,-.62,-1.9,-.62],b:[.085,.12,.02,.88,.26,.93,.13,.05,.0,.62],fl:[.03,.04],f:'pop',gr:'cooler',tail:'fullbarw',pan:'body',ex:'one',qwin:1,darkroof:1,duck:.09,darkduck:1,rim:[0,.05],rc:[.86,.86,.86]},
+kestrel:{g:[4.54,1.69,1.29,1.29,-1.185,.31],t:[[-1,.88],[-.96,.965],[-.88,1.0],[-.4,.965],[.24,.9],[.62,.82],[.9,.72],[1,.6]],c:[.86,.04,-.7,-1.94,-.74],b:[.08,.08,.012,.88,.26,.9,.24,.06,.07,.64],fl:[.03,.04],f:'pop',gr:'cooler',tail:'fullbarw',pan:'body',ex:'one',qwin:1,darkroof:1,duck:.09,darkduck:1,rim:[0,.05],rc:[.86,.86,.86]},
 button:{g:[3.32,1.48,1.2,1.12,-1.02,.28],t:[[-1,.82],[-.8,.95],[-.35,.93],[.42,.84],[.8,.74],[1,.6]],c:[.86,.32,-.34,-.62,-.44],b:[.2,.1,.0,.7,.55,.72,.5,.0,.0,.66],fl:[.05,.07],f:'roundbig',gr:'smile',tail:'roundone',pan:'body',ex:'center',rim:[5,.0]},
 tanuki:{g:[4.16,1.64,1.31,1.22,-1.18,.31],t:[[-1,.9],[-.94,.96],[-.5,.96],[.3,.9],[.72,.8],[.92,.72],[1,.63]],c:[.68,.2,-.62,-1.84,-1.0],b:[.05,.1,.0,.94,.14,.96,.1,.02,.02,.7],fl:[.03,.04],f:'pop',gr:'cooler',tail:'blockamber',pan:'black',ex:'one',darkhood:1,two:1,hatch:0,duck:.05,rim:[3,.05],rc:[.6,.62,.66]},
 pepper:{g:[3.96,1.7,1.38,1.26,-1.2,.31],t:[[-1,.88],[-.94,.97],[-.5,.96],[.36,.92],[.8,.84],[1,.72]],c:[1.0,.34,-1.3,-1.76,-1.34],b:[.075,.1,.0,.92,.22,.94,.12,.02,-.02,.72],fl:[.03,.04],f:'fixed',gr:'cooler',tail:'pillar',pan:'body',ex:'one',hatch:1,rim:[0,.04],rc:[.42,.3,.16]},
@@ -65,7 +65,7 @@ function buildCar(car,vis={},K=1){
   const extra=wide?.075:kit==='circuit'?.06:kit==='street'?.015:0,lip=kit==='narrow'?0:kit==='street'?.02:.035,lipF=kit==='circuit'?.1:lip;
   const ew=W*Math.max(.86,nw),tw2=W*Math.max(.88,tw),ny=q.t[q.t.length-1][1]-rc*.6-.01,cb=yb+.12,span=ny-cb,dy=q.t[0][1],ty=dy-rc-.09;
   const Df=clamp(.2+(1-nw)*1.35,.2,F-af-Ra-.03),Dr=clamp(.17+(1-tw)*1.35,.17,F+ar-Ra-.03),nf=clamp(6.5-(1-nw)*11,2.7,6.2),nr=clamp(6.8-(1-tw)*11,2.8,6.5);
-  const bl=ny-(q.f==='boxy'?.27:q.f==='stackchrome'?.39:.185),br=ty-(q.tail==='tower'?.22:q.tail==='corner'?.27:.14),rcc=Math.min(rc,.11)+(q.crisp?.012:.035),yc=Math.min(T0(0)-rcc-.02,.76);
+  const bl=ny-(q.f==='boxy'?.27:q.f==='stackchrome'?.39:.185),br=ty-(q.tail==='tower'?.22:q.tail==='corner'?.27:.14),rcc=Math.min(rc,.11)+(q0.crisp?.022:q.crisp?.03:.035),yc=Math.min(T0(0)-rcc-.02,.76);
   const flare=(z,y)=>{let f=0;for(const[a,v]of[[af,q.fl[0]+extra],[ar,q.fl[1]+extra*1.15]]){const d=Math.hypot((z-a)*.92,Math.max(0,y-cy)*.86)-Ra;if(y>=cy-.02||Math.abs(z-a)>Ra*.8){const k=1-ss(.02,.44,Math.max(0,d+(y<cy?(cy-y)*.25:0)));f=Math.max(f,v*k*(1.15-.15*k))}}return f};
   const base=z=>W*(1-.03*Math.pow(Math.abs(z/F),3))*(1-waist*Math.exp(-z*z/.5)),wy=(z,y)=>base(z)*(1-tum*Math.max(0,y-.5))-.22*Math.max(0,.34-y)+.011*Math.exp(-Math.pow((y-yc)/.05,2))-.012*Math.exp(-Math.pow((y-yc+.11)/.07,2))+flare(z,y);
   const side=z=>wy(z,cy+Ra*.72);
@@ -97,7 +97,7 @@ function buildCar(car,vis={},K=1){
   const cU=c=>{const p=(c.x+c.d*.25)/1.25;return c.k==='f'?.3*p:c.k==='s'?mix(.3,.7,c.s):1-.3*p},vr=[0,.1,.25,.42,.6,.76,.88,.95,.985,1],cab=CC.map(c=>{const a=cb0(c),b=rf(c);return vr.map(v=>{const bow=(q.bubble?.045:.02)*Math.sin(v*3.1416),e=clamp((v-.86)/.14,0,1),r=1-.07*e*e,k=mix(1,1,v);const x=mix(a[0],b[0],v)*(1+bow)*(c.k==='s'||c.x>.6?r:mix(1,r,c.x/.6)),z=mix(a[2],b[2],v)+(c.k==='f'?bow:c.k==='r'?-bow:0);return[x,mix(a[1],b[1],v)+.012*Math.sin(e*1.57)+bow*.3,z]})});
   for(let i=0;i<CC.length-1;i++){const a=cab[i],b=cab[i+1],u0=cU(CC[i]),u1=cU(CC[i+1]);for(let j=0;j<vr.length-1;j++){const A=uvC(u1,vr[j]),B=uvC(u0,vr[j]),D=uvC(u0,vr[j+1]),E=uvC(u1,vr[j+1]),M=p=>[-p[0],p[1],p[2]];const p=[b[j],a[j],a[j+1],b[j+1]];T3(p[0],p[1],p[2],A,B,D);T3(p[0],p[2],p[3],A,D,E);T3(M(p[2]),M(p[1]),M(p[0]),D,B,A);T3(M(p[3]),M(p[2]),M(p[0]),E,D,A)}
     const e0=a[vr.length-1],e1=b[vr.length-1],kk=[1,.96,.85,.65,.4,0],P=(e,k)=>[e[0]*k,e[1]+rdrop*.75*(1-k*k),e[2]];for(let j=0;j<kk.length-1;j++)Q4(P(e1,kk[j]),P(e0,kk[j]),P(e0,kk[j+1]),P(e1,kk[j+1]),p=>uvT(p[0],p[2]))}
-  for(const t of tri){const fn=V.norm(t[6]);for(let i=0;i<3;i++){let n=[0,0,0];for(const o of nm.get(key(t[i])))if(V.dot(V.norm(o),fn)>(q.crisp?.84:.7))n=V.add(n,o);n=V.norm(n);m.d.push(...t[i],...n,1,1,1,11,...t[3+i])}}
+  for(const t of tri){const fn=V.norm(t[6]);for(let i=0;i<3;i++){let n=[0,0,0];for(const o of nm.get(key(t[i])))if(V.dot(V.norm(o),fn)>(q0.crisp?.8:q.crisp?.74:.7))n=V.add(n,o);n=V.norm(n);m.d.push(...t[i],...n,1,1,1,11,...t[3+i])}}
   // ---------- drawing on the car ----------
   const cv=document.createElement('canvas'),mk=document.createElement('canvas');cv.width=cv.height=mk.width=mk.height=S*K;const g=cv.getContext('2d',{willReadFrequently:true}),h=mk.getContext('2d',{willReadFrequently:true});g.scale(K,K);h.scale(K,K);g.fillStyle=h.fillStyle='#fff';g.fillRect(0,0,S,S);h.fillRect(0,0,S,S);
   const css=(c,k=1)=>`rgb(${c.map(v=>Math.round(255*Math.pow(clamp(v*k,0,1),.4545))).join()})`,MAT={paint:'#fff',matte:'#808080',lens:'#404040',glass:'#000'},ink=(c,mt)=>{g.fillStyle=typeof c==='string'?c:css(c);h.fillStyle=MAT[mt]};
@@ -143,7 +143,7 @@ function buildCar(car,vis={},K=1){
     if(!q.bed&&rb>-F+.3){const z0=rb-.03,z1=-F+.06,x=W*.74;gap([TP(x,z0),TP(x*.98,z1)]);gap([TP(-x,z0),TP(-x*.98,z1)]);gap([TP(x*.98,z1),TP(-x*.98,z1)]);for(const s of[1,-1])gap([RPt(s*W*.76,dy+.05),RPt(s*W*.74,br+.02)])}
     const vn=vis.hood===1||(!vis.hood&&q.vent);if(vn)for(const s of[1,-1])for(let i=0;i<4;i++){const z=mix(wf,F,.4)+i*.085;topBox(s*W*.42-.15,z,s*W*.42+.15,z-.045,'#08080a','matte')}
     if(q.grillback)for(let i=0;i<7;i++){const z=rb-.02-i*.05;topBox(-.42,z+.028,.42,z,'#0a0a0b','matte')}
-    if(q.f==='flat'||(q.f==='pop'&&0))for(const s of[1,-1]){const x0=s*W*.38,x1=s*W*.76,z0=F-.78,z1=F-.27;gap([TP(x0,z0),TP(x1,z0),TP(x1,z1),TP(x0,z1),TP(x0,z0)])}}
+    if(q.f==='flat'||(q.f==='pop'&&!vis.popup))for(const s of[1,-1]){const x0=s*W*.38,x1=s*W*.76,z0=F-.78,z1=F-.27;gap([TP(x0,z0),TP(x1,z0),TP(x1,z1),TP(x0,z1),TP(x0,z0)])}}
   // glass
   {const G=(u0,v0,u1,v1,sl0=0,sl1=0)=>{const p=[CP(u0,v0),CP(u1,v0),CP(u1-sl1,v1),CP(u0+sl0,v1)];poly([[p[0][0]-2.5,p[0][1]+2.5],[p[1][0]+2.5,p[1][1]+2.5],[p[2][0]+2.5,p[2][1]-2.5],[p[3][0]-2.5,p[3][1]-2.5]],'#08080a');poly(p,'#0c1016','glass');g.save();g.beginPath();p.forEach((v,i)=>i?g.lineTo(...v):g.moveTo(...v));g.clip();const gg=g.createLinearGradient(0,p[2][1],0,p[0][1]);gg.addColorStop(0,'#05070b');gg.addColorStop(.55,'#141a24');gg.addColorStop(1,'#1d2430');g.fillStyle=gg;g.fillRect(p[0][0]-4,p[2][1]-4,p[1][0]-p[0][0]+8,p[0][1]-p[2][1]+8);return()=>g.restore()};
     if(q.soft){const a=CP(.3,1.05),b=CP(1,0);rr2(a[0],a[1],b[0]-a[0]+8,b[1]-a[1]+6,0,'#0d0d10')}
@@ -154,7 +154,7 @@ function buildCar(car,vis={},K=1){
     if(!q.soft){e=G(.73,.08,1.02,.92);g.globalAlpha=.4;g.strokeStyle='#5a4a3c';g.lineWidth=.8;for(let i=1;i<8;i++){const p=CP(.74,.08+i*.1),p2=CP(1,.08+i*.1);g.beginPath();g.moveTo(...p);g.lineTo(p2[0]+8,p2[1]);g.stroke()}e()}
     const w0=CP(.3,.045),w1=CP(.7,.045);if(!q.chrome)stroke([w0,w1],'#0a0a0c',3);else stroke([w0,w1],'#c3c8d2',2.4)}
   const lt=[2.7,2.7,2.5],am=[1.5,.75,.15],tr=[1,.045,.03];
-  const popup=s=>{const z1=F-.34,y0=T0(z1)-.05,a=s*W*.56,hw=.17;m.box(a-hw,y0,z1-.26,a+hw,y0+.2,z1,carbon||q.darkroof?[.02,.02,.024]:PAINT,carbon||q.darkroof?6:5);m.quad([a-hw+.006,y0+.03,z1+.004],[a+hw-.006,y0+.03,z1+.004],[a+hw-.006,y0+.193,z1+.004],[a-hw+.006,y0+.193,z1+.004],blk,0);m.quad([a-hw+.025,y0+.058,z1+.008],[a+hw-.025,y0+.058,z1+.008],[a+hw-.025,y0+.178,z1+.008],[a-hw+.025,y0+.178,z1+.008],lt,1)};
+  const popup=s=>{if(!vis.popup)return;const z1=F-.34,y0=T0(z1)-.05,a=s*W*.56,hw=.17;m.box(a-hw,y0,z1-.26,a+hw,y0+.2,z1,carbon||q.darkroof?[.02,.02,.024]:PAINT,carbon||q.darkroof?6:5);m.quad([a-hw+.006,y0+.03,z1+.004],[a+hw-.006,y0+.03,z1+.004],[a+hw-.006,y0+.193,z1+.004],[a-hw+.006,y0+.193,z1+.004],blk,0);m.quad([a-hw+.025,y0+.058,z1+.008],[a+hw-.025,y0+.058,z1+.008],[a+hw-.025,y0+.178,z1+.008],[a-hw+.025,y0+.178,z1+.008],lt,1)};
   // bumper gaps first, then openings and lamps over them
   if(bl>yb+.2)gap([FPt(-W,bl),FPt(W,bl)]);if(br>yb+.2)gap([RPt(-W,br),RPt(W,br)]);
   const O=(x0,y0,x1,y1)=>FQ(x0*ew,cb+y0*span,x1*ew,cb+y1*span,blk,0,.002);
@@ -246,7 +246,7 @@ function buildKart(car, vis = {}){
   prism(nose,.1,lampY-.02,PAINT,5);
   m.quad([-.52,lampY-.02,1.04],[.52,lampY-.02,1.04],[.6,lampY+.06,.5],[-.6,lampY+.06,.5],PAINT,5); // sloped hood
   for (const s of [-1,1]){
-    if (pop){ m.box(s*.42-.11,lampY+.02,.86,s*.42+.11,lampY+.12,.98,PAINT,5); m.box(s*.42-.1,lampY+.03,.985,s*.42+.1,lampY+.11,.99,[2.4,2.3,2],1); }
+    if (pop){ m.box(s*.42-.115,lampY+.005,.66,s*.42+.115,lampY+.03,.9,blk,0); m.box(s*.42-.105,lampY+.01,.67,s*.42+.105,lampY+.034,.89,PAINT,5); m.box(s*.42-.12,lampY-.08,1.03,s*.42+.12,lampY-.05,1.05,[2.2,1.1,.2],1); } // closed pop-up lids
     else m.box(s*.4-.13,lampY-.08,1.03,s*.4+.13,lampY-.03,1.05,[2.4,2.3,2],1);
     m.box(s*.55-.05,.16,1.03,s*.55+.05,.2,1.05,[2.2,1.1,.2],1); // amber indicator
     { const pod = [[s*.5,-.55],[s*.68,-.5],[s*.68,.38],[s*.5,.44]]; prism(s > 0 ? pod : pod.reverse(),.11,.34,PAINT,5); } // side pod
