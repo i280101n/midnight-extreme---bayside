@@ -2,13 +2,15 @@
 // The driving layer validates gate order before submitting a completed lap.
 const Championship = (() => {
   const events = [
-    {id:'sf', title:'San Francisco · City Cup', limit:135, drift:0, cp:600, rep:100},
-    {id:'daly', title:'Daly City · Ridge Cup', limit:130, drift:0, cp:750, rep:125},
-    {id:'marin', title:'Marin · Drift Cup', limit:185, drift:3, cp:900, rep:150},
-    {id:'sf', title:'San Francisco · Sprint', limit:110, drift:0, cp:1000, rep:175},
-    {id:'daly', title:'Daly City · Hill run', limit:110, drift:0, cp:1200, rep:200},
-    {id:'marin', title:'Marin · Drift attack', limit:160, drift:5, cp:1400, rep:250},
-    {id:'bay', title:'Freeway showdown', limit:360, drift:0, cp:3690, rep:500}
+    // Regional cups, then Battle of the Bay: grip, precision, drift, then the full loop.
+    // Limits are about 10 to 25 percent above the assisted bot's measured lap.
+    {id:'sf-pier', title:'San Francisco · Embarcadero Cup', limit:82, drift:0, cp:600, rep:100},
+    {id:'daly', title:'Daly City · Top of the Hill Cup', limit:54, drift:0, cp:750, rep:125},
+    {id:'marin', title:'Marin · Mountain Pass Drift Cup', limit:135, drift:3, cp:900, rep:150},
+    {id:'sf', title:'Battle of the Bay · City Grand Loop', limit:168, drift:0, cp:1000, rep:175},
+    {id:'yb', title:'Battle of the Bay · Yerba Buena Two Spans', limit:158, drift:0, cp:1200, rep:200},
+    {id:'marin-summit', title:'Battle of the Bay · Summit drift attack', limit:56, drift:4, cp:1400, rep:250},
+    {id:'bay', title:'Battle of the Bay · Freeway showdown', limit:360, drift:0, cp:3690, rep:500}
   ].map(event => Object.freeze(event));
   const qualifying = 3;
   function restore(raw) {

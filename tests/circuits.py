@@ -14,7 +14,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), SimpleHTTPRequestHandler) as server, 
     page.goto(f'http://127.0.0.1:{server.server_port}/development/')
     page.tap('#tog')
     page.tap('[data-tab="rivals"]')
-    for route in ['sf', 'daly', 'marin', 'bay']:
+    for route in ['sf', 'sf-pier', 'daly', 'marin', 'marin-summit-rev', 'yb', 'yb-island', 'hub-sf', 'hub-marin', 'bay']:
         page.tap(f'[data-act="lap"][data-id="{route}"]')
         assert page.evaluate("""() => {
           const g = __g;

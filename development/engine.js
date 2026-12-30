@@ -38,18 +38,93 @@ class Mesh {
     for(const[i,n]of out){d[i+3]=n[0];d[i+4]=n[1];d[i+5]=n[2]}return this}
 }
 
-// ---------- the loop ----------
+// ---------- the Bayside loop and the regional circuits ----------
+// Track.make(id) builds one closed route. The main loop is one fixed road.
+// Each regional circuit is ONE shared road network: its routes are paths over
+// the same nodes, so an inner loop or a reverse run reuses the same corners.
 const Track = (() => {
-  const names = {bay:'Bayside', sf:'San Francisco', daly:'Daly City', marin:'Marin'};
-  function make(id){
-  const local = {
-    sf:[[0,0,14],[600,0,14],[1200,0,17],[1560,-210,20],[1560,-600,21],[1250,-750,22],[860,-750,19],[650,-1040,16],[100,-1040,14],[-180,-780,14],[-180,-240,14]],
-    daly:[[0,0,20],[580,0,34],[1200,0,46],[1520,-290,56],[1240,-520,68],[820,-400,78],[510,-690,63],[30,-770,44],[-340,-470,29],[-240,-90,21]],
-    marin:[[0,0,20],[520,0,40],[980,0,59],[1210,-170,71],[960,-350,84],[580,-300,98],[400,-490,104],[710,-690,91],[1120,-690,75],[1320,-920,59],[920,-1110,43],[350,-970,29],[-190,-760,20],[-340,-330,17]]
+  // Control points are [east, z, elevation] in metres (z grows south, so
+  // negative z is north). Ring traced from the approved Bayside world map.
+  const RING = {
+    name:'Bayside Loop', scale:1,
+    pts:[[23,-41,14],[45,203,14],[95,534,16],[95,780,22],[205,1020,30],[110,1260,26],[40,1400,24],[150,1540,20],[293,1855,16],[582,1979,12],[800,2090,10],[1074,2000,10],[1571,1958,12],[2066,1731,14],[2479,1421,18],[2665,1326,22],[3388,1112,30],[4152,967,22],[4524,781,18],[4648,471,24],[4720,330,30],[4462,203,40],[4111,-25,58],[3905,-272,72],[3946,-747,74],[3905,-1243,52],[3513,-1511,30],[2914,-1553,24],[2645,-1408,34],[2418,-1263,30],[2005,-1160,48],[1850,-930,62],[1612,-892,82],[1199,-727,96],[1000,-620,88],[806,-851,70],[537,-479,52],[248,-289,32]],
+    // Exits that load a region's home base: [number, sign, hub route, metres along the loop].
+    exits:[[22,'Night Market','hub-daly',1780],[31,'Runway Row','hub-sfo',3060],[48,'Shipyard','hub-eastbay',7060],[63,'Delta Docks','hub-delta',10740],[71,'Mini-Japan','hub-marin',12960]],
+    // [control point, metres after it, label, zone type]
+    regions:[[0,0,'SAN FRANCISCO'],[3,350,'DALY CITY · SOUTH CITY'],[7,120,'SILICON TECHVILLE · SFO'],[12,0,'SILICON EXPRESSWAY'],[15,0,'SAN MATEO BRIDGE','bridge'],[17,0,'EAST BAY'],[21,60,'OAKLAND HILLS'],[22,120,'CALDECOTT TUNNEL','tunnel'],[23,260,'CALDECOTT HILLS','caldecott'],[25,0,'VALLEJO · DELTA'],[26,200,'RICHMOND'],[27,120,'RICHMOND–SAN RAFAEL','bridge'],[28,250,'MARIN COUNTY'],[30,0,'MARIN DRIFT','marin'],[35,60,'GOLDEN GATE BRIDGE','bridge'],[36,120,'SAN FRANCISCO']]
   };
-  // Compact fictional Bay loop. Control points: [east, north, elevation] in provisional metres.
-  // SF -> Bay Bridge -> Pill Hill/Caldecott -> East Bay return -> Richmond crossing -> Marin -> Golden Gate -> SF.
-  const control=local[id] || [[0,0,14],[650,0,14],[1300,0,16],[2000,0,23],[2750,0,23],[3400,-40,18],[4050,-90,20],[4550,-100,25],[4780,-280,33],[4590,-540,52],[4260,-560,62],[4070,-780,80],[4300,-970,83],[4070,-1160,70],[3600,-1180,44],[3000,-1250,25],[2350,-1450,22],[1700,-1600,22],[1000,-1750,30],[500,-1850,52],[150,-1800,73],[0,-1650,89],[250,-1500,98],[350,-1360,100],[100,-1220,85],[-180,-1320,77],[-360,-1190,61],[-120,-1020,53],[0,-860,39],[-260,-730,27],[-420,-500,24],[-350,-250,18],[-180,-60,14]],raw=[],steps=160,scale=local[id] ? .8 : .94;
+  // Regional circuits. Each is loaded as its own small map from an entrance
+  // on the loop. Nodes: [east, z, elevation, default district]. A route is a
+  // string of node letters; an edge label overrides the district between two
+  // nodes in either direction. Every route also runs in reverse ("-rev").
+  const NET = {
+    sf:{region:'San Francisco · Daly City', scale:.8,
+      nodes:{a:[0,0,4,'EMBARCADERO'],b:[500,-60,4,'EMBARCADERO'],c:[950,-250,5,'PIER ROW'],d:[1150,-600,8,'FINANCIAL DISTRICT'],e:[900,-850,22,'NOB CREST'],
+        f:[550,-800,38,'NOB CREST'],g:[300,-1050,30,'MISSION STREET'],h:[250,-1450,18,'MISSION STREET'],i:[500,-1800,30,'DALY CITY'],j:[850,-1900,52,'TOP OF THE HILL'],
+        k:[1000,-2250,64,'TOP OF THE HILL'],l:[650,-2450,58,'DALY CITY RIDGE'],m:[250,-2300,44,'DALY CITY'],n:[-150,-2050,30,'WESTLAKE'],o:[-300,-1600,22,'MISSION RETURN'],
+        p:[-350,-1000,16,'MISSION RETURN'],q:[-250,-450,10,'EMBARCADERO'],r:[150,-650,24,'CHINATOWN CUT']},
+      edges:{'oh':'GENEVA CONNECTOR','mi':'HILLTOP CUT'},
+      routes:{sf:['City Grand Loop','abcdefghijklmnopq'],'sf-pier':['Embarcadero Loop','abcdefrq'],daly:['Top of the Hill','ijklm']}},
+    marin:{region:'Marin', scale:.8, type:'marin',
+      nodes:{a:[0,0,20,'MARIN DRIFT'],b:[520,0,40,'MARIN DRIFT'],c:[980,0,59,'HEADLANDS'],d:[1210,-170,71,'HEADLANDS'],e:[960,-350,84,'SUMMIT HAIRPINS'],
+        f:[580,-300,98,'SUMMIT HAIRPINS'],g:[400,-490,104,'GATE OVERLOOK'],h:[710,-690,91,'DOWNHILL'],i:[1120,-690,75,'DOWNHILL'],j:[1320,-920,59,'DOWNHILL'],
+        k:[920,-1110,43,'VALLEY'],l:[350,-970,29,'VALLEY'],m:[-190,-760,20,'ARENA ROAD'],n:[-340,-330,17,'ARENA ROAD'],y:[1250,-450,80,'RIDGE LINK'],z:[800,-500,55,'VALLEY LINK']},
+      routes:{marin:['Mountain Pass','abcdefghijklmn'],'marin-summit':['Summit Hairpins','efghiy'],'marin-valley':['Valley Run','abzlmn']}},
+    yb:{region:'Yerba Buena Island', scale:1,
+      // Two side-by-side decks on each span, like the real eastern span, with
+      // a balloon turnaround at each landing. Route strings here are space separated.
+      nodes:{a:[300,-35,30,'YERBA BUENA ISLAND','island'],b:[650,-35,40,'BAY BRIDGE EAST'],c:[1000,-35,20,'TOLL PLAZA'],c1:[1080,-60,15,'TOLL PLAZA'],c2:[1150,-90,13,'TOLL PLAZA'],
+        c3:[1225,-62,12,'TOLL PLAZA'],c4:[1250,0,12,'TOLL PLAZA'],c5:[1225,62,12,'TOLL PLAZA'],c6:[1150,90,13,'TOLL PLAZA'],c7:[1080,60,15,'TOLL PLAZA'],
+        f:[1000,35,20,'BAY BRIDGE EAST'],g:[650,35,40,'BAY BRIDGE EAST'],h:[300,35,30,'YERBA BUENA ISLAND','island'],i:[150,55,32,'ISLAND TUNNEL'],j:[0,90,34,'ISLAND TUNNEL'],
+        k:[-150,60,32,'YERBA BUENA ISLAND','island'],l:[-300,35,30,'YERBA BUENA ISLAND','island'],m:[-650,35,40,'BAY BRIDGE WEST'],n:[-1000,35,20,'EMBARCADERO RAMP'],
+        n1:[-1080,60,15,'EMBARCADERO RAMP'],n2:[-1150,90,13,'EMBARCADERO RAMP'],n3:[-1225,62,12,'EMBARCADERO RAMP'],n4:[-1250,0,12,'EMBARCADERO RAMP'],
+        n5:[-1225,-62,12,'EMBARCADERO RAMP'],n6:[-1150,-90,13,'EMBARCADERO RAMP'],n7:[-1080,-60,15,'EMBARCADERO RAMP'],
+        q:[-1000,-35,20,'BAY BRIDGE WEST'],r:[-650,-35,40,'BAY BRIDGE WEST'],s:[-300,-35,30,'YERBA BUENA ISLAND','island'],t:[-150,-70,32,'HIGH-RISE TERRACE'],
+        u:[0,-40,33,'HIGH-RISE TERRACE'],v:[150,-60,32,'YERBA BUENA ISLAND','island'],
+        e1:[420,-80,24,'COVE TURN'],e2:[495,0,22,'COVE TURN'],e3:[420,80,24,'COVE TURN'],w1:[-420,80,24,'COVE TURN'],w2:[-495,0,22,'COVE TURN'],w3:[-420,-80,24,'COVE TURN']},
+      edges:{ab:['BAY BRIDGE EAST','bridge'],bc:['BAY BRIDGE EAST','bridge'],fg:['BAY BRIDGE EAST','bridge'],gh:['BAY BRIDGE EAST','bridge'],
+        lm:['BAY BRIDGE WEST','bridge'],mn:['BAY BRIDGE WEST','bridge'],qr:['BAY BRIDGE WEST','bridge'],rs:['BAY BRIDGE WEST','bridge'],
+        ij:['ISLAND TUNNEL','tunnel'],jk:['ISLAND TUNNEL','tunnel']},
+      routes:{yb:['Two Spans','a b c c1 c2 c3 c4 c5 c6 c7 f g h i j k l m n n1 n2 n3 n4 n5 n6 n7 q r s t u v'],
+        'yb-east':['East Span Run','a b c c1 c2 c3 c4 c5 c6 c7 f g h i j k l w1 w2 w3 s t u v'],
+        'yb-island':['Island Precision','e1 e2 e3 i j k l w1 w2 w3 s t u v']}}
+  };
+  // Home bases. Each region's hangout loads as its own small map with a narrow
+  // kart and touge track, about one and a half lanes wide, for drifting and 1v1 runs.
+  const HUBS = {
+    'hub-sf':['San Francisco · Daly City','Bayside Pier Park','PIER PARK',[[0,0,4],[150,-10,4],[260,20,4],[300,90,4],[250,150,4],[130,130,4],[40,175,4],[-40,120,4],[-50,40,4]]],
+    'hub-daly':['San Francisco · Daly City','Westlake Night Market','NIGHT MARKET',[[0,0,30],[120,30,31],[200,-20,33],[290,40,34],[250,145,33],[140,165,31],[60,120,30],[-30,155,30],[-80,70,30]]],
+    'hub-sfo':['Silicon Techville','Runway Row','RUNWAY ROW',[[0,0,3],[300,0,3],[370,45,3],[340,110,3],[200,115,3],[150,170,3],[50,160,3],[-45,90,3]]],
+    'hub-eastbay':['East Bay','Shipyard Diner and Strip','SHIPYARD',[[0,0,3],[400,0,3],[450,45,3],[400,95,3],[250,80,3],[150,135,3],[30,100,3],[-35,45,3]]],
+    'hub-delta':['Richmond · Vallejo','Delta Docks','DELTA DOCKS',[[0,0,3],[180,-30,3],[310,30,3],[270,125,3],[150,95,3],[60,170,3],[-55,115,3],[-65,30,3]]],
+    'hub-marin':['Marin','Mini-Japan Touge','MINI-JAPAN',[[0,0,40],[160,-40,46],[265,10,50],[225,115,54],[110,85,56],[40,170,55],[-65,125,50],[-75,40,45]],'marin'],
+    // Your own base: the island high-rise. The garage lift brings the car up; the rooftop kart track rises and drops like a coaster.
+    'hub-yb':['Yerba Buena Island','Rooftop Garage','ROOFTOP',[[0,0,140],[200,0,146],[250,60,152],[205,125,147],[80,105,139],[0,160,134],[-55,85,135]]]
+  };
+  for (const [id,[region,name,label,pts,type]] of Object.entries(HUBS))
+    NET[id] = {region, scale:1, W:3.2, hub:true, pts, type, label, routes:{[id]:[name+' · Kart track']}};
+  const routes = {bay:{id:'bay', name:RING.name, region:'Bayside', circuit:'bay', base:'bay', reverse:false}};
+  for (const [cid, net] of Object.entries(NET)) for (const [rid,[name]] of Object.entries(net.routes)) {
+    const extra = net.hub ? {hub:true, W:net.W} : {};
+    routes[rid] = {id:rid, name, region:net.region, circuit:cid, base:rid, reverse:false, ...extra};
+    routes[rid+'-rev'] = {id:rid+'-rev', name:name+' · Reverse', region:net.region, circuit:cid, base:rid, reverse:true, ...extra};
+  }
+  const names = Object.fromEntries(Object.values(routes).map(r => [r.id, r.circuit==='bay' ? r.name : r.region+' · '+r.name]));
+  // Turn a route id into control points plus district boundaries by control index.
+  function layout(id){
+    const r = routes[id] || routes.bay;
+    if (r.circuit === 'bay') return {r, control:RING.pts, scale:RING.scale, marks:RING.regions};
+    if (NET[r.circuit].pts){ const pts = NET[r.circuit].pts.slice(); if (r.reverse) pts.reverse(); return {r, control:pts, scale:1, marks:[[0,0,NET[r.circuit].label,NET[r.circuit].type]].map(m => m[3] ? m : m.slice(0,3))}; }
+    const net = NET[r.circuit], spec = net.routes[r.base][1], path = spec.includes(' ') ? spec.split(' ') : [...spec];
+    if (r.reverse) path.reverse();
+    const edge = (a,b) => { const e = net.edges?.[a+b] ?? net.edges?.[b+a]; return e == null ? null : Array.isArray(e) ? e : [e]; };
+    const marks = path.map((a,k) => { const b = path[(k+1)%path.length], e = edge(a,b); return [k,0,...(e || [net.nodes[a][3], net.nodes[a][4] ?? net.type])]; })
+      .map(m => m[3] ? m : m.slice(0,3)).filter((m,k,all) => k===0 || m[2]!==all[k-1][2] || m[3]!==all[k-1][3]);
+    return {r, control:path.map(n => net.nodes[n].slice(0,3)), scale:net.scale, marks};
+  }
+  function make(id){
+  if (!routes[id]) id = 'bay';
+  const {r:route, control, scale, marks} = layout(id), raw=[], steps=160;
   const M=control.length*steps;
   for(let k=0;k<control.length;k++){
     const [a,b,c,d]=[-1,0,1,2].map(j=>control[(k+j+control.length)%control.length]);
@@ -68,40 +143,14 @@ const Track = (() => {
   for(let i=0;i<N;i++)K[i]=-wrapA(A[w(i+2)]-A[w(i-2)])/(4*ds); // positive = right-hand bend
   // District starts measured along the road. Bridge spans use the same
   // boundaries as the overhead signs and checkpoint readouts.
-  const regions = {
-    bay:[
-      [0,'SAN FRANCISCO'],
-      [mark(3)-350,'BAY BRIDGE','bridge'],
-      [mark(3)+95,'YERBA BUENA ISLAND','island'],
-      [mark(3)+325,'BAY BRIDGE','bridge'],
-      [mark(4)+200,'EAST BAY'],
-      [mark(6),'CALDECOTT TUNNEL','tunnel'],
-      [mark(7),'CALDECOTT HILLS','caldecott'],
-      [mark(14),'VALLEJO'],
-      [mark(15),'RICHMOND'],
-      [mark(16),'RICHMOND–SAN RAFAEL','bridge'],
-      [mark(17),'MARIN COUNTY'],
-      [mark(19),'MARIN DRIFT','marin'],
-      [mark(29),'GOLDEN GATE BRIDGE','bridge'],
-      [mark(30),'SAN FRANCISCO']
-    ],
-    daly:[
-      [0,'DALY CITY'],
-      [mark(3),'SILICON EXPRESSWAY'],
-      [mark(4),'SILICON TECHVILLE · SFO'],
-      [mark(6),'SAN MATEO BRIDGE','bridge'],
-      [mark(7),'DALY CITY']
-    ],
-    sf:[[0,'SAN FRANCISCO']],
-    marin:[[0,'MARIN DRIFT','marin']]
-  }[id];
+  const regions = marks.map(([k,off,label,type]) => type ? [mark(k)+off,label,type] : [mark(k)+off,label]);
   const zone={bridge:[]};
   regions.forEach(([start,name,type],i)=>{
     const span=[start,regions[i+1]?.[0] ?? L];
     if(type==='bridge') zone.bridge.push(span);
-    else if(type) zone[type]=span;
+    else if(type) (zone[type] ||= []).push(span);
   });
-  const range=(s,z)=>{const q=zone[z];if(!q)return null;return (Array.isArray(q[0])?q:[q]).find(([a,b])=>s>=a&&s<b)||null};
+  const range=(s,z)=>{const q=zone[z];if(!q||!q.length)return null;return (Array.isArray(q[0])?q:[q]).find(([a,b])=>s>=a&&s<b)||null};
   const inZ=(s,z)=>!!range(s,z);
   function district(s){
     s=mod(s);
@@ -113,9 +162,9 @@ const Track = (() => {
   const curv=s=>{const f=mod(s)/ds,i=Math.floor(f)%N;return mix(K[i],K[(i+1)%N],f-Math.floor(f))};
   const lamp=L/Math.round(L/42);
   // exits on the right: how far the ramp has moved away from the outer lane, by road sample
-  const EXITS=[{n:12,name:'Pier 9',i:Math.round(220/ds)},{n:14,name:'Warehouse',i:Math.round(665/ds)},{n:15,name:'Roof Meet',i:Math.round(1110/ds)}],ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*u*(10+u*(-15+6*u))};
+  const EXITS=route.circuit!=='bay'?[]:[{n:12,name:'Pier 9',hub:'hub-sf',i:Math.round(220/ds)},{n:14,name:'Warehouse',i:Math.round(665/ds)},{n:15,name:'Roof Meet',i:Math.round(1110/ds)},...RING.exits.map(([n,name,hub,at])=>({n,name,hub,i:Math.round(at/ds)}))],ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*u*(10+u*(-15+6*u))};
   const ramp=i=>{for(const e of EXITS){const q=w(i-e.i+30);if(q<=96){const c=5.25+.94*ease(q/30)+14*(q/60)**2;return{e,q,c,out:Math.max(8,c+2.35+1.2*ease(q/20)),in:c-2.7,open:c-2.7<8.15,y:-.0009*Math.max(0,q-34)**2}}}return null};
-  return{id,names,make,L,N,ds,X,Y,Z,A,K,at,curv,mod,diff,lamp,zone,inZ,range,regions,district,W:7.6,EXITS,ramp};
+  return{id,route,routes,names,make,L,N,ds,X,Y,Z,A,K,at,curv,mod,diff,lamp,zone,inZ,range,regions,district,W:route.W||7.6,EXITS,ramp};
   }
   return make('bay');
 })();
@@ -276,7 +325,128 @@ function buildWorld(){
       const top=V.add(px,[0,9,0]);bar(px,top,.09,rt);bar(px,top,.09,fw);for(const q of[3.4,-3.4]){const e=V.add(V.add(top,V.mul(rt,q)),[0,.5,0]);bar(top,e,.06,[0,1,0]);const h=V.add(e,[0,-.1,0]);m.quad(V.add(V.add(h,V.mul(rt,-.5)),V.mul(fw,.2)),V.add(V.add(h,V.mul(rt,.5)),V.mul(fw,.2)),V.add(V.add(h,V.mul(rt,.5)),V.mul(fw,-.2)),V.add(V.add(h,V.mul(rt,-.5)),V.mul(fw,-.2)),[3,1.7,.7],1)}}
     chunks.push({s:sM,mesh:m});
   }
-  return chunks;
+  return chunks.concat(buildLandmarks(T));
+}
+// ---------- landmarks: piers, cranes, arenas, the airport and the views ----------
+// Placed in the same authoring frame as the route control points, so they move
+// with the map. Each landmark is batched into its own chunk keyed to the nearest
+// road sample, so it streams in with the road like everything else. Shapes are
+// simple and few, to stay inside the mobile geometry budget.
+const LANDMARKS = (() => {
+  const SFO = [[1280,1735],[2313,1446]];
+  return {
+    bay:[
+      // San Francisco: numbered piers on the bay side, the pyramid tower downtown, the pier park meet.
+      {k:'pier',at:[300,-150],yaw:1.57,name:'PIER 9'},{k:'pier',at:[300,90],yaw:1.57,name:'PIER 30'},{k:'pier',at:[300,330],yaw:1.57,name:'PIER 39'},
+      {k:'pyramid',at:[-230,120],h:150},{k:'tower',at:[-200,380],h:95},{k:'tower',at:[-260,-120],h:110},
+      {k:'park',at:[450,960],name:'BAYSIDE PIER PARK'},
+      {k:'bridge',from:[1074,206],to:[3841,-248],towers:[[1735,103],[2106,83],[2767,-41]],col:'#d8dce6'},
+      {k:'island',at:[2313,83],r:150,name:'YERBA BUENA'},{k:'tower',at:[2313,60],h:120,roof:true},
+      // Daly City: Top of the Hill sign and the night market.
+      {k:'market',at:[-160,1380],name:'DALY CITY NIGHT MARKET'},{k:'lookout',at:[340,1150],name:'TOP OF THE HILL'},
+      // Silicon Techville and SFO.
+      {k:'runway',from:SFO[0],to:SFO[1]},{k:'plane',at:[1800,1560],yaw:-.27},{k:'plane',at:[1500,1700],yaw:2.9},
+      {k:'ctower',at:[1900,1120]},{k:'dome',at:[1446,1198],r:75,name:'KILLER WHALES'},
+      {k:'kart',at:[900,1660],name:'RUNWAY KARTS'},{k:'meet',at:[1150,1840],name:'RUNWAY ROW MEET'},
+      {k:'lookout',at:[260,1960],name:'TECHVILLE LOOKOUT'},{k:'tower',at:[700,1400],h:80},{k:'tower',at:[2600,1880],h:70},
+      // Bay traffic.
+      {k:'ship',at:[3600,560],yaw:.4,len:120},{k:'ship',at:[1652,826],yaw:-.3,len:45},{k:'ship',at:[2561,867],yaw:.2,len:45},
+      // East Bay: port cranes, the drag strip and the diner.
+      {k:'crane',at:[4300,-560]},{k:'crane',at:[4470,-600]},{k:'crane',at:[4640,-640]},{k:'crane',at:[4810,-600]},
+      {k:'drag',from:[4250,-300],to:[4250,-80],name:'SHIPYARD STRIP'},{k:'diner',at:[4380,-200],name:'SHIPYARD DINER'},
+      // Mid-bay rock with a lighthouse.
+      {k:'island',at:[2685,-578],r:80,name:''},{k:'cellhouse',at:[2675,-570],name:'ALCATRAZ'},{k:'lighthouse',at:[2715,-600]},
+      // Future roads, closed for now: PCH from South City, north from Marin to a speedway, I-5 south past the Caldecott.
+      {k:'stub',at:[60,900],yaw:-1.2,name:'PCH · CLOSED'},{k:'stub',at:[1000,-900],yaw:.2,name:'NORTH · SPEEDWAY · CLOSED'},{k:'stub',at:[4120,-560],yaw:1.4,name:'I-5 SOUTH · LA · CLOSED'},
+      // Richmond and Vallejo: the theme park, the Delta catfish shack, industry.
+      {k:'wheel',at:[3150,-1360],r:30,col:'#b060ff'},{k:'wheel',at:[3400,-1380],r:26,col:'#4f7dff'},{k:'sign',at:[3275,-1300],y:8,name:'CARQUINEZ THRILL PARK'},
+      {k:'diner',at:[3720,-1330],name:'DELTA CATFISH SHACK'},{k:'stack',at:[2950,-1350]},{k:'stack',at:[3010,-1310]},
+      // Marin: the arena and the drift stadium.
+      {k:'dome',at:[1239,-1120],r:55,name:'RIDGELINE ARENA'},{k:'kart',at:[1050,-930],name:'MARIN DRIFT STADIUM'}
+    ],
+    sf:[
+      {k:'pier',at:[80,130],yaw:0,name:'PIER 9'},{k:'pier',at:[400,100],yaw:0,name:'PIER 30'},{k:'pier',at:[760,10],yaw:.3,name:'PIER 39'},
+      {k:'park',at:[1250,-80],name:'BAYSIDE PIER PARK'},
+      {k:'bridge',from:[1350,250],to:[2900,-150],towers:[[1800,140],[2300,20]],col:'#d8dce6'},
+      {k:'pyramid',at:[700,-1120],h:150},{k:'tower',at:[1150,-1000],h:90},{k:'tower',at:[-600,-700],h:80},
+      {k:'market',at:[-470,-1950],name:'DALY CITY NIGHT MARKET'},{k:'lookout',at:[1180,-2280],name:'TOP OF THE HILL'},
+      {k:'diner',at:[-520,-1250],name:'MISSION TAQUERIA'},{k:'diner',at:[1180,-420],name:'PIER CRAB BOIL'}
+    ],
+    marin:[
+      {k:'lookout',at:[320,-580],name:'GATE OVERLOOK'},
+      {k:'bridge',from:[-1100,700],to:[-300,1500],towers:[[-850,950],[-550,1250]],col:'#c8402a',tall:1.4},
+      {k:'dome',at:[-560,-560],r:50,name:'RIDGELINE ARENA'},{k:'kart',at:[120,-1200],name:'MARIN DRIFT KARTS'},
+      {k:'market',at:[260,180],name:'MARIN MINI-JAPAN'}
+    ],
+    yb:[
+      {k:'tower',at:[0,-190],h:140,roof:true},{k:'sign',at:[0,-150],y:40,name:'ISLAND ROOFTOP'},
+      {k:'bridge',from:[-1800,-1700],to:[-1100,-2300],towers:[[-1600,-1870],[-1300,-2130]],col:'#c8402a'},
+      {k:'pyramid',at:[-1650,250],h:150},{k:'tower',at:[-1550,500],h:100},
+      {k:'crane',at:[1550,-250]},{k:'crane',at:[1650,-150]},{k:'crane',at:[1550,250]}
+    ]
+  };
+})();
+function buildLandmarks(T){
+  const r = T.route || {circuit:'bay'}, list = LANDMARKS[r.circuit] || [], sc = r.circuit === 'bay' ? 1.15 : r.circuit === 'yb' ? 1 : .8;
+  const out = [], col = h => typeof h === 'string' ? hex(h) : h;
+  const near = (x,z) => { let b = 0, d = Infinity; for (let i = 0; i < T.N; i += 2){ const q = (T.X[i]-x)**2+(T.Z[i]-z)**2; if (q < d){ d = q; b = i; } } return {i:b, d:Math.sqrt(d)}; };
+  const steel=[.42,.42,.5], dark=[.07,.07,.1], warm=[2.6,1.5,.5], white=[2.4,2.4,2.5];
+  for (const L of list){
+    const m = new Mesh(), P = ([x,z]) => [x*sc, z*sc], c = P(L.at || L.from), n = near(...c);
+    const ob = (cx,cz,y0,w,d,h,yaw,cc,mat=0) => { const ca=Math.cos(yaw), sa=Math.sin(yaw), q=(a,b,y)=>[cx+a*ca+b*sa,y,cz-a*sa+b*ca];
+      const f=(a0,b0,a1,b1)=>m.quad(q(a0,b0,y0),q(a1,b1,y0),q(a1,b1,y0+h),q(a0,b0,y0+h),cc,mat,mat===2?[[0,0],[2*w,0],[2*w,h],[0,h]]:undefined);
+      f(-w,d,w,d);f(w,d,w,-d);f(w,-d,-w,-d);f(-w,-d,-w,d);m.quad(q(-w,d,y0+h),q(w,d,y0+h),q(w,-d,y0+h),q(-w,-d,y0+h),cc,mat===2?0:mat); };
+    const cyl = (cx,cz,y0,r0,r1,h,cc,mat=0,sides=12) => { for (let k=0;k<sides;k++){ const a=k/sides*6.2832, b=(k+1)/sides*6.2832;
+      m.quad([cx+Math.cos(a)*r0,y0,cz+Math.sin(a)*r0],[cx+Math.cos(b)*r0,y0,cz+Math.sin(b)*r0],[cx+Math.cos(b)*r1,y0+h,cz+Math.sin(b)*r1],[cx+Math.cos(a)*r1,y0+h,cz+Math.sin(a)*r1],cc,mat); } };
+    const text = (t,cx,cz,y,size,yaw,cc) => { if (!t) return; const g = raster(t,16,false), w = g.w/16*size, ca=Math.cos(yaw), sa=Math.sin(yaw);
+      ob(cx,cz,y-size*.25,w/2+size*.3,.3,size*1.5,yaw,V.mul(cc,.05),1);
+      glyphs(m,t,16,(u,v)=>[cx+(w/2-u*size)*ca-.5*sa, y+size*1.1-v*size, cz-(w/2-u*size)*sa-.5*ca],cc,false); };
+    const [x,z] = c, y = (L.y ?? 0)*sc, yaw = L.yaw ?? 0, roadY = T.Y[n.i];
+    switch (L.k){
+      case 'pier': ob(x,z,-6,8,60,7.5,yaw,[.2,.18,.2]); ob(x,z,1.5,6,40,9,yaw,[.16,.16,.24],2); text(L.name,x+Math.sin(yaw)*-62,z+Math.cos(yaw)*-62,8,4.2,yaw,[2.8,1.6,.4]); break;
+      case 'pyramid': for (let k=0;k<10;k++){ const f=1-k/10; ob(x,z,-6+k*L.h/10,26*f+3,26*f+3,L.h/10,0,[.11,.12,.18],2); } ob(x,z,L.h,.6,.6,40,0,[2.6,.3,.2],1); break;
+      case 'tower': ob(x,z,-6,22,18,L.h,.2,[.09,.11,.17],2); if (L.roof){ ob(x,z,L.h,24,20,1.2,.2,[.4,.3,.6],1); for (const s of [-1,1]) ob(x+s*18,z,L.h+1.2,.3,18,1.1,.2,warm,1); } else ob(x,z,L.h,1,1,8,0,[2.4,.2,.15],1); break;
+      case 'bridge': { const [a,b] = [P(L.from),P(L.to)], len=Math.hypot(b[0]-a[0],b[1]-a[1]), yw=Math.atan2(b[0]-a[0],b[1]-a[1])+1.5708, cc=col(L.col), H=95*(L.tall||1);
+        ob((a[0]+b[0])/2,(a[1]+b[1])/2,40,len/2,12,3,yw,V.mul(cc,.45));
+        for (let k=0;k<=24;k++){ const f=k/24; ob(mix(a[0],b[0],f),mix(a[1],b[1],f),43,.8,13,.6,yw,warm,1); }
+        for (const t of L.towers){ const [tx,tz]=P(t); for (const s of [-1,1]) ob(tx+Math.cos(yw+1.57)*s*10,tz-Math.sin(yw+1.57)*s*10,-4,2.4,2.4,H,yw,cc); ob(tx,tz,H-8,2,12,3,yw,cc); ob(tx,tz,H,1,1,2,0,[3,.2,.1],1); }
+        break; }
+      case 'island': cyl(x,z,-8,L.r,L.r*.55,22,[.05,.09,.07]); cyl(x,z,14,L.r*.55,L.r*.2,14,[.04,.08,.06]); break;
+      case 'lighthouse': cyl(x,z,26,4,3,26,[.85,.85,.8]); ob(x,z,52,3.5,3.5,4,0,white,1); break;
+      case 'market': for (let k=0;k<8;k++){ const sx=x+(k%4-1.5)*14, sz=z+(k<4?-9:9); ob(sx,sz,roadY-1,5,4,3.5,0,[.16,.1,.12]); ob(sx,sz,roadY+2.5,5.6,4.6,.5,0,[[2.6,.5,.3],[2.6,1.8,.3],[.4,2,1.2],[2.2,.4,1.6]][k%4],1); }
+        for (let k=0;k<14;k++) ob(x+(k-6.5)*5,z,roadY+6+Math.sin(k)*.6,.5,.5,.8,0,warm,1); text(L.name,x,z-16,roadY+7,2.6,0,[2.4,1.2,.6]); break;
+      case 'lookout': ob(x,z,roadY-1,12,8,1,0,[.25,.25,.28]); for (let k=-2;k<=2;k++) ob(x+k*5,z-8,roadY,.15,.15,1.1,0,steel); ob(x,z-8,roadY+1,12,.12,.12,0,steel); text(L.name,x,z+8,roadY+3,2.2,0,[.4,1.9,2.6]); break;
+      case 'runway': { const [a,b]=[P(L.from),P(L.to)], len=Math.hypot(b[0]-a[0],b[1]-a[1]), yw=Math.atan2(b[0]-a[0],b[1]-a[1])+1.5708, mx=(a[0]+b[0])/2, mz=(a[1]+b[1])/2;
+        ob(mx,mz,-.4,len/2,30,.4,yw,[.12,.12,.14]); for (let k=0;k<=40;k++){ const f=k/40, px=mix(a[0],b[0],f), pz=mix(a[1],b[1],f); for (const s of [-1,1]) ob(px+Math.cos(yw)*0+Math.sin(yw)*s*30,pz+Math.cos(yw)*s*30,0,.6,.6,.5,0,k%5?white:[2.6,.2,.1],1); if(k%2) ob(px,pz,0,6,.5,.05,yw,[1,1,1],1); }
+        break; }
+      case 'plane': ob(x,z,4,32,3,4,yaw,[.85,.86,.9]); ob(x,z,5,6,22,.8,yaw,[.75,.76,.8]); ob(x-Math.sin(yaw)*28,z-Math.cos(yaw)*28,7,1,8,.6,yaw,[.75,.76,.8]); ob(x-Math.sin(yaw)*29,z-Math.cos(yaw)*29,8,3,.4,8,yaw,[.2,.3,.8]);
+        for (const s of [-1,1]) ob(x+Math.cos(yaw)*s*22,z-Math.sin(yaw)*s*22,5,.5,.5,.5,0,s>0?[.2,2.5,.3]:[2.5,.2,.2],1); break;
+      case 'ctower': cyl(x,z,-4,5,3,58,[.7,.72,.76]); cyl(x,z,54,8,10,8,[.3,1.2,1.6],1); break;
+      case 'dome': for (let k=0;k<7;k++){ const a0=k/7*1.5708, a1=(k+1)/7*1.5708; cyl(x,z,Math.sin(a0)*L.r*.55,Math.cos(a0)*L.r,Math.cos(a1)*L.r,(Math.sin(a1)-Math.sin(a0))*L.r*.55,k%2?[.12,.16,.3]:[.18,.24,.42],0,16); }
+        cyl(x,z,0,L.r*1.02,L.r*1.02,2,[.3,1.4,2.6],1,16); text(L.name,x,z+L.r+4,10,5,0,[.5,1.8,2.8]); break;
+      case 'kart': for (let k=0;k<24;k++){ const a=k/24*6.2832, b=(k+1)/24*6.2832, R1=[40,22], R2=[52,34], e=(t,R)=>[x+Math.cos(t)*R[0],roadY-.6,z+Math.sin(t)*R[1]];
+          m.quad(e(a,R1),e(b,R1),e(b,R2),e(a,R2),[1,1,1],3,[[0,0],[1,0],[1,1],[0,1]]); if (k%2) ob(...[e(a,R2)[0],e(a,R2)[2]],roadY-.6,.7,.7,.7,0,k%4===1?[1.8,.2,.1]:[1.6,1.6,1.6],k%4===1?1:0); }
+        text(L.name,x,z-40,roadY+4,3,0,[2.6,.6,1.4]); break;
+      case 'park': ob(x,z,-1,70,45,1,0,[.18,.16,.2]); for (let k=0;k<6;k++) ob(x-55+k*22,z-38,0,7,5,5,0,[.2,.12,.24]); for (let k=0;k<6;k++) ob(x-55+k*22,z-38,5,7.4,5.4,.5,0,[[2.6,.4,.9],[.4,1.6,2.6]][k%2],1);
+        text(L.name,x,z-48,9,4,0,[2.8,1.4,.4]); { const kx=x+20, kz=z+10; for (let k=0;k<16;k++){ const a=k/16*6.2832, b=(k+1)/16*6.2832, e=(t,R)=>[kx+Math.cos(t)*R*1.6,0,kz+Math.sin(t)*R]; m.quad(e(a,16),e(b,16),e(b,24),e(a,24),[1,1,1],3); } } break;
+      case 'meet': ob(x,z,-1,60,30,1,0,[.2,.2,.24]); for (let k=0;k<10;k++) ob(x-50+k*11,z,6,.3,.3,.3,0,white,1); for (let k=0;k<5;k++) ob(x-40+k*20,z,0,.2,.2,6,0,steel); text(L.name,x,z-32,7,3.4,0,[2.8,2.4,.6]); break;
+      case 'ship': ob(x,z,-2,L.len/2,L.len/9,6,yaw,[.82,.82,.86]); ob(x,z,4,L.len/2.6,L.len/11,L.len/18,yaw,[.9,.9,.92],2); for (let k=-4;k<=4;k++) ob(x+Math.sin(yaw)*k*L.len/10,z+Math.cos(yaw)*k*L.len/10,4.5,.6,L.len/9+.1,.4,yaw,warm,1); break;
+      case 'crane': { const cc=[.85,.32,.12]; for (const [u,v] of [[-9,-9],[9,-9],[-9,9],[9,9]]) ob(x+u,z+v,-4,.9,.9,40,0,cc); ob(x,z,36,11,11,2,0,cc); ob(x-30,z,40,48,1.4,2.4,0,cc); ob(x,z,40,1.5,1.5,22,0,cc); ob(x+16,z,61,1,1,1,0,[3,.2,.1],1); break; }
+      case 'drag': { const [a,b]=[P(L.from),P(L.to)], yw=Math.atan2(b[0]-a[0],b[1]-a[1])+1.5708, len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+        ob((a[0]+b[0])/2,(a[1]+b[1])/2,-.3,len/2,9,.3,yw,[.13,.13,.15]); for (let k=0;k<5;k++) ob(a[0],a[1]+k*.01,1+k*1.1,.5,.5,.5,0,k<3?[2.6,1.6,.2]:[.3,2.6,.4],1); text(L.name,a[0],a[1]-14,6,3,0,[2.6,.3,.2]); break; }
+      case 'diner': ob(x,z,roadY-2,16,9,7,0,[.85,.8,.72]); ob(x,z,roadY+4.8,16.4,9.4,.6,0,[.2,1.8,2.2],1); text(L.name,x,z-10,roadY+7,2.4,0,[2.8,.4,.6]); break;
+      case 'wheel': { const cc=col(L.col), R=L.r*sc; for (let k=0;k<20;k++){ const a=k/20*6.2832, b=(k+1)/20*6.2832, e=(t,r)=>[x+Math.cos(t)*r,R+6+Math.sin(t)*r,z];
+          m.quad(e(a,R),e(b,R),e(b,R+1),e(a,R+1),V.mul(cc,2),1); if (k%2===0) m.quad(e(a,.4),e(a+.03,.4),e(a+.03,R),e(a,R),V.mul(cc,.8),1); }
+        ob(x-R*.5,z,0,.8,.8,R+6,0,steel); ob(x+R*.5,z,0,.8,.8,R+6,0,steel); break; }
+      case 'stack': cyl(x,z,-4,6,4,70,[.3,.28,.3]); ob(x,z,66,4,4,1,0,[2.6,.2,.1],1); break;
+      case 'cellhouse': ob(x,z,26,22,9,9,.3,[.62,.6,.55],2); ob(x,z,35,22.4,9.4,.6,.3,[.3,.3,.3]); text(L.name,x,z+12,38,3,0,[2.4,2.2,1.8]); break;
+      case 'stub': { const ca=Math.sin(yaw), cb=Math.cos(yaw), ry=roadY-.4; ob(x,z,ry-.3,4.5,40,.3,yaw,[.13,.13,.15]); for (let k=-2;k<=2;k++) ob(x+Math.cos(yaw)*k*1.8-ca*38,z-Math.sin(yaw)*k*1.8-cb*38,ry,.8,.25,1.1,yaw,k%2?[2.6,.9,.1]:[2.4,2.4,2.4],1);
+        text(L.name,x-ca*40,z-cb*40,ry+3,1.8,yaw,[2.8,.7,.1]); break; }
+      case 'sign': text(L.name,x,z,y,4,0,[2.8,.8,1.8]); break;
+    }
+    if (m.d.length) out.push({s:n.i*T.ds, mesh:m, landmark:L.k});
+  }
+  return out;
 }
 
 // ---------- cars ----------

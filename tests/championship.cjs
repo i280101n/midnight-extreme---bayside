@@ -9,7 +9,7 @@ for (const stage of [undefined,-1,8,3.5,'7',NaN]) {
 }
 let s = C.restore();
 let cp = 0;
-for (const id of ['sf','daly','marin','sf','daly','marin','bay']) {
+for (const id of ['sf-pier','daly','marin','sf','yb','marin-summit','bay']) {
   const before = JSON.stringify(s);
   const {limit,drift} = C.target(s);
   assert(C.canStart(s,id));

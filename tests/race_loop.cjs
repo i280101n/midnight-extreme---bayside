@@ -135,7 +135,7 @@ console.log('PASS: unforced assisted bot race completed in', Math.round(frames/1
 
 g.goGarage();
 selectTab('rivals');
-for (const id of ['bay','sf','daly','marin']){
+for (const id of Object.keys(run('Track.routes'))){
   action('lap',id);
   assert.equal(g.lap.id,id);
   const trial=g.lap;
@@ -157,7 +157,7 @@ console.log('PASS lap timing, record persistence and legacy saves');
 const bank=g.G.cp;
 action('event','bay');
 assert.equal(g.lap,null,'Finale remains locked');
-action('event','sf');
+action('event','sf-pier');
 assert.equal(g.lap.event,true);
 while (g.lap && g.lap.time<200) g.step(1/120);
 assert.equal(g.G.series.stage,1);

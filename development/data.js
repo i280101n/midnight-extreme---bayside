@@ -67,11 +67,11 @@ const PLATFORM = {FR:'Front engine, rear drive', FF:'Front engine, front drive',
 const TEAMS = [
   {name:'Lotus Crew',      region:'Bayside', color:'#c77bff', cars:['tanuki','adler','koi','lantern'], tier:0, cp:1500,
    members:['Hannah','Kay','Sora','Akari'], leader:['Mika','kestrel']},
-  {name:'Southgate Slide', region:'Westline Loop', color:'#ff7a3c', cars:['lantern','marlow','button','magpie'], tier:1, cp:2600,
+  {name:'Southgate Slide', region:'Silicon Techville', color:'#ff7a3c', cars:['lantern','marlow','button','magpie'], tier:1, cp:2600,
    members:['Sideways','Chalkdust','Kickback','Mister Opposite'], leader:['Rin','dorado']},
-  {name:'Tunnel Ghosts',   region:'Sunstripe Coast', color:'#7be0c3', cars:['koi','granite','mako','heron'], tier:2, cp:4400,
+  {name:'Tunnel Ghosts',   region:'East Bay', color:'#7be0c3', cars:['koi','granite','mako','heron'], tier:2, cp:4400,
    members:['Echo Nine','Tile Runner','No Reflection','Cold Exhaust'], leader:['Nim','boulder']},
-  {name:'Harbor Kings',    region:'Island', color:'#f4cf4d', cars:['comet','bison','regent','ronin'], tier:2, cp:6400,
+  {name:'Harbor Kings',    region:'Marin', color:'#f4cf4d', cars:['comet','bison','regent','ronin'], tier:2, cp:6400,
    members:['Anchor','Night Ferry','Rust Crown','Pier Pressure'], leader:['Junior','granite']},
   {name:'Red Typhoon',     region:'River City', color:'#ff5468', cars:['adler','falke','strasse','comet'], tier:3, cp:8800,
    members:['Plum Rain','Jade Clutch','Static','Ninety Bends'], leader:['Redline','falke']},
@@ -231,3 +231,51 @@ const BaysideDynamics = Object.freeze({
   }
 });
 
+
+// Bayside regions. Each region has its own feel, its own home base (loaded from
+// an exit on the loop), its own food, views, boss and exclusive gear. Shop items,
+// gachapon pools and unlocks carry a region id; empty lists are filled in later.
+// Names here are original. Real place names describe the setting only.
+const REGIONS = [
+  {id:'sf', name:'San Francisco', feel:'Waterfront piers, tight streets and hills, city lights by the Bay Bridge.',
+   hub:{route:'hub-sf', name:'Bayside Pier Park', theme:'Pier-side mini park with go-karts, arcade lights and the crew home base.', exit:12,
+     food:['Pier Crab Boil','Mission Taqueria'], shops:['Bayside Merch Pier','Pier Park Gachapon','Corner Store']},
+   views:['Bay Bridge from the pier park','Embarcadero piers at night'], circuit:'sf', boss:null,
+   exclusive:{gear:[], gacha:[], unlocks:[]}},
+  {id:'daly', name:'Daly City · South City', feel:'Residential turns, Top of the Hill, garage meets.',
+   hub:{route:'hub-daly', name:'Westlake Night Market', theme:'Night market and garage meet on the ridge.', exit:22,
+     food:['Lola’s Ihaw-Ihaw Street Grill','Westlake Turon Cart','Kanto Fusion Tacos'], shops:['Westlake Garage Parts','Night Market Gachapon']},
+   views:['Top of the Hill lookout over the city'], circuit:'sf', boss:null,
+   exclusive:{gear:[], gacha:[], unlocks:[]}},
+  {id:'techville', name:'Silicon Techville', feel:'Wealthy tech district, airport, exotic-car culture.',
+   hub:{route:'hub-sfo', name:'Runway Row', theme:'Big upscale meet by the runway, parked airliner, aviation kart track.', exit:31, exotics:true,
+     food:['Terminal Coffee Lab'], shops:['Digital Tuning Studio','Runway Row Gachapon','Killer Whales Team Store']},
+   views:['Techville hill lookout','SFO waterfront with the Killer Whales Ice Dome'], arena:'Killer Whales Ice Dome (hockey)', boss:'t1L', // Rin
+   exclusive:{gear:[], gacha:[], unlocks:[]}},
+  {id:'eastbay', name:'East Bay', feel:'Warehouses, port cranes, drag racing and the Oakland Hills.',
+   hub:{route:'hub-eastbay', name:'Shipyard Diner and Strip', theme:'Old school diner beside a drag strip at the shipyard.', exit:48,
+     food:['Shipyard Diner'], shops:['Strip Speed Shop','Shipyard Gachapon']},
+   views:['Port cranes from the drag strip','Oakland Hills run'], boss:'t2L', // Nim, muscle car
+   exclusive:{gear:[], gacha:[], unlocks:[]}},
+  {id:'delta', name:'Richmond · Vallejo', feel:'Industry, the Delta waterfront and the theme park.',
+   hub:{route:'hub-delta', name:'Delta Docks', theme:'Waterfront docks with bayou-style food and the Carquinez Thrill Park lights.', exit:63,
+     food:['Delta Catfish Shack','Crawdad Boil Dock'], shops:['Dockside Garage','Delta Gachapon']},
+   views:['Carquinez Thrill Park wheels across the water'], boss:'t0L', // Mika, the mechanic sister
+   exclusive:{gear:[], gacha:[], unlocks:[]}},
+  {id:'marin', name:'Marin', feel:'A mini Japan of drift culture: mountain passes, hairpins, touge nights.',
+   hub:{route:'hub-marin', name:'Mini-Japan Touge', theme:'Japanese drift-culture town: lantern street, touge kart run, drift karts.', exit:71,
+     food:['Ridge Ramen Stand','Touge Tea House'], shops:['Ridge Drift Works','Mini-Japan Gachapon','Ridgeline Arena Store']},
+   views:['Gate Overlook above the Golden Gate Bridge'], circuit:'marin', arena:'Ridgeline Arena (basketball)', boss:'t3L', // Junior, all-wheel drive
+   exclusive:{gear:[], gacha:[], unlocks:[]}},
+  {id:'yb', name:'Yerba Buena Island', feel:'The Bay Bridge crossing, precision driving, every bridge in view.',
+   hub:{route:'hub-yb', name:'Rooftop Garage', theme:'Your own base: king of the bay. The high-rise is your apartment; drive in, the garage lift takes the car to the roof, where a coaster-style drift-kart track and a view of every bridge wait.', exit:null,
+     food:['Rooftop Noodle Bar'], shops:['Island Gachapon']},
+   views:['Rooftop view of all the bridges'], circuit:'yb', boss:null,
+   exclusive:{gear:[], gacha:[], unlocks:[]}}
+];
+// Roads drawn on the world map beyond the loop. Closed for now; each is a future expansion.
+const FUTURE_ROADS = [
+  {id:'pch', from:'daly', name:'Pacific Coast Highway', to:'Coast run south'},
+  {id:'north', from:'marin', name:'North road', to:'A dedicated speedway up north'},
+  {id:'i5', from:'eastbay', name:'I-5 south past the Caldecott', to:'A standalone LA city'}
+];

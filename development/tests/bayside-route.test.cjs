@@ -6,20 +6,24 @@ const Track=vm.runInNewContext('const mix=(a,b,t)=>a+(b-a)*t;\n'+source.slice(st
 const assert = require('node:assert/strict');
 for (const id of Object.keys(Track.names)) {
   const T = Track.make(id);
+  assert.equal(T.id,id);
   if (id === 'bay') {
-    assert(T.L > 12500 && T.L < 13500);
-    assert.equal(T.zone.bridge.length,4);
-    const [west,east]=T.zone.bridge;
-    assert.deepEqual([...T.zone.island],[west[1],east[0]]);
-    const mid=(west[1]+east[0])/2;
-    assert.equal(T.district(mid),'YERBA BUENA ISLAND');
-    assert(!T.inZ(mid,'bridge'));
-    for (const [a,b] of T.zone.bridge) assert(T.inZ((a+b)/2,'bridge'));
+    // Approved ring: Golden Gate, Richmond–San Rafael and San Mateo bridges; no Crissy Field.
+    assert(T.L > 12500 && T.L < 15000);
+    assert.equal(T.zone.bridge.length,3);
+    for (const name of ['SAN FRANCISCO','DALY CITY · SOUTH CITY','SILICON TECHVILLE · SFO','SILICON EXPRESSWAY','SAN MATEO BRIDGE','EAST BAY','CALDECOTT TUNNEL','VALLEJO · DELTA','RICHMOND','RICHMOND–SAN RAFAEL','MARIN COUNTY','GOLDEN GATE BRIDGE'])
+      assert(T.regions.some(([,n]) => n === name), name);
+    assert(!T.regions.some(([,n]) => /CRISSY/.test(n)));
+    assert.equal(T.EXITS.filter(e => e.hub).length,6);
+    for (const e of T.EXITS) if (e.hub) assert(Track.routes[e.hub]?.hub, e.hub);
+  } else assert.equal(T.EXITS.length,0);
+  if (id.startsWith('yb') && !id.startsWith('yb-island')) {
+    assert(T.zone.bridge.length >= 2);
+    assert(T.zone.tunnel.length >= 1);
   }
-  if (id==='daly') {
-    assert.equal(T.zone.bridge.length,1);
-    assert(T.regions.some(([,name]) => name.includes('SFO')));
-  }
+  if (T.route.hub) assert(T.W < 4);
+  // Reverse runs use the same road backwards.
+  if (id.endsWith('-rev')) assert(Math.abs(Track.make(id.slice(0,-4)).L - T.L) < 1);
   T.regions.forEach(([start,label],i)=>{
     const end=T.regions[i+1]?.[0] ?? T.L;
     assert(start>=0 && start<end);

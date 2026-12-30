@@ -8,6 +8,7 @@ const Wardrobe = (() => {
     {id:'copper', slot:'hair', name:'Copper', colour:'#c34431'},
     {id:'ice', slot:'hair', name:'Ice', colour:'#b7daef'},
     {id:'port', slot:'jacket', name:'Port blue', colour:'#3257b7'},
+    // Shop items may carry region:'sf' (see REGIONS) to be sold only at that region's home base.
     {id:'flare', slot:'jacket', name:'Flare', colour:'#da2345', price:300},
     {id:'tide', slot:'jacket', name:'High tide', colour:'#008d87', price:450},
     {id:'champ', slot:'jacket', name:'Champion jacket', colour:'#e99620', award:true},

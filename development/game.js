@@ -83,9 +83,9 @@ function populate(dt){
   if (mode === 'story') return;
   others = others.filter(e => { if (battle && e === battle.e) return true; const d = T.diff(e.s, p.s); return d > (e.hunt ? -400 : -170) && d < 760 && !e.gone; });
   let n = 0, rv = 0; for (const e of others) e.kind === 'rival' ? rv++ : n++;
-  const want = battle ? 10 : 13;
+  const want = T.route?.hub ? 0 : battle ? 10 : 13;
   while (n < want){ const d = mode === 'warm' ? 60+Math.random()*640 : 420+Math.random()*320; const s = p.s + d; if (others.some(e => Math.abs(T.diff(e.s, s)) < 14)) { n++; continue; } addTraffic(s); n++; }
-  if (lap || battle || mode !== 'drive') return;
+  if (lap || battle || mode !== 'drive' || T.route?.hub) return;
   spawnT -= dt; hunterT -= dt;
   const out = id => others.some(e => e.r && e.r.id === id), pool = RIVALS.filter(r => available(G, r) && !out(r.id));
   if (hunterT < 0){ hunterT = 45 + Math.random()*40; const big = pool.filter(r => (r.leader || r.wander) && !G.beat[r.id]); if (big.length){ const r = big[Math.floor(Math.random()*big.length)]; addRival(r, p.s - 160, p.v + 9, true); say(r.boss ? 'Something fast is coming up behind you.' : 'Bright lights in your mirror.', 3); } }
@@ -223,6 +223,7 @@ function playerStep(dt){
   const work = .025*((p.frontSpin||0)+(p.rearSpin||0)) + scrub*scrub*.045 + Math.abs(p.acc)*.0022 + v*.00022; p.tt = clamp(p.tt + (work*wx.heat*S.heat*(1 - .25*Math.min(1, perk('heat'))) - (p.tt - wx.air)*(.05 + v*.0006))*dt, 0, 1.3);
   const lim = T.W - (BODY[G.car].g[1]/2) - .05;
   const rp = p.x > lim-.1 && T.ramp(Math.floor(p.s/T.ds)); if (rp && rp.e.n === 15 && rp.q > 8 && rp.open && mode === 'drive' && !lap && !battle && !window.__sim && inp.steer > .05){ p.x = lim; setTimeout(goMeet, 0); return; }
+  if (rp && rp.e.hub && rp.q > 8 && rp.open && mode === 'drive' && !lap && !battle && !window.__sim && inp.steer > .05){ const hub = rp.e.hub; p.x = lim; setTimeout(() => { goDrive(false, hub); say(T.names[hub]+' · Pause and quit to return',3); }, 0); return; }
   if (Math.abs(p.x) > lim){ const im = Math.max(0, p.v*Math.sin(p.h)*Math.sign(p.x)); p.x = Math.sign(p.x)*lim;
     if (im > 1.2 && p.hitT <= 0){ hurt(p, 3 + im*1.9); p.hitT = .5; thump(im/9); p.v *= 1 - Math.min(.45, im*.035); sparks = .4; } else { p.v = Math.max(0,p.v-5*dt); hurt(p, 5*dt); sparks = Math.max(sparks, .12); }
     p.h = -p.h*.3; }
@@ -691,9 +692,9 @@ function draw(){
     [['low','Ride height','Factory','Slammed'],['camber','Wheel tilt','Upright','Stanced']].map(([k,n,a,b]) => `<label class="set" for="v-${k}"><span>${n}<output>${v[k]||0}</output></span><input type="range" id="v-${k}" data-vis="${k}" min="0" max="5" step="1" value="${v[k]||0}"><small><span>${a}</span><span>${b}</span></small></label>`).join('') + '<p>Lower is sharper but rides rough. A little tilt helps turn-in. Too much costs grip and launch.</p>'; }
   if (tab === 'crew'){ const can = RIVALS.filter(r => r.who && r.who.perk); h = `<label class="tname" for="team">Crew name<input id="team" maxlength="18" value="${esc(G.team)}" autocomplete="off"></label><p>Bayside is home. Beat every region’s crew, one leader at a time. Three drivers can ride with you, and each one helps in their own way.</p><ol class="regions">${TEAMS.map((t,i) => `<li ${G.beat[`t${i}L`] ? 'data-won' : ''} style="--c:${t.color};background-image:linear-gradient(90deg,#0a0713ee 20%,#0a071366),url(art/region${REGION_ART[i]}.webp)"><b>${t.region}</b> ${G.beat[`t${i}L`] ? 'taken' : RIVALS.filter(r => r.team === i && G.beat[r.id]).length + ' of 5 beaten'}</li>`).join('')}</ol>` + can.map(r => { const b = G.beat[r.id], c = G.crew.includes(r.id); return `<article class="drv" ${b ? '' : 'data-lock'}>${pic(r, b ? 'laugh' : 'smirk')}<div><h3>${r.who.n}</h3><small>${r.who.role}. ${PERKS[r.who.perk]}</small><p>${r.who.bio}</p><button data-act="crew" data-id="${r.id}" ${!b || (!c && G.crew.length > 2) ? 'disabled' : ''}>${!b ? 'Beat them first' : c ? 'Riding with you. Bench' : G.crew.length > 2 ? 'Crew is full' : 'Add to crew'}</button></div></article>`; }).join(''); }
   if (tab === 'crew') h = Wardrobe.menu(G) + h;
-  if (tab === 'rivals') h = Championship.menu(G.series) + `<section class="sty"><h3>Time trials · One lap</h3><div>
-    ${Object.entries(T.names).map(([id,name])=>`<button style="min-height:44px" data-act="lap" data-id="${id}">${name} · ${G.best[id]?G.best[id].toFixed(2)+' s':'Start'}</button>`).join('')}
-    </div></section><p>${Object.keys(G.beat).length} of ${RIVALS.length} beaten. ${G.wins} wins, ${G.losses} losses, ${Math.round(G.km)} km driven.</p>` + TEAMS.map((t,i) => `<section class="team"><h3 style="--c:${t.color}">${t.region}: ${t.name}</h3>${RIVALS.filter(r => r.team === i).map(row).join('')}</section>`).join('') + `<section class="team"><h3 style="--c:#e9e4d4">Wanderers</h3>${RIVALS.filter(r => r.wander).map(row).join('')}</section>`;
+  if (tab === 'rivals') h = Championship.menu(G.series) + `<section class="sty"><h3>Time trials · One lap</h3><p>Each region is one circuit. Its shorter tracks reuse the same roads, and every track also runs in reverse.</p>
+    ${[...new Set(Object.values(T.routes).map(r => r.region))].map(region => `<h4>${region}</h4><div>${Object.values(T.routes).filter(r => r.region === region).map(r => `<button style="min-height:44px" data-act="lap" data-id="${r.id}">${r.name} · ${G.best[r.id]?G.best[r.id].toFixed(2)+' s':'Start'}</button>`).join('')}</div>`).join('')}
+    </section><p>${Object.keys(G.beat).length} of ${RIVALS.length} beaten. ${G.wins} wins, ${G.losses} losses, ${Math.round(G.km)} km driven.</p>` + TEAMS.map((t,i) => `<section class="team"><h3 style="--c:${t.color}">${t.region}: ${t.name}</h3>${RIVALS.filter(r => r.team === i).map(row).join('')}</section>`).join('') + `<section class="team"><h3 style="--c:#e9e4d4">Wanderers</h3>${RIVALS.filter(r => r.wander).map(row).join('')}</section>`;
   if (tab === 'options'){ h = '<div id="gopts"></div><p>The game saves by itself in this browser. To move your save, copy this code and load it on the other device.</p><textarea id="code" rows="3" spellcheck="false" aria-label="Save code">' + btoa(unescape(encodeURIComponent(JSON.stringify(G)))) + '</textarea><div class="row"><button data-act="copy">Copy code</button><button data-act="load">Load code</button></div><p class="keys">Keyboard: arrows or WASD to drive, Space to flash, C for camera, Z and X to shift, P to pause.</p><button data-act="wipe" class="quiet">Erase my save</button>'; }
   $('panel').innerHTML = h; if (tab === 'options') opts('gopts'); dyno();
 }
