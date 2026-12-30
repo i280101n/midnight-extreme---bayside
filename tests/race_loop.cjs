@@ -10,7 +10,7 @@ const canvas = new Proxy({}, {get:()=>noop});
 function element(id) {
   if (!elements.has(id)) elements.set(id, {
     id, innerHTML:'', style:{}, dataset:{}, hidden:false, listeners:{},
-    scrollTop:0, clientWidth:300, clientHeight:200,
+    insertAdjacentHTML:noop, scrollTop:0, clientWidth:300, clientHeight:200,
     addEventListener(type,fn){ (this.listeners[type] ??= []).push(fn); },
     querySelectorAll:()=>[], setAttribute:noop, getContext:()=>canvas
   });
@@ -132,3 +132,15 @@ while(g.battle&&frames<14400){
 }
 assert.equal(g.battle,null,'Bot-driven battle completes without forced separation');
 console.log('PASS: unforced assisted bot race completed in', Math.round(frames/120), 'seconds of simulation');
+
+g.goGarage();
+selectTab('rivals');
+for (const id of ['bay','sf','daly','marin']){
+  action('lap',id);
+  assert.equal(g.lap.id,id);
+  const trial=g.lap;
+  while(g.lap && trial.time<600) g.step(1/120);
+  assert.equal(g.lap,null);
+  assert.equal(g.G.best[id],trial.time);
+  console.log(id,Math.round(run('Track.L')),trial.time.toFixed(2));
+}

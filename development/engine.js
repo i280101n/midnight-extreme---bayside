@@ -40,9 +40,16 @@ class Mesh {
 
 // ---------- the loop ----------
 const Track = (() => {
+  const names = {bay:'Bayside', sf:'San Francisco', daly:'Daly City', marin:'Marin'};
+  function make(id){
+  const local = {
+    sf:[[0,0,14],[600,0,14],[1200,0,17],[1560,-210,20],[1560,-600,21],[1250,-750,22],[860,-750,19],[650,-1040,16],[100,-1040,14],[-180,-780,14],[-180,-240,14]],
+    daly:[[0,0,20],[580,0,34],[1200,0,46],[1520,-290,56],[1240,-520,68],[820,-400,78],[510,-690,63],[30,-770,44],[-340,-470,29],[-240,-90,21]],
+    marin:[[0,0,20],[520,0,40],[980,0,59],[1210,-170,71],[960,-350,84],[580,-300,98],[400,-490,104],[710,-690,91],[1120,-690,75],[1320,-920,59],[920,-1110,43],[350,-970,29],[-190,-760,20],[-340,-330,17]]
+  };
   // Compact fictional Bay loop. Control points: [east, north, elevation] in provisional metres.
   // SF -> Bay Bridge -> Pill Hill/Caldecott -> East Bay return -> Richmond crossing -> Marin -> Golden Gate -> SF.
-  const control=[[0,0,14],[650,0,14],[1300,0,16],[2000,0,23],[2750,0,23],[3400,-40,18],[4050,-90,20],[4550,-100,25],[4780,-280,33],[4590,-540,52],[4260,-560,62],[4070,-780,80],[4300,-970,83],[4070,-1160,70],[3600,-1180,44],[3000,-1250,25],[2350,-1450,22],[1700,-1600,22],[1000,-1750,30],[500,-1850,52],[150,-1800,73],[0,-1650,89],[250,-1500,98],[350,-1360,100],[100,-1220,85],[-180,-1320,77],[-360,-1190,61],[-120,-1020,53],[0,-860,39],[-260,-730,27],[-420,-500,24],[-350,-250,18],[-180,-60,14]],raw=[],steps=160,scale=.8;
+  const control=local[id] || [[0,0,14],[650,0,14],[1300,0,16],[2000,0,23],[2750,0,23],[3400,-40,18],[4050,-90,20],[4550,-100,25],[4780,-280,33],[4590,-540,52],[4260,-560,62],[4070,-780,80],[4300,-970,83],[4070,-1160,70],[3600,-1180,44],[3000,-1250,25],[2350,-1450,22],[1700,-1600,22],[1000,-1750,30],[500,-1850,52],[150,-1800,73],[0,-1650,89],[250,-1500,98],[350,-1360,100],[100,-1220,85],[-180,-1320,77],[-360,-1190,61],[-120,-1020,53],[0,-860,39],[-260,-730,27],[-420,-500,24],[-350,-250,18],[-180,-60,14]],raw=[],steps=160,scale=local[id] ? .8 : .94;
   const M=control.length*steps;
   for(let k=0;k<control.length;k++){
     const [a,b,c,d]=[-1,0,1,2].map(j=>control[(k+j+control.length)%control.length]);
@@ -59,10 +66,10 @@ const Track = (() => {
   const w=i=>(i%N+N)%N,wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
   for(let i=0;i<N;i++){A[i]=Math.atan2(X[w(i+1)]-X[w(i-1)],Z[w(i+1)]-Z[w(i-1)]);G[i]=(Y[w(i+1)]-Y[w(i-1)])/(2*ds)}
   for(let i=0;i<N;i++)K[i]=-wrapA(A[w(i+2)]-A[w(i-2)])/(4*ds); // positive = right-hand bend
-  const zone={tunnel:[mark(6),mark(7)],bridge:[[mark(3),mark(4)],[mark(16),mark(17)],[mark(29),mark(30)]],marin:[mark(19),mark(29)],caldecott:[mark(7),mark(14)]};
+  const zone=local[id] ? {bridge:[], ...(id==="marin" ? {marin:[0,L]} : {})} : {tunnel:[mark(6),mark(7)],bridge:[[mark(3),mark(4)],[mark(16),mark(17)],[mark(29),mark(30)]],marin:[mark(19),mark(29)],caldecott:[mark(7),mark(14)]};
   const range=(s,z)=>{const q=zone[z];if(!q)return null;return (Array.isArray(q[0])?q:[q]).find(([a,b])=>s>=a&&s<b)||null};
   const inZ=(s,z)=>!!range(s,z);
-  const district=s=>{s=mod(s);return inZ(s,'marin')?'MARIN DRIFT':inZ(s,'caldecott')?'CALDECOTT HILLS':inZ(s,'tunnel')?'CALDECOTT TUNNEL':inZ(s,'bridge')?'BAY CROSSING':s<mark(3)||s>=mark(30)?'SAN FRANCISCO':'EAST BAY'};
+  const district=s=>{if(local[id]) return names[id];s=mod(s);return inZ(s,'marin')?'MARIN DRIFT':inZ(s,'caldecott')?'CALDECOTT HILLS':inZ(s,'tunnel')?'CALDECOTT TUNNEL':inZ(s,'bridge')?'BAY CROSSING':s<mark(3)||s>=mark(30)?'SAN FRANCISCO':'EAST BAY'};
   const mod=s=>((s%L)+L)%L, diff=(a,b)=>{let d=mod(a-b);return d>L/2?d-L:d};
   function at(s,x=0,y=0){s=mod(s);const f=s/ds,i=Math.floor(f)%N,j=(i+1)%N,t=f-Math.floor(f),a=A[i]+wrapA(A[j]-A[i])*t;
     return{p:[mix(X[i],X[j],t)-Math.cos(a)*x,mix(Y[i],Y[j],t)+y,mix(Z[i],Z[j],t)+Math.sin(a)*x],a,g:mix(G[i],G[j],t)}}
@@ -71,7 +78,9 @@ const Track = (() => {
   // exits on the right: how far the ramp has moved away from the outer lane, by road sample
   const EXITS=[{n:12,name:'Pier 9',i:Math.round(220/ds)},{n:14,name:'Warehouse',i:Math.round(665/ds)},{n:15,name:'Roof Meet',i:Math.round(1110/ds)}],ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*u*(10+u*(-15+6*u))};
   const ramp=i=>{for(const e of EXITS){const q=w(i-e.i+30);if(q<=96){const c=5.25+.94*ease(q/30)+14*(q/60)**2;return{e,q,c,out:Math.max(8,c+2.35+1.2*ease(q/20)),in:c-2.7,open:c-2.7<8.15,y:-.0009*Math.max(0,q-34)**2}}}return null};
-  return{L,N,ds,X,Y,Z,A,K,at,curv,mod,diff,lamp,zone,inZ,range,district,W:7.6,EXITS,ramp};
+  return{id,names,make,L,N,ds,X,Y,Z,A,K,at,curv,mod,diff,lamp,zone,inZ,range,district,W:7.6,EXITS,ramp};
+  }
+  return make('bay');
 })();
 
 // Real lettering on signs: draw the word small, then turn the lit pixels into merged rectangles.
@@ -155,7 +164,7 @@ function buildWorld(){
       const mi=T.mod(e.i*T.ds-i*T.ds)/1609,txt=mi<.36?'1/4 MILE':mi<.65?'1/2 MILE':mi<1.4?'1 MILE':Math.round(mi)+' MILES';
       board(4.4,5,2.9,[['EXIT '+e.n,26,.62,2.78],[e.name,28,.95,2.05],[txt,26,.62,.95]]);if(!tun)board(-3.4,6.2,1.7,[['BAYSIDE LOOP',30,.78,1.45]])};
     for(const e of T.EXITS)if(e.i-34>=c&&e.i-34<c+per)gantry(e.i-34,'here',e);
-    if([2,7,12,17,22,32,35,43].includes(c/per)){const i=c+12,e=T.EXITS.find(e=>e.i>i+40)||T.EXITS[0];gantry(i,e.i-i>650||e.i<i?'loop':'far',e)}
+    if(c+12<T.N&&[2,7,12,17,22,32,35,43].includes(c/per)){const i=c+12,e=T.EXITS.find(e=>e.i>i+40)||T.EXITS[0];gantry(i,e.i-i>650||e.i<i?'loop':'far',e)}
     if(br&&c/per===29)gantry(c+8,'loop');
     if(br){const a=P(c,W+1),y=.4;for(const side of[1,-1])m.quad(P(c,side>0?W+3:-W-26,-a[1]+y),P(c,side*900,-a[1]+y),P(c+per,side*900,-a[1]+y),P(c+per,side>0?W+3:-W-26,-a[1]+y),[.03,.035,.06],7)}
     if(false){const o=P(c+20,-W-95),Ht=125,r=y=>15*Math.pow(1-y/Ht,1.8)+.7,or=[2.3,.62,.14],wh=[1.9,1.8,1.6];for(let y=0;y<Ht;y+=6.25){const y1=y+6.25,a=r(y),b=r(y1),cc=Math.floor(y/25)%2?wh:or,t=.35;

@@ -77,7 +77,7 @@ with sync_playwright() as w:
  g.goDrive(false);
  if(g.mode!=="drive")throw Error("Camera test requires drive mode");
  for(const [zone,cam,wet] of [["bridge",0,1],["bridge",1,1],["tunnel",1,0]]){
-   g.p.s=Track.zone[zone][0]+60; g.G.opts.cam=cam; g.wx.wet=wet;
+   g.p.s=(zone==="bridge"?Track.zone.bridge[0][0]:Track.zone.tunnel[0])+60; g.G.opts.cam=cam; g.wx.wet=wet;
    g.render(); g.drawHud();
    const bounds=canvas.getBoundingClientRect();
    const dpr=Math.min(devicePixelRatio||1,2,navigator.maxTouchPoints?Math.sqrt(1100000/Math.max(1,bounds.width*bounds.height)):2);

@@ -23,7 +23,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server, sy
         result = p.evaluate("""scene=>{
           const g=__g, c=document.querySelector('#gl'), gl=c.getContext('webgl');
           if(scene!=='duel'){
-            const s=scene==='pier'?(Track.EXITS[0].i-40)*Track.ds:Track.zone[scene][0]+(scene==='bridge'?-55:130);
+            const s=scene==='pier'?(Track.EXITS[0].i-40)*Track.ds:(scene==="bridge"?Track.zone.bridge[0][0]:Track.zone.tunnel[0])+(scene==='bridge'?-55:130);
             if(g.battle)g.goGarage();
             g.p.s=s; g.goDrive(false);
             const car=g.others.find(e=>e.kind==='traffic'&&!e.truck&&!e.cop);
@@ -44,7 +44,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server, sy
     print('Software renderer timings (ms, includes synchronous readback)')
     print(p.evaluate("""()=>{
       const g=__g,gl=document.getElementById('gl').getContext('webgl');
-      g.G.opts.cam=0;g.p.s=Track.zone.bridge[0]+180;
+      g.G.opts.cam=0;g.p.s=Track.zone.bridge[0][0]+180;
       return [false,true].map(economy=>{
         g.G.opts.economy=economy;
         const samples=[],pixel=new Uint8Array(4);

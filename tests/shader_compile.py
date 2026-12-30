@@ -5,7 +5,10 @@ import ctypes as c, os, re
 from pathlib import Path
 os.environ.setdefault('EGL_PLATFORM', 'surfaceless')
 egl = c.CDLL('libEGL.so.1')
-gl = c.CDLL('libGLESv2.so.2')
+try:
+    gl = c.CDLL('libGLESv2.so.2')
+except OSError:
+    gl = c.CDLL('libGL.so.1')  # GLVND dispatch for the same EGL ES context
 P,I,U,S,B = c.c_void_p,c.c_int,c.c_uint,c.c_char_p,c.c_ubyte
 def fn(lib, name, restype, *args):
     f=getattr(lib,name); f.restype=restype; f.argtypes=args; return f
