@@ -66,10 +66,47 @@ const Track = (() => {
   const w=i=>(i%N+N)%N,wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
   for(let i=0;i<N;i++){A[i]=Math.atan2(X[w(i+1)]-X[w(i-1)],Z[w(i+1)]-Z[w(i-1)]);G[i]=(Y[w(i+1)]-Y[w(i-1)])/(2*ds)}
   for(let i=0;i<N;i++)K[i]=-wrapA(A[w(i+2)]-A[w(i-2)])/(4*ds); // positive = right-hand bend
-  const zone=local[id] ? {bridge:[], ...(id==="marin" ? {marin:[0,L]} : {})} : {tunnel:[mark(6),mark(7)],bridge:[[mark(3),mark(4)],[mark(16),mark(17)],[mark(29),mark(30)]],marin:[mark(19),mark(29)],caldecott:[mark(7),mark(14)]};
+  // District starts measured along the road. Bridge spans use the same
+  // boundaries as the overhead signs and checkpoint readouts.
+  const regions = {
+    bay:[
+      [0,'SAN FRANCISCO'],
+      [mark(3)-350,'BAY BRIDGE','bridge'],
+      [mark(3)+95,'YERBA BUENA ISLAND','island'],
+      [mark(3)+325,'BAY BRIDGE','bridge'],
+      [mark(4)+200,'EAST BAY'],
+      [mark(6),'CALDECOTT TUNNEL','tunnel'],
+      [mark(7),'CALDECOTT HILLS','caldecott'],
+      [mark(14),'VALLEJO'],
+      [mark(15),'RICHMOND'],
+      [mark(16),'RICHMOND–SAN RAFAEL','bridge'],
+      [mark(17),'MARIN COUNTY'],
+      [mark(19),'MARIN DRIFT','marin'],
+      [mark(29),'GOLDEN GATE BRIDGE','bridge'],
+      [mark(30),'SAN FRANCISCO']
+    ],
+    daly:[
+      [0,'DALY CITY'],
+      [mark(3),'SILICON EXPRESSWAY'],
+      [mark(4),'SILICON TECHVILLE · SFO'],
+      [mark(6),'SAN MATEO BRIDGE','bridge'],
+      [mark(7),'DALY CITY']
+    ],
+    sf:[[0,'SAN FRANCISCO']],
+    marin:[[0,'MARIN DRIFT','marin']]
+  }[id];
+  const zone={bridge:[]};
+  regions.forEach(([start,name,type],i)=>{
+    const span=[start,regions[i+1]?.[0] ?? L];
+    if(type==='bridge') zone.bridge.push(span);
+    else if(type) zone[type]=span;
+  });
   const range=(s,z)=>{const q=zone[z];if(!q)return null;return (Array.isArray(q[0])?q:[q]).find(([a,b])=>s>=a&&s<b)||null};
   const inZ=(s,z)=>!!range(s,z);
-  const district=s=>{if(local[id]) return names[id];s=mod(s);return inZ(s,'marin')?'MARIN DRIFT':inZ(s,'caldecott')?'CALDECOTT HILLS':inZ(s,'tunnel')?'CALDECOTT TUNNEL':inZ(s,'bridge')?'BAY CROSSING':s<mark(3)||s>=mark(30)?'SAN FRANCISCO':'EAST BAY'};
+  function district(s){
+    s=mod(s);
+    for(let i=regions.length-1;i>=0;i--) if(s>=regions[i][0]) return regions[i][1];
+  }
   const mod=s=>((s%L)+L)%L, diff=(a,b)=>{let d=mod(a-b);return d>L/2?d-L:d};
   function at(s,x=0,y=0){s=mod(s);const f=s/ds,i=Math.floor(f)%N,j=(i+1)%N,t=f-Math.floor(f),a=A[i]+wrapA(A[j]-A[i])*t;
     return{p:[mix(X[i],X[j],t)-Math.cos(a)*x,mix(Y[i],Y[j],t)+y,mix(Z[i],Z[j],t)+Math.sin(a)*x],a,g:mix(G[i],G[j],t)}}
@@ -78,7 +115,7 @@ const Track = (() => {
   // exits on the right: how far the ramp has moved away from the outer lane, by road sample
   const EXITS=[{n:12,name:'Pier 9',i:Math.round(220/ds)},{n:14,name:'Warehouse',i:Math.round(665/ds)},{n:15,name:'Roof Meet',i:Math.round(1110/ds)}],ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*u*(10+u*(-15+6*u))};
   const ramp=i=>{for(const e of EXITS){const q=w(i-e.i+30);if(q<=96){const c=5.25+.94*ease(q/30)+14*(q/60)**2;return{e,q,c,out:Math.max(8,c+2.35+1.2*ease(q/20)),in:c-2.7,open:c-2.7<8.15,y:-.0009*Math.max(0,q-34)**2}}}return null};
-  return{id,names,make,L,N,ds,X,Y,Z,A,K,at,curv,mod,diff,lamp,zone,inZ,range,district,W:7.6,EXITS,ramp};
+  return{id,names,make,L,N,ds,X,Y,Z,A,K,at,curv,mod,diff,lamp,zone,inZ,range,regions,district,W:7.6,EXITS,ramp};
   }
   return make('bay');
 })();
@@ -103,6 +140,13 @@ function buildWorld(){
       const s=i*T.ds,s1=s+T.ds,j=i+1,tun=T.inZ(s,'tunnel'),br=T.inZ(s,'bridge'),rc=tun?[1.7,1.5,1.2]:[1,1,1];
       const strip=(xa,ya,xb,yb,col,mat,ua,ub)=>m.quad(P(i,xa,ya),P(i,xb,yb),P(j,xb,yb),P(j,xa,ya),col,mat,[[ua,s],[ub,s],[ub,s1],[ua,s1]]);
       strip(-W-.4,0,W+.4,0,rc,3,-W-.4,W+.4);
+      if(T.inZ(s,'island')){
+        // A low rocky cutting between the two Bay Bridge decks.
+        for(const side of [-1,1]){
+          strip(side*(W+1),-1,side*24,8,[.09,.12,.105],0,0,1);
+          strip(side*24,8,side*68,-24,[.055,.085,.08],0,0,1);
+        }
+      }
       const wc=tun?[.75,.68,.55]:conc;
       const rp=T.ramp(i),rq=T.ramp(j);
       if(!rp||!rp.open||!rq){strip(W+.35,0,W+.35,1,wc,4,0,1);strip(W+.35,1,W+.75,1,wc,4,1,1)}
@@ -148,7 +192,7 @@ function buildWorld(){
         m.quad(q(a0-.3,z0,yt-H1),q(a0+sz*1.13+.3,z0,yt-H1),q(a0+sz*1.13+.3,z0,yt+.3),q(a0-.3,z0,yt+.3),V.mul(cc,.055),1);for(const e of[a0-.35,a0+sz*1.13+.25])m.quad(q(e,z0-.05,yt-H1),q(e+.12,z0-.05,yt-H1),q(e+.12,z0-.05,yt+.3),q(e,z0-.05,yt+.3),cc,1);
         glyphs(m,word,16,(u,v)=>q(a0+(1.13-u)*sz,z0-.08,yt-v*sz),cc,true)}
       if(h>58){m.box(x-.5,h,z-.5,x+.5,h+9,z+.5,dark,0);m.box(x-.7,h+9,z-.7,x+.7,h+10.2,z+.7,[2.4,.15,.1],1)}};
-    const nearX=T.EXITS.some(e=>c+per>e.i-36&&c<e.i+76);if(!tun&&!br&&!T.inZ(sM,'marin')&&!T.inZ(sM,'caldecott')){for(let k=0;k<15;k++){const side=nearX&&k%3!==2?-1:R()<.6?1:-1,far=k%3===2,i=c+Math.floor(R()*per),w=7+R()*11,d=7+R()*11,o=(side>0?W+14:W+40)+Math.max(w,d)*1.2+(far?70+R()*120:R()*26)+(nearX&&side>0?34:0),
+    const nearX=T.EXITS.some(e=>c+per>e.i-36&&c<e.i+76);if(!tun&&!br&&!T.inZ(sM,'island')&&!T.inZ(sM,'marin')&&!T.inZ(sM,'caldecott')){for(let k=0;k<15;k++){const side=nearX&&k%3!==2?-1:R()<.6?1:-1,far=k%3===2,i=c+Math.floor(R()*per),w=7+R()*11,d=7+R()*11,o=(side>0?W+14:W+40)+Math.max(w,d)*1.2+(far?70+R()*120:R()*26)+(nearX&&side>0?34:0),
         a=P(i,side*o),down=.5+.5*Math.sin(s0/T.L*12.6+1),h=T.Y[i%T.N]+(far?20+R()*70*(.4+down):-4+R()*34*(.5+down)),sh=R();
         wall(a[0],a[2],w,d,Math.max(10,h),T.A[i%T.N]+(!far&&k%3===0?0:R()<.3?.4:0),sh<.33?[.10,.13,.2]:sh<.66?[.08,.1,.16]:[.13,.13,.17],!far&&k%3===0?side:0)}
     }
@@ -159,13 +203,21 @@ function buildWorld(){
       const board=(cx,w,h,lines)=>{const y0=tp-h/2;B(cx-w/2-.07,y0-.07,cx+w/2+.07,y0+h+.07,[1.5,1.65,1.55],1,.2);B(cx-w/2,y0,cx+w/2,y0+h,[.012,.2,.105],1,.24);for(const[t,px,sz,y,dx=0]of lines){const G=raster(t,px,false),tw=G.w/px*sz;glyphs(m,t,px,(a,b)=>g(.29)(cx+dx-tw/2+a*sz,y0+y-b*sz),[1.8,1.95,1.85])}
         for(const x of[-w/4,w/4]){const l=g(.9)(cx+x,y0+h+.35);m.box(l[0]-.3,l[1],l[2]-.12,l[0]+.3,l[1]+.1,l[2]+.12,[3,2.3,1.2],1)}};
       const D=(cx,y,up)=>{const q=g(.29),c1=[1.8,1.95,1.85];if(up){m.quad(q(cx-.42,y),q(cx-.26,y-.14),q(cx+.3,y+.42),q(cx+.14,y+.56),c1,1);m.quad(q(cx-.12,y+.72),q(cx+.46,y+.72),q(cx+.46,y+.54),q(cx-.12,y+.54),c1,1);m.quad(q(cx+.28,y+.72),q(cx+.46,y+.72),q(cx+.46,y+.14),q(cx+.28,y+.14),c1,1)}else{m.quad(q(cx-.09,y+.6),q(cx+.09,y+.6),q(cx+.09,y+.25),q(cx-.09,y+.25),c1,1);m.quad(q(cx-.32,y+.3),q(cx+.32,y+.3),q(cx,y),q(cx,y),c1,1)}};
+      if(kind==='district'){
+        const size=Math.min(1,17/e.length);
+        board(0,13.8,2.3,[[e,22,size,2.02]]);
+        for(const x of [-4,0,4])D(x,tp-1.04);
+        return;
+      }
       if(kind==='loop'){board(0,8.2,2.2,[['BAYSIDE LOOP',30,1,1.95]]);for(const x of[-2.7,0,2.7])D(x,tp-1.02);return}
       if(kind==='here'){board(-3.1,6.6,2.1,[['BAYSIDE LOOP',30,.82,1.85]]);D(-3.1,tp-.95);board(5.2,5.4,2.5,[['EXIT '+e.n,26,.62,2.38,1],[e.name,28,.86,1.5,-.45]]);D(7,tp-1.02,1);return}
       const mi=T.mod(e.i*T.ds-i*T.ds)/1609,txt=mi<.36?'1/4 MILE':mi<.65?'1/2 MILE':mi<1.4?'1 MILE':Math.round(mi)+' MILES';
       board(4.4,5,2.9,[['EXIT '+e.n,26,.62,2.78],[e.name,28,.95,2.05],[txt,26,.62,.95]]);if(!tun)board(-3.4,6.2,1.7,[['BAYSIDE LOOP',30,.78,1.45]])};
     for(const e of T.EXITS)if(e.i-34>=c&&e.i-34<c+per)gantry(e.i-34,'here',e);
-    if(c+12<T.N&&[2,7,12,17,22,32,35,43].includes(c/per)){const i=c+12,e=T.EXITS.find(e=>e.i>i+40)||T.EXITS[0];gantry(i,e.i-i>650||e.i<i?'loop':'far',e)}
-    if(br&&c/per===29)gantry(c+8,'loop');
+    for(const [start,label] of T.regions){
+      const i=Math.round(start/T.ds);
+      if(i>=c&&i<end) gantry(i,'district',label);
+    }
     if(br){const a=P(c,W+1),y=.4;for(const side of[1,-1])m.quad(P(c,side>0?W+3:-W-26,-a[1]+y),P(c,side*900,-a[1]+y),P(c+per,side*900,-a[1]+y),P(c+per,side>0?W+3:-W-26,-a[1]+y),[.03,.035,.06],7)}
     if(false){const o=P(c+20,-W-95),Ht=125,r=y=>15*Math.pow(1-y/Ht,1.8)+.7,or=[2.3,.62,.14],wh=[1.9,1.8,1.6];for(let y=0;y<Ht;y+=6.25){const y1=y+6.25,a=r(y),b=r(y1),cc=Math.floor(y/25)%2?wh:or,t=.35;
       for(const[u,v]of[[1,1],[-1,1],[-1,-1],[1,-1]]){const A=[o[0]+u*a,y,o[2]+v*a],B=[o[0]+u*b,y1,o[2]+v*b],C=[o[0]-v*b,y1,o[2]+u*b];for(const[E,F]of[[A,B],[A,C]])for(const ax of[[t,0,0],[0,0,t]])m.quad(V.sub(E,ax),V.add(E,ax),V.add(F,ax),V.sub(F,ax),V.mul(cc,E===A&&F===C?.55:1),1)}}

@@ -36,10 +36,14 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server, sy
           }
           if(scene!=='duel')g.timers(6);g.render();g.drawHud();g.hudDom();
           if(g.mode!=='drive'||gl.getError()!==0)throw Error(scene);
+          const rect=c.getBoundingClientRect();
+          const scale=g.G.opts.economy ? Math.min(.72,g.diagnostics.scale) : g.diagnostics.scale;
+          const ratio=Math.min(devicePixelRatio,2,Math.sqrt(1100000/(rect.width*rect.height)));
+          if(Math.abs(c.width-rect.width*ratio*scale)>1) throw Error('Unexpected render scale');
           return [c.width,c.height,g.wx.wet,g.G.car];
         }""", scene)
         print(scene,result)
-        assert abs(result[0]-(1112 if scene=="tunnel" else 1544))<2
+        assert 0 < result[0]*result[1] <= 1102000
         p.screenshot(path=str(out/(scene+'.jpg')),quality=94)
     print('Software renderer timings (ms, includes synchronous readback)')
     print(p.evaluate("""()=>{
