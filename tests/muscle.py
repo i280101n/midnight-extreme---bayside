@@ -15,7 +15,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler) as server, sy
     p.add_init_script('window.__hold=true; let seed=42; Math.random=()=> (seed=seed*16807%2147483647)/2147483647')
     p.goto(f'http://127.0.0.1:{server.server_port}/development/')
     assert p.is_hidden('#fail')
-    p.tap('#tog')
+    p.evaluate('__g.goGarage()')
     for model in ['fox50', 'chevelle72']:
         p.tap('[data-tab="cars"]')
         p.tap(f'[data-act="buy"][data-id="{model}"]')

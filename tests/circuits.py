@@ -12,7 +12,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), SimpleHTTPRequestHandler) as server, 
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.add_init_script('window.__hold=true')
     page.goto(f'http://127.0.0.1:{server.server_port}/development/')
-    page.tap('#tog')
+    page.evaluate('__g.goGarage()')
     page.tap('[data-tab="rivals"]')
     for route in ['sf', 'sf-pier', 'daly', 'marin', 'marin-summit-rev', 'yb', 'yb-island', 'hub-sf', 'hub-marin', 'bay']:
         page.tap(f'[data-act="lap"][data-id="{route}"]')

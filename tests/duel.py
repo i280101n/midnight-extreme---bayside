@@ -12,8 +12,8 @@ with sync_playwright() as w:
  Thread(target=server.serve_forever,daemon=True).start()
  p.add_init_script("window.__hold=true; let seed=42; Math.random=()=> (seed=seed*16807%2147483647)/2147483647")
  p.goto(f'http://127.0.0.1:{server.server_port}/development/')
- p.tap('#start',timeout=30000)
- assert p.evaluate("__g.mode==='story'")
+ p.tap('#title',timeout=30000)
+ assert p.evaluate("__g.mode==='drive'")
  while p.is_visible('#sgo'):
   p.eval_on_selector('#simg img','img=>img.decode()')
   p.tap('#sgo')

@@ -12,7 +12,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), SimpleHTTPRequestHandler) as server, 
     page.add_init_script('window.__hold=true')
     page.goto(f'http://127.0.0.1:{server.server_port}/development/')
     page.set_default_timeout(5000)
-    page.click('#tog')
+    page.evaluate('__g.goGarage()')
     page.click('[data-tab=parts]')
     page.click('[data-act=part][data-id=engine]')
     assert page.evaluate('__g.G.cp===700 && __g.G.owned.sable.lv.engine===1')
@@ -36,7 +36,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), SimpleHTTPRequestHandler) as server, 
     page.click('[data-act=buy][data-id=thistle]')
     assert page.evaluate('__g.G.car==="thistle" && !__g.G.owned.thistle.lv.engine')
     page.reload()
-    page.click('#tog')
+    page.evaluate('__g.goGarage()')
     page.click('[data-act=use][data-id=sable]')
     speeds = page.evaluate("""()=>{
       const g=__g, o=g.G.owned.sable, v=o.vis;
