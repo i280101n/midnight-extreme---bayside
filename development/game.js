@@ -57,7 +57,7 @@ let shake = 0, flashT = 0, talk = {t:0}, hunterT = 35, spawnT = 0, cool = 0;
 const p = {s:120, x:1.75, h:0, v:30, st:0, gear:3, rpm:4000, sh:0, sp:100, slip:0, hitT:0, brk:0, thr:0, yaw:0, roll:0, pitch:0, rollRate:0, pitchRate:0, tt:.4, vy:0, r:0, acc:0, lat:0, h0:0};
 const inp = {steer:0, gas:0, brake:0};
 // ---------- sky, weather and tires ----------
-const wx = {tod:.86, now:'clear', left:90, grip:1, heat:1, air:.3, wet:0, cloud:.35};
+const wx = {tod:1, now:'clear', left:90, grip:1, heat:1, air:.3, wet:0, cloud:.35};
 function setWeather(k, now){ wx.now = k; wx.left = 80 + Math.random()*70; if (now){ const w = WEATHER[k]; Object.assign(wx, {grip:w.grip, heat:w.heat, air:w.air, wet:w.wet, cloud:w.cloud}); } }
 function weather(dt){
   wx.tod = (wx.tod + dt/210) % 2; wx.left -= dt; const w = WEATHER[wx.now], a = Math.min(1, dt*.12);
