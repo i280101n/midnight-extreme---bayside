@@ -361,10 +361,15 @@ const FACTORY = [[.55,.57,.6],[.7,.7,.68],[.42,.3,.12],[.1,.1,.11],[.62,.64,.68]
 let lot, mine = null, mineKey = '', marker, R, world, truck, shadow, reflection, garage, scale = mobile ? .75 : 1, slow = 0;
 const store = {}, used = [];
 const release3 = q => { const gl = R.gl; gl.deleteBuffer(q.b.b); gl.deleteTexture(q.b.tex); gl.deleteBuffer(q.wheel.b); };
-function model(id){ if (store[id]){ store[id].t = ++tick; return store[id]; } const c = CAR[id], npc = !c, cop = PATROL.includes(id), b = buildCar(c || {id}, npc ? {kit:1} : {}, 1), [st,d] = BODY[id].rim;
-  const o = store[id] = {t:++tick, b:R.upload(b.mesh), wx:b.wx, wf:b.wf, ink:0, wz:b.wz, L:b.L, W:b.W, r:b.r, H:b.H, cop, bar:BODY[id].lightbar, wheel:R.upload(buildWheel(npc ? {style:5, d:0, w:.095, r:b.r, q:.7, c:cop ? [.05,.05,.055] : [.5,.51,.54]} : {style:st, d, w:.115, r:b.r, q:.76, c:BODY[id].rc||FACTORY[CARS.indexOf(c)%5]}))}; o.b.tex = R.texture(b.tex);
+function model(id){ if (store[id]){ store[id].t = ++tick; return store[id]; } const c = CAR[id], npc = !c, cop = PATROL.includes(id), b = realModel(id) || buildCar(c || {id}, npc ? {kit:1} : {}, 1), [st,d] = BODY[id].rim;
+  const o = store[id] = {t:++tick, b:R.upload(b.mesh), wx:b.wx, wf:b.wf, ink:0, wz:b.wz, L:b.L, W:b.W, r:b.r, H:b.H, cop, bar:BODY[id].lightbar, wheel:R.upload(buildWheel(npc ? {style:5, d:0, w:.095, r:b.r, q:.7, c:cop ? [.05,.05,.055] : [.5,.51,.54]} : {style:st, d, w:.115, r:b.r, q:.76, c:BODY[id].rc||FACTORY[CARS.indexOf(c)%5]}))}; if (b.tex) o.b.tex = R.texture(b.tex);
   const all = Object.keys(store); if (all.length > 20){ const old = all.reduce((a,k) => store[k].t < store[a].t ? k : a); if (old !== id){ release3(store[old]); delete store[old]; } } return o; }
 let tick = 0;
+// A real car model (models.js) replaces the hand-built body once its file has loaded; until then, and if it fails, the built-in shape stays.
+const realModel = id => typeof CarModels !== 'undefined' ? CarModels.get(id) : null;
+function loadModels(){ if (typeof CarModels === 'undefined') return; for (const id of Object.keys(CarModels.LIST)) if (CAR[id] && CarModels.LIST[id].on){ const f = buildCar(CAR[id], {}, 1);
+  CarModels.load(id, BODY[id].g[0], () => { if (store[id]){ release3(store[id]); delete store[id]; } mineKey = ''; credits(); }, {wx:f.wx, wf:f.wf, wz:f.wz, r:f.r}); } }
+function credits(){ const c = typeof CarModels !== 'undefined' ? CarModels.credits() : []; $('credits').hidden = !c.length; $('credits').textContent = c.length ? 'Car models: ' + c.join(' · ') : ''; }
 const meshes = new Proxy({}, {get:(_, id) => model(id)});
 function initGL(){ R = new Renderer($('gl')); world = buildWorld().map(c => ({s:c.s, b:R.upload(c.mesh)}));
   const t = buildTruck(); truck = {b:R.upload(t.mesh), wz:[], L:t.L, W:t.W};
@@ -383,8 +388,8 @@ function initGL(){ R = new Renderer($('gl')); world = buildWorld().map(c => ({s:
 function carBasis(q, yaw, roll, pitch, y){ const cy = Math.cos(yaw), sy = Math.sin(yaw), g = q.g + pitch; let z = V.norm([sy, g, cy]), x = [cy, 0, -sy], u = V.cross(z, x); x = V.norm(V.add(x, V.mul(u, roll))); u = V.cross(z, x); return {x, u, z, p:[q.p[0], q.p[1]+y, q.p[2]]}; }
 // your own car is rebuilt whenever its look changes
 function myMesh(id){ const w = G.owned[id]; if (!w) return meshes[id]; const v = w.vis||{}, kart = mode === 'drive' && !!T.route?.hub, key = id + JSON.stringify(v) + (kart ? ':kart' : ''); if (key === mineKey) return mine;
-  if (mine){ release3(mine); } const c = CAR[id], b = kart ? buildKart(c, v) : buildCar(c, v, 2), t = TIRES[v.tire||0], [fs,fd] = BODY[id].rim, d = v.dish ? [0,.05,.095][v.dish] : fd, style = v.rim ? v.rim-1 : fs, r = b.r*t.r/.32;
-  mine = {b:R.upload(b.mesh), wx:b.wx - Garage.offset(v,"rearET")/1000 + (t.w-.11)*.2, wf:b.wf - Garage.offset(v,"frontET")/1000 + (t.w-.11)*.2, ink:b.ink, wz:b.wz, L:b.L, W:b.W, r, low:.016*(v.low||0), camber:.045*(v.camber||0), glow:GLOWS[v.glow||0], wheel:R.upload(buildWheel({style, ...t, w:t.w+.005, r, q:v.tire ? t.q : .76, d, c:v.rimc ? hex(v.rimc) : BODY[id].rc||FACTORY[CARS.indexOf(c)%5]}))}; mine.b.tex = R.texture(b.tex); mineKey = key; return mine; }
+  if (mine){ release3(mine); } const c = CAR[id], b = kart ? buildKart(c, v) : realModel(id) || buildCar(c, v, 2), t = TIRES[v.tire||0], [fs,fd] = BODY[id].rim, d = v.dish ? [0,.05,.095][v.dish] : fd, style = v.rim ? v.rim-1 : fs, r = b.r*t.r/.32;
+  mine = {b:R.upload(b.mesh), wx:b.wx - Garage.offset(v,"rearET")/1000 + (t.w-.11)*.2, wf:b.wf - Garage.offset(v,"frontET")/1000 + (t.w-.11)*.2, ink:b.ink, wz:b.wz, L:b.L, W:b.W, r, low:.016*(v.low||0), camber:.045*(v.camber||0), glow:GLOWS[v.glow||0], wheel:R.upload(buildWheel({style, ...t, w:t.w+.005, r, q:v.tire ? t.q : .76, d, c:v.rimc ? hex(v.rimc) : BODY[id].rc||FACTORY[CARS.indexOf(c)%5]}))}; if (b.tex) mine.b.tex = R.texture(b.tex); mineKey = key; return mine; }
 const pools = {}; function pool(c){ const id = c + ''; if (pools[id]) return pools[id]; const m = new Mesh(); m.quad([-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1],V.mul(c, .85),12); return pools[id] = R.upload(m); }
 function drawCar(me, e, q, yaw, o, dist){ const b = carBasis(q, yaw, o.roll||0, o.pitch||0, 0), gl = R.gl, wr = me.r||WHEEL_R;
   // Keep projected effects on the road as the suspension moves.
@@ -835,7 +840,7 @@ function updateFrame(t){
 function timers(dt){ if (talk.t > 0 && (talk.t -= dt) <= 0) $('talk').hidden = true; if (say.t > 0 && (say.t -= dt) <= 0) $('msg').hidden = true; if (!(say.t > 0) && news.length) say(news.shift(), 3.5); }
 function boot(d){ restore(d?.g); spec0 = mySpec(); view = G.car;
   try { initGL(); } catch (e) { $('fail').hidden = false; console.error(e); return; }
-  stock(); mode = 'warm'; populate(0); show('title'); $('load').hidden = true; requestAnimationFrame(t => { last = t; frame(t); }); }
+  loadModels(); stock(); mode = 'warm'; populate(0); show('title'); $('load').hidden = true; requestAnimationFrame(t => { last = t; frame(t); }); }
 window.__g = {get lap(){return lap}, goGarage, wake, release, meetStep, fr, lotCar, get lotRivals(){ return lotRivals; },get diagnostics(){ return {...metrics, scale}; }, p, inp, goMeet, moveLot, look(id,a,y,d,vp,vis){ if (vis) (G.owned[id] = {lv:{},st:{},paint:CAR[id].paint}).vis = vis; const mm = vis ? myMesh(id) : meshes[id], O=[0,500,0]; R.gl.disable(R.gl.SCISSOR_TEST); R.env.tod=1;R.env.wet=0; R.begin({eye:[Math.sin(a)*d,500+y,Math.cos(a)*d],at:[0,500.55,0],fov:.5,tun:0,show:1,hp:[0,-99,0]},vp,60); R.draw(garage,basis([1,0,0],[0,1,0],[0,0,1],O),{cs:T.lamp*.45,tint:[1,1,1]}); drawCar(mm,null,{p:O,a:0,g:0},0,{tint:PATROL.includes(id)?[.02,.021,.028]:hex(CAR[id]?CAR[id].paint:NPC[id][0]),cs:20,steer:0},0); R.flush(true); }, wx, setWeather, meet, merge, duel, set time(v){time=v}, get G(){return G}, set G(v){G=v}, get others(){return others}, POLICE, pursuit, get battle(){return battle}, step, startBattle, addRival, goDrive, goGarage, render, draw, set tab(v){tab=v}, get mode(){return mode}, set paused(v){paused=v}, respec(){spec0=mySpec()}, timers, hudDom, drawHud};
 window.claude?.hot?.snapshot?.(() => ({g:G})); window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 })();

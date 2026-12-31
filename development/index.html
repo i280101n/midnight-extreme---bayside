@@ -67,6 +67,7 @@ button{font:italic 700 18px/1.1 var(--big);color:var(--txt);cursor:pointer;min-h
 .team h3{margin-bottom:4px;border-left:10px solid var(--c);padding-left:9px}.riv{padding:7px 0;border-bottom:1px solid var(--line)}.riv b{font-size:19px}.riv small{display:block;color:var(--dim);font-size:15px}.riv span{white-space:nowrap}.riv[data-beat] span{color:var(--gold)}
 @media (orientation:portrait){#side{width:100%;top:44%;border-left:0;border-top:1.5px solid var(--hi)}#gbtn{right:12px;bottom:calc(56% + 12px)}.main{font-size:21px}#gomeet{font-size:19px}}
 
+#credits{font-size:12px;opacity:.7;margin-top:10px;max-width:520px}
 /* the roof meet: an open lot you drive around. Only a small prompt shows when you stop by a driver */
 #meet{pointer-events:none}#meet button{pointer-events:auto}
 #mtop{position:absolute;left:14px;top:12px;display:flex;gap:8px}#mtop button{font-size:13px;padding:7px 11px;opacity:.85}
@@ -114,11 +115,11 @@ body[data-mode=meet] #hud,body[data-mode=meet] #flash,body[data-mode=meet] #nos,
 <div id="notes" role="status"><div id="near" hidden></div><div id="msg" hidden></div></div><div id="talk" hidden><div id="ta"></div><p><b id="tn"></b><span id="tx"></span></p></div>
 <div class="tools"><button id="cam">Camera</button><button id="pause">Pause</button></div></section>
 
-<section class="layer sheet" id="menu" hidden><div class="card"><h2>Paused</h2><div id="mopts"></div><div class="row"><button class="main" id="resume">Resume</button><button id="qmeet">Go to the roof meet</button><button id="quit">Back to the garage</button><button id="sshow">Watch the opening</button><button class="full">Full screen</button></div></div></section>
+<section class="layer sheet" id="menu" hidden><div class="card"><h2>Paused</h2><div id="mopts"></div><div class="row"><button class="main" id="resume">Resume</button><button id="qmeet">Go to the roof meet</button><button id="quit">Back to the garage</button><button id="sshow">Watch the opening</button><button class="full">Full screen</button></div><p id="credits" hidden></p></div></section>
 
 <section class="layer" id="garage" hidden><div id="ghead"><h2 id="gname"></h2><div id="gcp"></div></div><div id="gbtn"><button class="main" id="go">Hit the freeway</button><button id="gomeet">Roof meet</button></div>
 <div id="side"><div id="tabs" role="tablist"><button role="tab" data-tab="cars">Cars</button><button role="tab" data-tab="parts">Parts</button><button role="tab" data-tab="setup">Setup</button><button role="tab" data-tab="style">Style</button><button role="tab" data-tab="crew">Crew</button><button role="tab" data-tab="rivals">Rivals</button><button role="tab" data-tab="options">Options</button></div><div id="panel"></div></div></section>
 
 <section class="layer" id="meet" hidden><div id="mtop"><button id="mdrive">Back on the freeway</button><button id="mout">Garage</button></div><p id="mhint">Roll up to a driver to talk</p><div id="mchip" hidden><b id="mname"></b><small id="mwho"></small><p id="msay" hidden></p><div class="row"><button id="mtalk">Talk</button><button class="main" id="mgo">Race</button><button id="mcrew" hidden>Invite</button></div></div></section>
-<script src="cars.js"></script><script src="data.js"></script><script src="faces.js"></script><script src="engine.js"></script><script src="garage.js"></script><script src="championship.js"></script><script src="wardrobe.js"></script><script src="game.js"></script>
+<script src="cars.js"></script><script src="data.js"></script><script src="faces.js"></script><script src="engine.js"></script><script src="models.js"></script><script src="garage.js"></script><script src="championship.js"></script><script src="wardrobe.js"></script><script src="game.js"></script>
 </body></html>
