@@ -63,7 +63,7 @@ for (const [kind, names] of Object.entries(PARTS)){ G.slots[kind].forEach((slot,
 
 // picking a part up: it comes forward off the wall and turns slowly
 let held = null;
-function pick(w){ if (held && held !== w) drop(); held = w; const sp = G.spots.find(s => s.id === (w.userData.kind === 'steering' ? 'seats' : w.userData.kind)) || here;
+function pick(w){ if (held && held !== w) drop(); held = w; const sp = G.spots.find(s => s.id === w.userData.kind) || here;
   say(w.userData.name, ({wheels:'Fitting it waits for your car on the lift.', brakes:'Goes behind the wheels when your car arrives.', seats:'Bolts in once your car is here.', steering:'Bolts in once your car is here.', engines:'Engine swaps come with the car.'})[w.userData.kind] || ''); }
 function drop(){ if (!held) return; held.position.copy(held.userData.home); held.rotation.y = held.userData.rot; held = null; }
 

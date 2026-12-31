@@ -60,7 +60,7 @@ export function buildGarage(THREE, opt){
   for (let z = -D + 2; z <= ZF; z += 4){ B(0, H - .55, z, 2*W, .25, .3, C.steel2); for (let k = -5; k <= 5; k++){ const g = new T.BoxGeometry(.08, .9, .08); put(g, toon(C.steel2), k*2.2, H - .95, z, 0, 0, k % 2 ? .6 : -.6); } }
   B(0, H - 1.3, ZC, .3, .25, LEN, C.steel2); for (const x of [-W/2, W/2]) B(x, H - 1.1, ZC, .25, .2, LEN, C.steel2);
   // skirting and wall panels so the walls do not read as flat
-  for (const [x, z, w, d] of [[0, -D + .02, 2*W, .06], [-W + .02, ZC, .06, LEN], [W - .02, ZC, .06, LEN], [0, ZF - .02, 2*W, .06]]) { B(x, 0, z, w, .25, d, C.black); B(x, 3.9, z, w, .12, d, C.wallHi); }
+  for (const [x, z, w, d] of [[0, -D + .02, 2*W, .06], [-W + .02, ZC, .06, LEN], [W - .02, ZC, .06, LEN], [0, ZF - .02, 2*W, .06]]) { B(x, 0, z, w, .25, d, C.black); if (z !== -D + .02) B(x, 3.9, z, w, .12, d, C.wallHi); }
 
   // ---- windows: a stylised night city as a layered facade behind the glass ----------------------------
   // Three painted layers sit behind each window at growing depth, so the view shifts with the camera.
@@ -81,9 +81,9 @@ export function buildGarage(THREE, opt){
       const g = q.createLinearGradient(0, h*.72, 0, h); g.addColorStop(0, '#2a1e52'); g.addColorStop(1, '#120d2a'); q.fillStyle = g; q.fillRect(0, h*.72, w, h);
       for (let i = 0; i < 160; i++){ q.fillStyle = ['#ffcf8a','#e7b6ff','#ff6b9a'][i % 3]; q.globalAlpha = .55; q.fillRect(R()*w, h*.74 + R()*h*.26, 6 + R()*26, 1.5); } q.globalAlpha = 1; } });
   const L1 = skyline(7, true), L2 = skyline(19, false);
-  function windowWall(cx, cy, w, h, facing){ // facing: 'z' for the back wall, 'x' for the left wall
+  function windowWall(cx, cy, w, h, facing, dd = 0){ // facing: 'z' for the back wall, 'x' for the left wall
     const ry = facing === 'z' ? 0 : Math.PI/2, n = facing === 'z' ? [0, 0, 1] : [1, 0, 0], at = d => facing === 'z' ? [cx, cy, -D - d] : [-W - d, cy, cx];
-    for (const [d, map, s] of [[16, sky, 7], [9, L1, 3], [3, L2, 1.5]]){ const p = at(d), hh = h*s*.9; let yc = p[1] + (d === 3 ? -h*.18 : 0); if (yc - hh/2 < -.2) yc = -.2 + hh/2; const m = plane(p[0], yc, p[2], w*s, hh, map, ry); if (map !== sky){ m.material.transparent = true; m.material.alphaTest = .02; } }
+    for (const [d, map, s] of [[16, sky, 7], [9, L1, 3], [3, L2, 1.5]]){ const p = at(d + dd), hh = h*s*.9; let yc = p[1] + (d === 3 ? -h*.18 : 0); if (yc - hh/2 < -.2) yc = -.2 + hh/2; const m = plane(p[0], yc, p[2], w*s, hh, map, ry); if (map !== sky){ m.material.transparent = true; m.material.alphaTest = .02; } }
     // black backing box so nothing else shows round the layers
     const bk = new T.Mesh(new T.BoxGeometry(facing === 'z' ? w*8 : 34, h*8, facing === 'z' ? 34 : 130), new T.MeshBasicMaterial({color:0x090716, side:T.BackSide, fog:false})); bk.position.set(...(facing === 'z' ? [cx, cy, -D - 17.2] : [-W - 17.2, cy, 12])); scene.add(bk); // one long box for the side windows, so a box never cuts a neighbour's view
     // cut the wall: frame + mullions + faint glass
@@ -97,8 +97,10 @@ export function buildGarage(THREE, opt){
   const backWall = scene; // walls are boxes; windows sit just in front of them and occlude them with the facade layers below
   // windows: upper loft (left), clerestory over the lift (right), lower workshop under the loft
   const holes = [];
-  function hole(cx, cy, w, h, facing){ holes.push([cx, cy, w, h, facing]); windowWall(cx, cy, w, h, facing); }
-  hole(-8.8, 7.15, 5.4, 4.2, 'z'); hole(-1.6, 7.15, 3.6, 4.2, 'z'); hole(6.5, 8.3, 10.6, 11, 'z'); // tall window over the tool chests, all the way to the roof hole(-2.6, 2.1, 4.4, 2.6, 'z');
+  function hole(cx, cy, w, h, facing, dd = 0){ holes.push([cx, cy, w, h, facing]); windowWall(cx, cy, w, h, facing, dd); }
+  hole(-5.55, (MZ + H - .2)/2, 12.5, H - .2 - MZ, 'z'); // the whole back wall over the loft is glass, deck to roof
+  hole(6.5, 8.3, 10.6, 11, 'z', .3); // tall window over the tool chests, all the way to the roof (its layers sit a hair further back, so the two never fight)
+  hole(-2.6, 2.1, 4.4, 2.6, 'z');
   // tall clerestory windows down the long left wall, over the new half of the warehouse
   for (const z of [16, 23.5, 31]) hole(z, 7.4, 5, 3.4, 'x');
   // the back wall, built as a grid of panels with the window openings left out
@@ -189,7 +191,7 @@ export function buildGarage(THREE, opt){
     q.save(); q.translate(w/2, h*.42); for (const sd of [-1, 1]){ for (let i = 0; i < 6; i++){ q.fillStyle = i % 2 ? '#d8d6e6' : '#f3f1ff'; q.beginPath(); q.moveTo(sd*150, -10 + i*14); q.lineTo(sd*(330 - i*22), -70 + i*26); q.lineTo(sd*(300 - i*24), -52 + i*26); q.lineTo(sd*150, 8 + i*14); q.fill(); } } q.restore();
     q.font = 'italic 900 190px sans-serif'; q.textAlign = 'center'; q.lineWidth = 14; q.strokeStyle = '#ffffff'; q.strokeText('369', w/2, h*.52); q.fillStyle = '#e0283c'; q.fillText('369', w/2, h*.52);
     q.font = '900 92px sans-serif'; q.fillStyle = '#f2f0ff'; q.fillText('BAYSIDE', w/2, h*.76); q.font = '700 52px sans-serif'; q.fillStyle = '#c7c4da'; q.fillText('TUNING', w/2, h*.9); });
-  plane(-5.2, 8.7, -D + .12, 3.4, 1.7, logo); B(-5.2, 7.75, -D + .04, 3.7, 1.9, .06, C.black); G(-5.2, 7.68, -D + .1, 3.4, .04, .04, C.warm);
+  plane(-5.2, 8.7, -D + .5, 3.4, 1.7, logo); B(-5.2, 7.75, -D + .42, 3.7, 1.9, .06, C.black); G(-5.2, 7.68, -D + .48, 3.4, .04, .04, C.warm); for (const sx of [-1.6, 1.6]) Cy(-5.2 + sx, (9.65 + H)/2, -D + .42, .01, H - 9.65, C.black);
   const banner = (txt, jp) => tex(256, 512, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.strokeStyle = '#3a3550'; q.lineWidth = 6; q.strokeRect(8, 8, w - 16, h - 16);
     q.save(); q.translate(w/2, h/2); q.rotate(-Math.PI/2); q.fillStyle = '#ece8ff'; q.textAlign = 'center'; q.font = jp ? '900 120px sans-serif' : 'italic 900 96px sans-serif'; q.fillText(txt, 0, 34); q.restore(); });
   [['369'], ['ϟ'], ['LIMITLESS'], ['テツ', 1]].forEach(([t, jp], i) => { const x = 2.4 + i*2.7; plane(x, 6.3, -D + .5, 1.6, 3.2, banner(t, jp)).rotation.z = 0; B(x - .9, 7.92, -D + .5, 1.8, .06, .06, C.black); Cy(x, 9.4, -D + .5, .01, 3, C.black); });
@@ -267,10 +269,14 @@ export function buildGarage(THREE, opt){
 
   // ---- right wall: bucket seats on a lit shelf, steering wheels below, crew jacket rack -----------------
   const rw = W - .1;
-  B(rw - .35, 2.25, -5, .7, .06, 6.4, C.steel); G(rw - .05, 2.2, -5, .04, .03, 6.2, C.neon);
+  
   B(rw - .05, 0, -5, .1, 4.2, 6.8, 0x4a4470);
   for (let i = 0; i < 4; i++){ Cy(rw - .5, 4.25, -7.4 + i*1.6, .07, .25, C.black); const sp = new T.Mesh(new T.ConeGeometry(.45, 1.6, 16, 1, true), new T.MeshBasicMaterial({color:0xfff3d6, transparent:true, opacity:.1, depthWrite:false, side:T.DoubleSide})); sp.position.set(rw - .7, 3.35, -7.4 + i*1.6); scene.add(sp); }
-  const seatSpots = [[rw - .45, 2.31, -7.2], [rw - .45, 2.31, -5], [rw - .45, 2.31, -2.8]];
+  // bucket seats on lit plinths in the store corner, beside the rim walls and the showcases
+  const seatSpots = [[-9.4, .36, -6.6], [-7.8, .36, -6.6], [-6.2, .36, -6.6]];
+  for (const [x, , z] of seatSpots){ B(x, 0, z, 1.2, .34, 1.2, C.black); G(x, .33, z + .61, 1.2, .03, .03, C.neon); G(x + .61, .33, z, .03, .03, 1.2, C.neon); Cy(x, MZ - .42, z, .25, .08, C.black); }
+  const tagS = tex(256, 64, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.font = '800 34px sans-serif'; q.textAlign = 'center'; q.fillStyle = '#ece8ff'; q.fillText('SEATS · 369 STORE', w/2, h*.68); });
+  plane(-7.8, .17, -5.99, 1.1, .28, tagS);
   const steerSpots = [[rw - .12, 1.35, -7.2], [rw - .12, 1.35, -5.75], [rw - .12, 1.35, -4.25], [rw - .12, 1.35, -2.8]];
   // a helmet bench and a speed-shop style tyre wall where the jacket rack used to be (the clothes moved up to the loft)
   for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) Cy(rw - .4, .45 + r*.72, 3.2 + i*.75, .34, .26, C.black, 'x', 18);
@@ -376,7 +382,8 @@ export function buildGarage(THREE, opt){
     {id:'shop', name:'Bayside Tuning', line:'Your shop. Tap a corner to walk over.', cam:[-0.6, 2.3, 13.2], at:[0.4, 3.9, -6], camP:[-3.4, 2.6, 13.9], atP:[-2.2, 3.7, -6]},
     {id:'wheels', name:'Rim showcase', line:'Two walls of rims in the corner. Tap one to pick it up.', cam:[-4.4, 2.3, -2.9], at:[-10.6, 2.4, -9.6], camP:[-4.2, 2.4, -2.6], atP:[-10, 2.4, -8.6], box:[-12, 1.3, -12, ww.x1 + .2, 3.9, ww.z1 + .3]},
     {id:'brakes', name:'Brakes', line:'Big brake kits in the case. Tap one to look closer.', cam:[-8, 1.6, -8.2], at:[-8, .8, -11], box:[bc.x0, 0, bc.z0, bc.x1, 1.2, bc.z1 + .2]},
-    {id:'seats', name:'Seats and steering', line:'Buckets up top, wheels below. Fitting them waits for your car.', cam:[6.2, 2.2, -5], at:[11.8, 1.9, -5], box:[rw - 1, 1, -8, rw, 3.3, -2]},
+    {id:'seats', name:'Seats', line:'Bucket seats in the store corner. Fitting them waits for your car.', cam:[-6.2, 1.9, -2.6], at:[-7.8, .8, -6.6], box:[-10.1, 0, -7.3, -5.5, 1.7, -5.9]},
+    {id:'steering', name:'Steering wheels', line:'Wheels on the wall. Fitting them waits for your car.', cam:[7.2, 1.7, -5], at:[11.8, 1.4, -5], box:[rw - .6, .8, -7.8, rw, 1.9, -2.2]},
     {id:'engines', name:'Engines', line:'2JZ, supercharged LS and a V8 on stands. Swaps come with the car.', cam:[6.6, 2.4, -3.6], at:[9.2, .9, -7.8], box:[6.8, 0, -9.3, 10.6, 2, -5.6]},
     {id:'tuning', name:'Tuning bay', line:'The lift is empty for now. Your car drops in here.', cam:[1.1, 1.7, 3.4], at:[4.6, 1.3, -4.6], box:[lift.x - 2.3, 0, lift.z - 1.2, lift.x + 2.3, 4, lift.z + 1.2]},
     {id:'loft', name:'The loft', line:'Couches, plants and the city. Take a breath.', cam:[-5.4, MZ + 1.6, -4], at:[-5.2, MZ + 1.8, -12], box:[lx0 + 2, MZ - .6, -10.6, lx1 - 2, MZ + .3, lz1 + .2]},
@@ -394,7 +401,7 @@ export function buildGarage(THREE, opt){
   ];
   // part displays: slots filled by index.html once each model loads
   const slots = {wheels:wheelSpots.map((w, i) => ({...w, i, size:.62})), brakes:brakeSpots.map((p, i) => ({p, i, face:[0, 0, 1], size:.55})),
-    seats:seatSpots.map((p, i) => ({p, i, face:[-1, 0, 0], size:1.3})), steering:steerSpots.map((p, i) => ({p, i, face:[-1, 0, 0], size:.46})), engines:engSpots.map((p, i) => ({p, i, face:[-1, 0, .3], size:1.05}))};
+    seats:seatSpots.map((p, i) => ({p, i, face:[0, 0, 1], size:1.15})), steering:steerSpots.map((p, i) => ({p, i, face:[-1, 0, 0], size:.46})), engines:engSpots.map((p, i) => ({p, i, face:[-1, 0, .3], size:1.05}))};
   // keep the camera inside the building, or out in the front lot through the open door
   const clamp = p => { if (p.z > ZF + .5){ p.x = Math.max(-W + .4, Math.min(21, p.x)); p.y = Math.max(.6, Math.min(14, p.y)); p.z = Math.min(ZF + lotD - 1, p.z); return; }
     if (p.z > ZF - .7 && (Math.abs(p.x) > door[2]/2 - .4 || p.y > door[3] - .3)) p.z = ZF - .7;
