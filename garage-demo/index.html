@@ -1,4 +1,4 @@
-<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Bayside Tuning</title><style>body{margin:0;background:#141820;color:white;font:16px system-ui}canvas{display:block;touch-action:none}header{position:absolute;padding:16px;pointer-events:none}</style><header>BAYSIDE TUNING / WORKSHOP V0.7<br>Drag to orbit · pinch to zoom</header><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module">import * as T from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';const s=new T.Scene();s.background=new T.Color(0x202733);const c=new T.PerspectiveCamera(48,innerWidth/innerHeight,.1,100);c.position.set(9,6,13);const r=new T.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.setSize(innerWidth,innerHeight);r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.15;document.body.append(r.domElement);const o=new OrbitControls(c,r.domElement);o.target.set(0,1,0);o.maxPolarAngle=1.5;o.minDistance=3;o.maxDistance=35;o.enableDamping=true;function box(x,y,z,a,b,d,col){const m=new T.Mesh(new T.BoxGeometry(a,b,d),new T.MeshStandardMaterial({color:col}));m.position.set(x,y,z);s.add(m);return m}
+<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Bayside Tuning</title><style>body{margin:0;background:#141820;color:white;font:16px system-ui}canvas{display:block;touch-action:none}header{position:absolute;padding:16px;pointer-events:none}</style><header>BAYSIDE TUNING / WORKSHOP V0.8<br>Drag to orbit · pinch to zoom</header><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module">import * as T from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';const s=new T.Scene();s.background=new T.Color(0x202733);const c=new T.PerspectiveCamera(48,innerWidth/innerHeight,.1,100);c.position.set(9,6,13);const r=new T.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.setSize(innerWidth,innerHeight);r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.15;document.body.append(r.domElement);const o=new OrbitControls(c,r.domElement);o.target.set(0,1,0);o.maxPolarAngle=1.5;o.minDistance=3;o.maxDistance=35;o.enableDamping=true;function box(x,y,z,a,b,d,col){const m=new T.Mesh(new T.BoxGeometry(a,b,d),new T.MeshStandardMaterial({color:col}));m.position.set(x,y,z);s.add(m);return m}
 const steel=0x29323d,red=0xb52b36,gold=0xe9b743;
 function B(x,y,z,a,b,d,col){return box(x,y,z,a,b,d,col)}
 function cyl(x,y,z,radius,height,col,axis='y'){let m=new T.Mesh(new T.CylinderGeometry(radius,radius,height,20),new T.MeshStandardMaterial({color:col}));if(axis==='z')m.rotation.x=Math.PI/2;if(axis==='x')m.rotation.z=Math.PI/2;m.position.set(x,y,z);s.add(m);return m}
@@ -16,14 +16,16 @@ for(let i=0;i<35;i++){let x=i*31,h=35+(i*73%110);q.fillStyle='#26334e';q.fillRec
 q.strokeStyle='#d1b9df';q.lineWidth=4;q.beginPath();q.moveTo(0,300);q.lineTo(1024,300);q.stroke();for(let x of [250,750]){q.fillRect(x,110,9,190);q.beginPath();q.moveTo(x,110);q.quadraticCurveTo(x+125,310,x+250,300);q.stroke()}for(let i=0;i<100;i++){q.fillStyle=i%2?'#746b9e':'#435c87';q.fillRect(i*97%1024,320+i*31%190,15+i%40,2)}
 let tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;for(let side of [0,1]){let m=new T.Mesh(new T.PlaneGeometry(side?22:20,8),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));m.position.set(side?10:0,4,side?0:-11);if(side)m.rotation.y=-Math.PI/2;s.add(m)}
 // Mezzanine and stairs
+const upperStart=s.children.length;
 B(-5.6,3.25,-3,6.5,.3,14,steel);for(let z=-9.7;z<4;z+=1.1)B(-2.35,3.9,z,.07,1,.07,steel);B(-2.35,4.4,-3,.09,.09,14,steel);B(-2.35,3.8,-3,.07,.06,14,steel);
-for(let i=0;i<17;i++)B(-7.9,.1+i*.19,8-i*.29,1.6,.2+i*.38,.31,steel);
+const stairStart=s.children.length;for(let i=0;i<22;i++)B(-7.9,.1+i*.19,9.5-i*.29,1.6,.2+i*.38,.31,steel);const stairEnd=s.children.length;
 function sofa(x,y,z){B(x,y+.3,z,2.7,.6,1,0x22252d);B(x,y+.8,z-.43,2.7,.65,.2,0x22252d);for(let a of [-1.25,1.25])B(x+a,y+.55,z,.2,.5,1,0x22252d)}
 sofa(-6,3.4,-7.5);B(-6,3.85,-6,1.8,.12,.8,0x77563d);sofa(-6,0,6);
 B(-5.6,4.2,-2,2.6,.2,1.45,0x285e50);for(let x of [-6.7,-4.5])for(let z of [-2.6,-1.4])B(x,3.8,z,.16,.8,.16,0x69452d);for(let i=0;i<7;i++){let m=new T.Mesh(new T.SphereGeometry(.065,10,8),new T.MeshStandardMaterial({color:[0xffffff,0xeab32a,0xb33a39,0x244ca0][i%4]}));m.position.set(-5.5+i*.12,4.37,-2);s.add(m)}
 // barber station
 B(-8.5,4.5,2,.15,1.4,1.6,0xa6b9c8);B(-8.1,4.05,2,.65,.15,1.7,0x694b38);cyl(-6.8,3.65,2,.38,.5,0x8d9299);B(-6.8,4.05,2,.75,.25,.75,0x23242a);B(-6.4,4.45,2,.2,.8,.75,0x23242a);
 sign('369 / BAYSIDE',-5.6,5.6,-9.7,5,1.2);
+for(let i=upperStart;i<s.children.length;i++){const m=s.children[i];if((i<stairStart||i>=stairEnd)&&m.position.y>=3.2)m.position.y+=.95;}
 // lift on right
 for(let x of [2,6]){B(x,1.8,-3,.32,3.6,.4,0x175da1);for(let z of [-4,-2])B(x+(x===2?.7:-.7),.2,z,1.4,.16,.25,gold)}
 for(let x of [1.5,6.5])B(x,.03,-3,.08,.025,7,gold);
@@ -92,4 +94,5 @@ c.position.set(0,2.1,13);o.target.set(0,4,-5);o.update();
 nav.children[0].onclick=()=>{c.position.set(0,2.1,13);o.target.set(0,4,-5);o.update()};
 nav.children[3].onclick=()=>{c.position.set(22,18,30);o.target.set(0,5,0);o.update()};
 
+nav.children[1].onclick=()=>{c.position.set(-6,5.95,3);o.target.set(-8,4.95,-5);o.update()};
 onresize=()=>{c.aspect=innerWidth/innerHeight;c.updateProjectionMatrix();r.setSize(innerWidth,innerHeight)};r.setAnimationLoop((time)=>{if(document.hidden|| (eco&&time-lastFrame<32))return;lastFrame=time;o.update();r.render(s,c)});</script></html>
