@@ -42,6 +42,8 @@ The brief for the look and feel of the game, written from the owner's own words 
 - Big sign across the whole front wall over the door, inside and out: "369" large and centred with wings, "MOTORSPORT" underneath. Back wall over the loft and the tools is glass, floor to roof; big low windows by the downstairs lounge. No support posts on the walls: walls stay clean for the owner's own art. The BAYSIDE graffiti piece fills the left wall by the exit.
 - Seats sit in the store corner under the loft with the rim walls and showcases, so that corner reads as the shop where you buy parts.
 - Drive part models are slimmed hard and cel-shaded in plain colours (their textures are ignored). Licences per part in garage-demo/ASSETS.md.
+- Planned: the crew hangs out in the garage so it feels alive, like normal life: a couple working on cars, some chilling in the lounges, some playing the arcade and pool.
+- Navigation today is tap-to-go camera with no character; a walkable driver is an idea for later, not decided.
 - Ideas only, not built yet: barber chair that changes your driver's haircut, dyno bay, photo spot to pose your car, record player in the lounge.
 
 ## Later
