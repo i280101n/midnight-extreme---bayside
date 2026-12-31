@@ -239,6 +239,15 @@ export function buildGarage(THREE, opt){
   plane(pc.x, 2.6, pc.z + .37, 1.4, .35, showSign);
   const showSlots = {wheels:[{p:[tt.x, 1.0, tt.z], spin:true, size:.95}], steering:[{p:[pc.x - .45, 1.33, pc.z], size:.4}, {p:[pc.x + .45, 1.33, pc.z], size:.4}], brakes:[{p:[pc.x - .45, .82, pc.z], size:.42}, {p:[pc.x + .45, .82, pc.z], size:.42}], seats:[], engines:[]};
 
+  // the store's other side: a Nardi steering wall facing the rims, closing the corner into a little shop
+  const nw = {x:.25, z0:-10.6, z1:-4.4};
+  B(nw.x, 0, (nw.z0 + nw.z1)/2, .16, 3.6, nw.z1 - nw.z0, 0x1a1828); B(nw.x - .08, 3.6, (nw.z0 + nw.z1)/2, .3, .08, nw.z1 - nw.z0, C.black);
+  for (const y of [1.05, 1.95, 2.85]) G(nw.x - .1, y, (nw.z0 + nw.z1)/2, .03, .03, nw.z1 - nw.z0 - .2, C.neon);
+  G(nw.x + .1, 3.4, (nw.z0 + nw.z1)/2, .03, .05, nw.z1 - nw.z0 - .2, C.neon);
+  const store = tex(512, 128, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.font = 'italic 900 70px sans-serif'; q.textAlign = 'center'; q.fillStyle = '#e0283c'; q.fillText('369', w*.3, h*.7); q.fillStyle = '#f2f0ff'; q.fillText('STORE', w*.66, h*.7); });
+  plane(nw.x + .09, 2.7, (nw.z0 + nw.z1)/2, 2.6, .65, store, Math.PI/2);
+  const nardiSpots = []; for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) nardiSpots.push({p:[nw.x - .45, 1.45 + r*.9, nw.z0 + .55 + i*1.02], face:[-1, 0, 0], size:.42, name:'steer_nardi_torino'});
+
   // ---- lift bay: two-post lift, empty, ready for a car -------------------------------------------------
   const lift = {x:4.6, z:-4.6}, lifts = [lift, {x:-6.4, z:15.4}, {x:-6.4, z:22.2}, {x:-6.4, z:29}];
   const carSlots = [];
@@ -279,7 +288,7 @@ export function buildGarage(THREE, opt){
   for (const [x, , z] of seatSpots){ B(x, 0, z, 1.2, .34, 1.2, C.black); G(x, .33, z + .61, 1.2, .03, .03, C.neon); G(x + .61, .33, z, .03, .03, 1.2, C.neon); Cy(x, MZ - .42, z, .25, .08, C.black); }
   const tagS = tex(256, 64, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.font = '800 34px sans-serif'; q.textAlign = 'center'; q.fillStyle = '#ece8ff'; q.fillText('SEATS · 369 STORE', w/2, h*.68); });
   plane(-7.8, .17, -5.99, 1.1, .28, tagS);
-  const steerSpots = [[rw - .12, 1.35, -7.2], [rw - .12, 1.35, -5.75], [rw - .12, 1.35, -4.25], [rw - .12, 1.35, -2.8]];
+  const steerSpots = [[rw - .4, 1.35, -7.2], [rw - .4, 1.35, -5.75], [rw - .4, 1.35, -4.25], [rw - .4, 1.35, -2.8]]; // off the wall so the whole wheel shows
   // a helmet bench and a speed-shop style tyre wall where the jacket rack used to be (the clothes moved up to the loft)
   for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) Cy(rw - .4, .45 + r*.72, 3.2 + i*.75, .34, .26, C.black, 'x', 18);
   for (let r = 0; r < 3; r++) B(rw - .45, .08 + r*.72, 5.1, .7, .04, 4.6, C.steel);
@@ -395,6 +404,7 @@ export function buildGarage(THREE, opt){
     {id:'brakes', name:'Brakes', line:'Big brake kits in the case. Tap one to look closer.', cam:[-8, 1.6, -8.2], at:[-8, .8, -11], box:[bc.x0, 0, bc.z0, bc.x1, 1.2, bc.z1 + .2]},
     {id:'seats', name:'Seats', line:'Bucket seats in the store corner. Fitting them waits for your car.', cam:[-6.2, 1.9, -2.6], at:[-7.8, .8, -6.6], box:[-10.1, 0, -7.3, -5.5, 1.7, -5.9]},
     {id:'steering', name:'Steering wheels', line:'Wheels on the wall. Fitting them waits for your car.', cam:[7.2, 1.7, -5], at:[11.8, 1.4, -5], box:[rw - .6, .8, -7.8, rw, 1.9, -2.2]},
+    {id:'nardi', name:'Nardi wall', line:'Classic Nardi wheels across from the rims. Fitting them waits for your car.', cam:[-4.4, 1.9, -7.4], at:[.2, 1.9, -7.4], box:[nw.x - .7, .9, nw.z0, nw.x, 3, nw.z1]},
     {id:'engines', name:'Engines', line:'2JZ, supercharged LS and a V8 on stands. Swaps come with the car.', cam:[6.6, 2.4, -3.6], at:[9.2, .9, -7.8], box:[6.8, 0, -9.3, 10.6, 2, -5.6]},
     {id:'tuning', name:'Tuning bay', line:'The lift is empty for now. Your car drops in here.', cam:[1.1, 1.7, 3.4], at:[4.6, 1.3, -4.6], box:[lift.x - 2.3, 0, lift.z - 1.2, lift.x + 2.3, 4, lift.z + 1.2]},
     {id:'loft', name:'The loft', line:'Couches, plants and the city. Take a breath.', cam:[-5.4, MZ + 1.6, -4], at:[-5.2, MZ + 1.8, -12], box:[lx0 + 2, MZ - .6, -10.6, lx1 - 2, MZ + .3, lz1 + .2]},
@@ -412,7 +422,7 @@ export function buildGarage(THREE, opt){
   ];
   // part displays: slots filled by index.html once each model loads
   const slots = {wheels:wheelSpots.map((w, i) => ({...w, i, size:.62})), brakes:brakeSpots.map((p, i) => ({p, i, face:[0, 0, 1], size:.55})),
-    seats:seatSpots.map((p, i) => ({p, i, face:[0, 0, 1], size:1.15})), steering:steerSpots.map((p, i) => ({p, i, face:[-1, 0, 0], size:.46})), engines:engSpots.map((p, i) => ({p, i, face:[-1, 0, .3], size:1.05}))};
+    seats:seatSpots.map((p, i) => ({p, i, face:[0, 0, 1], size:1.15})), steering:[...steerSpots.map(p => ({p, face:[-1, 0, 0], size:.46})), ...nardiSpots].map((sl, i) => ({...sl, i})), engines:engSpots.map((p, i) => ({p, i, face:[-1, 0, .3], size:1.05}))};
   // keep the camera inside the building, or out in the front lot through the open door
   const clamp = p => { if (p.z > ZF + .5){ p.x = Math.max(-W + .4, Math.min(21, p.x)); p.y = Math.max(.6, Math.min(14, p.y)); p.z = Math.min(ZF + lotD - 1, p.z); return; }
     if (p.z > ZF - .7 && (Math.abs(p.x) > door[2]/2 - .4 || p.y > door[3] - .3)) p.z = ZF - .7;

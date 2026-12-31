@@ -57,7 +57,7 @@ for (const s of G.spots) if (s.box){ const [x0, y0, z0, x1, y1, z1] = s.box, m =
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), parts = [];
 let todo = 0, done = 0; const loadEl = document.getElementById('load');
 const tick = () => { done++; loadEl.textContent = `Opening the shop… ${done}/${todo}`; if (done >= todo) loadEl.style.opacity = 0; };
-for (const [kind, names] of Object.entries(PARTS)){ G.slots[kind].forEach((slot, i) => { const name = names[i % names.length]; todo++;
+for (const [kind, names] of Object.entries(PARTS)){ G.slots[kind].forEach((slot, i) => { const name = slot.name || names[i % names.length]; todo++;
   loader.load('parts/' + name + '.glb', g => { const w = placePart(T, g.scene, slot, G.toon, kind, mergeGeometries, G.ink); w.userData.name = G.NICE(name); w.userData.home = w.position.clone(); w.userData.rot = w.rotation.y; scene.add(w); parts.push(w); tick(); },
     undefined, e => { console.warn('part not loaded', name, e); tick(); }); }); }
 
