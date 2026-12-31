@@ -121,9 +121,9 @@ export function buildGarage(THREE, opt){
   // warm wood deck and a rug
   B((lx0 + lx1)/2, MZ, (lz0 + lz1)/2, lx1 - lx0, .04, lz1 - lz0, C.wood); B(-5.6, MZ + .04, -6.6, 5.4, .02, 3.6, 0x4a2f52);
   // railing: glass panes with a black top rail, a warm strip under the deck edge
-  for (let x = lx0 + .4; x < lx1 - .5; x += 1.5){ B(x, MZ, lz1 - .12, .06, 1.05, .06, C.black); }
-  B((lx0 + lx1)/2, MZ + 1.05, lz1 - .12, lx1 - lx0 - .4, .07, .1, C.black);
-  const rg = new T.Mesh(new T.BoxGeometry(lx1 - lx0 - .4, .95, .03), new T.MeshBasicMaterial({color:C.glass, transparent:true, opacity:.1})); rg.position.set((lx0 + lx1)/2, MZ + .5, lz1 - .12); scene.add(rg);
+  const rx0 = -10.2; for (let x = rx0; x < lx1 - .5; x += 1.5){ B(x, MZ, lz1 - .12, .06, 1.05, .06, C.black); }
+  B((rx0 + lx1 - .4)/2, MZ + 1.05, lz1 - .12, lx1 - .4 - rx0, .07, .1, C.black);
+  const rg = new T.Mesh(new T.BoxGeometry(lx1 - .4 - rx0, .95, .03), new T.MeshBasicMaterial({color:C.glass, transparent:true, opacity:.1})); rg.position.set((rx0 + lx1 - .4)/2, MZ + .5, lz1 - .12); scene.add(rg);
   G((lx0 + lx1)/2, MZ - .55, lz1 + .03, lx1 - lx0 - .4, .05, .05, C.warm);
   // sofas, coffee table, floor lamps, shelf, plants: a sanctuary looking out at the city
   function sofa(x, y, z, len, ry, col = C.leather){ const g = new T.Group(); const add = (gx, gy, gz, w, h, d) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), toon(col)); m.position.set(gx, gy + h/2, gz); g.add(m); };
@@ -169,10 +169,12 @@ export function buildGarage(THREE, opt){
     B(gx, MZ + .9, gz, .64, .04, .64, C.black); const gt = tex(256, 128, (q, w, h) => { q.fillStyle = '#ffd23f'; q.fillRect(0, 0, w, h); q.font = '900 54px sans-serif'; q.textAlign = 'center'; q.fillStyle = '#16131f'; q.fillText('ガチャ', w/2, h*.62); });
     plane(gx - .315, MZ + .62, gz, .5, .25, gt, -Math.PI/2); }
 
-  // a spiral stair up to the loft at its front corner, slim so it keeps the view open (the roof stays closed for now)
-  { const sx = .2, sz = -1.3, n = 18; Cy(sx, MZ/2 + .6, sz, .09, MZ + 1.2, C.black);
-    for (let i = 0; i < n; i++){ const a = Math.PI*.5 + i*(Math.PI*1.6/n), y = (i + 1)*MZ/(n + 1), g = new T.BoxGeometry(.95, .07, .34); g.translate(.55, 0, 0); put(g, toon(i % 3 ? C.steel2 : 0x24222f), sx, y, sz, -a);
-      const e = new T.BoxGeometry(.04, .9, .04); put(e, toon(C.black), sx + Math.cos(a)*1.0, y + .45, sz - Math.sin(a)*1.0); const t = new T.BoxGeometry(.04, .02, .34); t.translate(1.0, 0, 0); put(t, glow(C.yellow), sx, y + .04, sz, -a); } }
+  // a straight stair up the left wall, landing on the front corner of the loft deck (the roof above stays closed for now)
+  { const sx = -10.85, n = 16, rise = MZ/n, run = .36, z0 = 3.4 - run/2 + n*0;
+    for (let i = 0; i < n; i++){ const y = i*rise, z = lz1 + (n - i)*run - run/2; B(sx, y, z, 1.1, rise, run, i % 4 === 3 ? 0x24222f : C.steel2); B(sx, y + rise, z + run/2 - .03, 1.1, .02, .05, C.yellow); }
+    const L = Math.hypot(n*run, MZ), a = Math.atan2(MZ, n*run); put(new T.BoxGeometry(.06, .06, L), toon(C.black), sx + .58, MZ/2 + 1, lz1 + n*run/2, 0, a);
+    for (let k = 0; k <= 4; k++){ const z = lz1 + n*run - k*n*run/4, y = k*MZ/4; B(sx + .58, y, z, .05, 1, .05, C.black); }
+    B(sx, 0, lz1 + 1.4, 1.1, MZ - 1.6, .12, 0x1a1828); }
 
   // ---- plants everywhere: pots + leaf fans (and vines off the loft edge) ---------------------------------
   const leafGeo = new T.SphereGeometry(.5, 7, 5);
@@ -180,8 +182,8 @@ export function buildGarage(THREE, opt){
     const n = 9; for (let i = 0; i < n; i++){ const a = i*2.4, t = i/n, g = leafGeo.clone(); g.scale(.22*s, (.8 + t*.6)*s, .07*s); g.rotateZ(Math.cos(a)*(.5 + t*.5)); g.rotateX(Math.sin(a)*(.5 + t*.5));
       put(g, toon(i % 2 ? C.leaf : C.leaf2), x + Math.cos(a)*.18*s, y + (.75 + t*.55)*s, z + Math.sin(a)*.18*s); } }
   function vine(x, y, z, len){ for (let i = 0; i < len*6; i++){ const g = leafGeo.clone(); g.scale(.12, .07, .1); put(g, toon(i % 3 ? C.leaf2 : C.leaf), x + Math.sin(i*1.7)*.08, y - i*.16, z + Math.cos(i*1.3)*.05); } }
-  for (const [x, y, z, s] of [[-9.6, MZ, -11.2, 1.2], [-.2, MZ, -10.8, 1.2], [-10.9, MZ, -3.2, 1], [-3.4, MZ, -3.1, .9], [-11, 0, 9.5, 2.4], [11, 0, 8.5, 2], [-3.6, 0, -1.2, 1.1], [10.8, 0, -1.5, 1.3], [1.2, 0, -10.6, 1.2], [-11, 0, 3.6, 1.5]]) plant(x, y, z, s);
-  for (const x of [-10.4, -8.3, -6.1, -3.8, -1.6]) vine(x, MZ - .1, lz1 + .02, 1 + (x*7 % 3 + 3) % 3 * .5);
+  for (const [x, y, z, s] of [[-9.6, MZ, -11.2, 1.2], [-.2, MZ, -10.8, 1.2], [-10.9, MZ, -3.2, 1], [-3.4, MZ, -3.1, .9], [-11, 0, 9.5, 2.4], [11, 0, 8.5, 2], [-3.6, 0, -1.2, 1.1], [10.8, 0, -1.5, 1.3], [1.2, 0, -10.6, 1.2], [-9.4, 0, 3.4, 1.3]]) plant(x, y, z, s);
+  for (const x of [-9.2, -7.4, -6.1, -3.8, -1.6]) vine(x, MZ - .1, lz1 + .02, 1 + (x*7 % 3 + 3) % 3 * .5);
 
   // ---- logo and banners ---------------------------------------------------------------------------------
   const logo = tex(1024, 512, (q, w, h) => { q.clearRect(0, 0, w, h); q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h);
@@ -336,7 +338,7 @@ export function buildGarage(THREE, opt){
   for (const [d, map, sw, sh, y] of [[70, sky, 320, 120, 24], [52, L1, 240, 80, 10], [34, L2, 170, 50, 4]]){ const m = plane(0, y, lotZ + d, sw, sh, map, Math.PI); if (map !== sky){ m.material.transparent = true; m.material.alphaTest = .02; } }
 
   // chevrons painted down the drive lane, pointing into the shop
-  for (let z = ZF - 3; z > 1; z -= 3.2) for (const sx of [-1, 1]) put(new T.BoxGeometry(1.5, .012, .32), glow(z > 13 ? C.yellow : 0xf0eef5, .85), sx*.62, .012, z, sx*.6);
+  for (let z = ZF - 3; z > 6; z -= 3.2) for (const sx of [-1, 1]) put(new T.BoxGeometry(1.5, .012, .32), glow(z > 13 ? C.yellow : 0xf0eef5, .85), sx*.62, .012, z, sx*.6);
   for (const x of [-2.6, 2.6]) G(x, .006, (ZF + 4)/2, .1, .01, ZF - 6, 0xf0eef5, .5);
   // crew bays along the right wall: six spaces for the crew's builds, each with a wheel stop, number and a lit tube above
   const bayZ = [13.4, 17, 20.6, 24.2, 27.8, 31.4];
