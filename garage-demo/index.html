@@ -25,7 +25,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {buildGarage, placePart, PARTS} from './scene.js';
+import {buildGarage, placePart, placeCar, CARS, PARTS} from './scene.js';
 
 const phone = matchMedia('(pointer:coarse)').matches;
 const r = new T.WebGLRenderer({antialias:!phone, powerPreference:'high-performance'});
@@ -61,6 +61,11 @@ for (const [kind, names] of Object.entries(PARTS)){ G.slots[kind].forEach((slot,
   loader.load('parts/' + name + '.glb', g => { const w = placePart(T, g.scene, slot, G.toon, kind, mergeGeometries, G.ink); w.userData.name = G.NICE(name); w.userData.home = w.position.clone(); w.userData.rot = w.rotation.y; scene.add(w); parts.push(w); tick(); },
     undefined, e => { console.warn('part not loaded', name, e); tick(); }); }); }
 
+// ---- the cars: parked on the lifts, in the crew bays and out in the lot --------------------------------
+const cars = [];
+for (const c of CARS){ todo++; const [k, i] = c.at, slot = k === 'hero' ? G.carSlot : k === 'lift' ? G.carSlots[i] : k === 'bay' ? G.baySlots[i] : G.lotSlots[i];
+  loader.load('cars/' + c.f + '.glb', g => { const w = placeCar(T, g.scene, slot, G.toon, {...c, line:'Parked at the shop. Tuning it comes with the car work.'}, mergeGeometries, G.ink); cars.push(w); tick(); }, undefined, e => { console.warn('car not loaded', c.f, e); tick(); }); }
+
 // picking a part up: it comes forward off the wall and turns slowly
 let held = null;
 function pick(w){ if (held && held !== w) drop(); held = w; const sp = G.spots.find(s => s.id === w.userData.kind) || here;
@@ -74,7 +79,8 @@ r.domElement.addEventListener('pointerup', e => { if (!down) return; const moved
   ndc.set(e.clientX/innerWidth*2 - 1, -(e.clientY/innerHeight)*2 + 1); ray.setFromCamera(ndc, cam);
   // parts first, but only in the place you are standing in
   const near = parts.filter(w => w.userData.kind === here.id || (here.id === 'seats' && w.userData.kind === 'steering'));
-  const pp = ray.intersectObjects([G.pets.cat.g, G.pets.dog.g], true)[0]; if (pp){ const p = G.pets[pp.object.userData.pet]; say(p.name, p.line); return; }
+  const pp = ray.intersectObjects([G.pets.cat.g, G.pets.dog.g], true)[0];
+  const cp = ray.intersectObjects(cars, true)[0]; if (cp && cp.distance < 14){ let w = cp.object; while (w.parent && !w.userData.car) w = w.parent; say(w.userData.car, w.userData.line); return; } if (pp){ const p = G.pets[pp.object.userData.pet]; say(p.name, p.line); return; }
   const hp = ray.intersectObjects(near, true)[0]; if (hp){ let w = hp.object; while (w.parent && !w.userData.kind) w = w.parent; pick(w); return; }
   const hs = ray.intersectObjects(hits, false)[0]; if (hs && hs.object.userData.spot !== here){ drop(); go(hs.object.userData.spot); return; }
   if (!hs && here.id !== 'shop'){ drop(); go(G.spots[0]); } });

@@ -362,6 +362,20 @@ export function buildGarage(THREE, opt){
   // the city across the street: the same layered facade, far enough that fog and depth do the rest
   for (const [d, map, sw, sh, y] of [[70, sky, 320, 120, 24], [52, L1, 240, 80, 10], [34, L2, 170, 50, 4]]){ const m = plane(0, y, lotZ + d, sw, sh, map, Math.PI); if (map !== sky){ m.material.transparent = true; m.material.alphaTest = .02; } }
 
+  // ---- kart pit: a small scissor lift with an open mini drift kart, between the front lift and the lot -----
+  const kp = {x:-6.4, z:34.1};
+  for (const [x, z, w, d] of [[kp.x, kp.z - 1.4, 3.6, .1], [kp.x, kp.z + 1.4, 3.6, .1], [kp.x - 1.8, kp.z, .1, 2.9], [kp.x + 1.8, kp.z, .1, 2.9]]) G(x, .005, z, w, .01, d, C.yellow);
+  B(kp.x, 0, kp.z, 1.3, .06, 2.1, C.steel); for (const sz of [-1, 1]) put(new T.BoxGeometry(.06, .06, 1.9), toon(C.red), kp.x + sz*.55, .2, kp.z, 0, sz*.18); B(kp.x, .36, kp.z, 1.25, .06, 2, C.red);
+  // the kart: tube frame, side pods in crew purple, little bucket, wheel, fat tyres, a wing
+  { const ky = .42, kx = kp.x, kz = kp.z, pur = 0x7a3cff;
+    B(kx, ky, kz, .85, .05, 1.55, C.steel2); B(kx - .4, ky + .05, kz, .1, .16, 1.0, pur); B(kx + .4, ky + .05, kz, .1, .16, 1.0, pur); B(kx, ky + .04, kz + .82, .9, .14, .14, pur);
+    B(kx, ky + .05, kz - .2, .42, .32, .4, 0x24222f); B(kx, ky + .25, kz - .38, .42, .38, .08, 0x24222f); Cy(kx, ky + .42, kz + .28, .015, .5, C.black, 'z'); Cy(kx, ky + .56, kz + .52, .13, .03, 0x3a3848, 'z', 18);
+    for (const [sx, sz, r, w] of [[-.48, .55, .14, .16], [.48, .55, .14, .16], [-.52, -.55, .17, .22], [.52, -.55, .17, .22]]){ Cy(kx + sx, ky + .1, kz + sz, r, w, C.black, 'x', 16); Cy(kx + sx + (sx > 0 ? .005 : -.005), ky + .1, kz + sz, r*.55, w + .01, 0xc8a24a, 'x', 12); }
+    B(kx, ky + .5, kz - .75, .8, .04, .2, pur); for (const sx of [-.32, .32]) B(kx + sx, ky + .1, kz - .75, .04, .4, .04, C.black); B(kx, ky + .04, kz - .7, .3, .12, .2, C.steel); }
+  B(kp.x + 2.4, 0, kp.z - .6, .7, .9, .5, C.red); for (let j = 0; j < 3; j++) Cy(kp.x + 2.4, .1 + j*.2 + .9, kp.z + .5, .2, .18, C.black);
+  const kartSign = tex(512, 128, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.font = 'italic 900 72px sans-serif'; q.textAlign = 'center'; q.fillStyle = '#ffd23f'; q.fillText('KART PIT', w/2, h*.72); });
+  B(kp.x - 2.2, 0, kp.z + 1, .1, 2.6, .1, C.steel); plane(kp.x - 2.2, 2.75, kp.z + 1, 1.8, .45, kartSign, Math.PI*.8);
+
   // chevrons painted down the drive lane, pointing into the shop
   for (let z = ZF - 3; z > 6; z -= 3.2) for (const sx of [-1, 1]) put(new T.BoxGeometry(1.5, .012, .32), glow(z > 13 ? C.yellow : 0xf0eef5, .85), sx*.62, .012, z, sx*.6);
   for (const x of [-2.6, 2.6]) G(x, .006, (ZF + 4)/2, .1, .01, ZF - 6, 0xf0eef5, .5);
@@ -373,6 +387,7 @@ export function buildGarage(THREE, opt){
     const n = new T.Mesh(new T.PlaneGeometry(1.2, 1.2), new T.MeshBasicMaterial({map:nt, transparent:true, depthWrite:false})); n.rotation.x = -Math.PI/2; n.rotation.z = Math.PI/2; n.position.set(W - 5.6, .014, z); scene.add(n);
     G(W - 3.4, H - 3.2, z, 3.4, .1, .14, C.cool); Cy(W - 4.8, H - 2.2, z, .01, 2, C.black); Cy(W - 2, H - 2.2, z, .01, 2, C.black);
     const pl = new T.Mesh(new T.CircleGeometry(1.7, 32), new T.MeshBasicMaterial({color:0x9fb4ff, transparent:true, opacity:.08, depthWrite:false})); pl.rotation.x = -Math.PI/2; pl.position.set(W - 3.4, .011, z); scene.add(pl); });
+  const baySlots = bayZ.map(z => { const g = new T.Group(); g.position.set(W - 3.6, .02, z); g.rotation.y = -Math.PI/2; scene.add(g); return g; });
   const crew = tex(1024, 256, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.font = 'italic 900 120px sans-serif'; q.textAlign = 'center'; q.lineWidth = 10; q.strokeStyle = '#0b0912'; q.fillStyle = '#4ff0d0'; q.strokeText('CREW PARKING', w/2, h*.6); q.fillText('CREW PARKING', w/2, h*.6);
     q.font = '800 40px sans-serif'; q.fillStyle = '#ffd23f'; q.fillText('クルー専用 · 415 · NO DRIFTING INSIDE', w/2, h*.88); });
   plane(W - .06, 6.2, 22.4, 7, 1.75, crew, -Math.PI/2); G(W - .08, 5.25, 22.4, .04, .05, 7, C.neon);
@@ -386,7 +401,7 @@ export function buildGarage(THREE, opt){
   B(-W + .55, 0, 29.3, 1, 2.1, 1, 0xd9d6e6); B(-W + 1.06, .9, 29.3, .03, .7, .7, 0x9aa0ad);
   B(-W + .55, 0, 31.1, 1, 2.2, 1.2, C.red); G(-W + 1.07, .9, 31.1, .03, 1.1, .8, 0xbfe9ff); G(-W + 1.07, 2.02, 31.1, .03, .14, 1, 0xffd23f);
   B(-W + .7, 0, 34.2, .7, .45, 2.4, C.wood);
-  for (const [x, z, s] of [[-W + .8, 21, 1.6], [-W + .8, 33, 1.4], [W - 1, 34.4, 1.8], [-5, 34.6, 1.2], [5, 34.6, 1.2]]) plant(x, 0, z, s);
+  for (const [x, z, s] of [[-W + .8, 21, 1.6], [-W + .8, 33, 1.4], [W - 1, 34.4, 1.8], [-3.4, 35.2, 1.1], [5, 34.6, 1.2]]) plant(x, 0, z, s);
 
   // ---- neon accents and a warm entry strip --------------------------------------------------------------
   G(0, .02, ZF - .8, 9, .02, .06, C.neon, .7); 
@@ -418,6 +433,7 @@ export function buildGarage(THREE, opt){
     {id:'snacks', name:'Snack bar', line:'Fridge, vending and stools. Food comes with each region.', cam:[-4.8, 1.8, 26.4], at:[-11.6, 1.3, 27.4], box:[-W, 0, 22.8, -W + 2, 2.3, 32]},
     {id:'lifts', name:'Work bays', line:'Three more lifts down the floor. Cars come later.', cam:[1.6, 3, 22.2], at:[-6.4, 1.2, 22.2], box:[-9.4, 0, 12, -3.4, 4.1, 32.4]},
     {id:'lot', name:'Front lot', line:'Cars waiting on work park out front.', cam:[2, 3.6, ZF + 2.5], at:[5, 1.6, ZF + 22], box:[-W, -.1, ZF + 3, 22, .6, ZF + lotD]},
+    {id:'karts', name:'Kart pit', line:'The crew kart on its own little lift. Kart racing comes later.', cam:[-2.4, 1.9, 30.4], at:[-6.4, .5, 34.1], box:[kp.x - 1.6, 0, kp.z - 1.2, kp.x + 1.6, 1.3, kp.z + 1.2]},
     {id:'door', name:'Shop door', line:'The whole shop, end to end. Driving in comes later.', cam:[2.2, 4.2, ZF - 1.4], at:[-1, 3.4, -6], box:[-door[2]/2, 0, ZF - .4, door[2]/2, door[3], ZF + .2]}
   ];
   // part displays: slots filled by index.html once each model loads
@@ -452,7 +468,7 @@ export function buildGarage(THREE, opt){
     dog:{...dog, name:"Tetsu's dog", line:'A white Doberman with icy blue eyes. Guards the lot, best friends with the cat.', stops:[[6, 0, ZF + 8, 6], [13, 0, ZF + 14, 5], [-4, 0, ZF + 12, 6], [17, 0, ZF + 4, 4], [2, 0, ZF + 18, 5]], speed:1.1, door:[0, 0, ZF - 1]}};
 
   for (const [k, list] of Object.entries(showSlots)) for (const sl of list) slots[k].push({...sl, i:slots[k].length, face:[0, 0, 1]});
-  return {scene, spots, slots, carSlot, carSlots, lotSlots, pets, lift, toon, grad, NICE, ink, clamp};
+  return {scene, spots, slots, carSlot, carSlots, lotSlots, baySlots, pets, lift, toon, grad, NICE, ink, clamp};
 }
 
 // Put a loaded part into a display slot: scale it to fit, face it outward, plain cel colours, ink outline.
@@ -479,4 +495,50 @@ export function placePart(THREE, g, slot, toonFor, kind, mergeGeometries, ink){
   const f = slot.face; wrap.rotation.y = Math.atan2(f[0], f[2]);
   wrap.position.set(...slot.p); if (kind === 'seats' || kind === 'engines'){ wrap.updateMatrixWorld(true); const b2 = new T.Box3().setFromObject(wrap); wrap.position.y += slot.p[1] - b2.min.y; }
   wrap.userData = {kind, i:slot.i, spin:!!slot.spin, face:slot.face}; return wrap;
+}
+
+// Park a car model in a slot (a Group placed in the scene): real length, nose along the slot's +z,
+// flat cel colours (body in the given paint, glass tinted, trim dark), one ink outline. Draw calls stay low.
+// the crew's cars, from the owner's Drive, slimmed; where each one parks and its flat paint
+export const CARS = [
+  {f:'car_sil80', name:'Tetsu\'s Sil80', len:4.52, color:0xf2f0f5, at:['hero']},
+  {f:'car_s13_rocket_bunny', name:'Rocket Bunny S13', len:4.55, color:0x7a3cff, at:['lift', 0]},
+  {f:'car_r34_gtr', name:'Skyline R34 GT-R', len:4.6, color:0x2d5cff, at:['lift', 1]},
+  {f:'car_rx7_fc3s', name:'RX-7 FC3S', len:4.33, color:0xf4f2ec, at:['lift', 2]},
+  {f:'car_e46_pandem', name:'Pandem E46 M3', len:4.55, color:0xc41f2e, at:['bay', 0]},
+  {f:'car_e30_pandem', name:'Pandem E30', len:4.36, color:0xe8e2d2, at:['bay', 1]},
+  {f:'car_r33_lm', name:'Skyline R33 LM', len:4.68, color:0x2a8a7a, at:['bay', 2]},
+  {f:'car_r32_gtr', name:'Skyline R32 GT-R', len:4.55, color:0x4a4a58, at:['bay', 3]},
+  {f:'car_rx7_fd_duckwing', name:'RX-7 FD', len:4.3, color:0xe8b020, at:['bay', 4]},
+  {f:'car_civic_ek9', name:'Civic Type R EK9', len:4.18, color:0xf2f2f0, at:['bay', 5]},
+  {f:'car_mr2_w20', name:'MR2 SW20', len:4.17, color:0xd11f2e, at:['lot', 7]},
+  {f:'car_993_rs', name:'911 Carrera RS 993', len:4.25, color:0x9aa8c0, at:['lot', 2]},
+  {f:'car_e36_m3', name:'E36 M3', len:4.43, color:0x264a8a, at:['lot', 9]}];
+
+export function placeCar(THREE, g, slot, toonFor, opt, mergeGeometries, ink){
+  const T = THREE; g.updateMatrixWorld(true);
+  const prims = []; g.traverse(o => { if (o.isMesh) prims.push(o); });
+  const triCount = o => (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count)/3;
+  const isGlass = m => m && (m.transparent || m.opacity < .99 || /glass|win(?!g)/i.test(m.name || ''));
+  const lumOf = m => { const c = m && m.color ? m.color : new T.Color(.7, .7, .7); return c.r*.3 + c.g*.6 + c.b*.1; };
+  let body = prims.find(o => /paint|carpaint|body(?!_win|_chrome)/i.test(o.material && o.material.name || '') && !isGlass(o.material));
+  if (!body){ let best = 0; for (const o of prims){ if (isGlass(o.material) || lumOf(o.material) < .06) continue; const n = triCount(o); if (n > best){ best = n; body = o; } } }
+  const bodyMat = body && body.material, byCol = new Map(), all = [];
+  for (const o of prims){ const m = o.material; if (m && m.opacity === 0) continue;
+    const col = m === bodyMat ? opt.color : isGlass(m) ? 0x202639 : lumOf(m) < .06 ? 0x14141a : lumOf(m) > .5 ? 0xb8bcc8 : 0x4a4d5e;
+    const src = o.geometry, geo = new T.BufferGeometry(), pos = src.attributes.position, n = src.attributes.normal, P = new Float32Array(pos.count*3), N = new Float32Array(pos.count*3);
+    for (let i = 0; i < pos.count; i++){ P[i*3] = pos.getX(i); P[i*3+1] = pos.getY(i); P[i*3+2] = pos.getZ(i); if (n){ N[i*3] = n.getX(i); N[i*3+1] = n.getY(i); N[i*3+2] = n.getZ(i); } }
+    geo.setAttribute('position', new T.BufferAttribute(P, 3)); if (n) geo.setAttribute('normal', new T.BufferAttribute(N, 3)); if (src.index) geo.setIndex(Array.from(src.index.array));
+    let gg = geo.index ? geo.toNonIndexed() : geo; if (!n) gg.computeVertexNormals(); gg.applyMatrix4(o.matrixWorld);
+    if (!byCol.has(col)) byCol.set(col, []); byCol.get(col).push(gg); if (!isGlass(m)) all.push(gg); }
+  const inner = new T.Group();
+  for (const [col, geos] of byCol) inner.add(new T.Mesh(mergeGeometries(geos), toonFor(col)));
+  if (ink && all.length){ const o = new T.Mesh(mergeGeometries(all), ink); o.renderOrder = -1; inner.add(o); }
+  // long axis to z, scale to the real length, wheels on the ground
+  let box = new T.Box3().setFromObject(inner), size = box.getSize(new T.Vector3());
+  if (size.x > size.z) inner.rotation.y = Math.PI/2; inner.updateMatrixWorld(true);
+  box = new T.Box3().setFromObject(inner); size = box.getSize(new T.Vector3());
+  const s = opt.len/size.z; const wrap = new T.Group(); wrap.add(inner); wrap.scale.setScalar(s);
+  const c = box.getCenter(new T.Vector3()); inner.position.set(-c.x, -box.min.y, -c.z); if (opt.flip) wrap.rotation.y = Math.PI;
+  wrap.position.y = opt.y || 0; slot.add(wrap); wrap.userData = {car:opt.name, line:opt.line || ''}; return wrap;
 }

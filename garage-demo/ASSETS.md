@@ -39,3 +39,25 @@ Each file in `parts/` is a slimmed copy: textures and UVs removed (the game cel-
 - Downloaded but left out because the slimmed shape broke: Rim TE37 (its spokes are in the texture), Work Equip 03.
 - Engine V8 (little.bucket) is CC BY-NC: **check** before public use.
 - Cars (Sil80 test, Lancia 037, CLK GTR) stay out of the garage for now, as asked.
+
+## Cars (Dec 31, from the owner's Drive "Car GLBs" folder)
+
+Slimmed to about 6,000 to 9,000 triangles each, textures dropped, flat cel paint. The Drive files carry no author or licence, so every car except the Sil80 is **check before public**. The file names look like Sketchfab downloads.
+
+| File in cars/ | Drive file | Author / licence | Public use |
+|---|---|---|---|
+| car_sil80.glb | sil80 (Kr8ndall, "Nissan Sil80 (NIGHTRIDE.pl)") | Kr8ndall, CC BY 4.0, https://skfb.ly/pqFEv | ok with credit |
+| car_s13_rocket_bunny.glb | 2013_rocket_bunny_v2_-_nissan_s13_240sx__180sx.glb | unknown | check |
+| car_r34_gtr.glb | nissan_skyline_r34_gt-r.glb | unknown | check |
+| car_rx7_fc3s.glb | mazda_rx-7_fc3s_akagis_white_comet_remake.glb | unknown | check |
+| car_e46_pandem.glb | 2015_pandem_bmw_e46_m3_with_duckbill.glb | unknown | check |
+| car_e30_pandem.glb | 2017_pandem_bmw_e30_v1.5_bodykit.glb | unknown | check |
+| car_r33_lm.glb | 1995_nissan_skyline_gt-r_skyline_r33_lm.glb | unknown | check |
+| car_r32_gtr.glb | nissan_skyline_r32_gt-r.glb | unknown | check |
+| car_rx7_fd_duckwing.glb | mazda_rx-7_duck_wing_2013.glb | unknown | check |
+| car_civic_ek9.glb | 2000_honda_civic_type_r_ek9.glb | unknown | check |
+| car_mr2_w20.glb | 1996_toyota_mr2_w20.glb | unknown | check |
+| car_993_rs.glb | 1995_porsche_911_carrera_rs_993.glb | unknown | check |
+| car_e36_m3.glb | bmw_e36_m3.glb | unknown | check |
+
+Not included: Drive cars over the 10 MB download limit, including the Pandem AE86, Rocket Bunny S14 and S15, Pandem R33, Pandem S2000, Rocket Bunny NSX, RWB 964 and 993, LB NSX, Veilside S2000, Supra MK4, Kenmeri, M1, Chevelle and the larger supercar files. Car makes and kit brands (Nissan, Pandem, Rocket Bunny and others) are trademarks; clear them before anything goes public.
