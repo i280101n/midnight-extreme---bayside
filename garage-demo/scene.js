@@ -44,13 +44,14 @@ export function buildGarage(THREE, opt){
   const W = 12, D = 12, H = 11, MZ = 4.6; // half width, half depth, roof, loft deck height
 
   // ---- shell: floor, walls, steel frame, roof trusses ---------------------------------------------------
-  // the floor is a dark glossy slab; the neon is mirrored underneath it and shows through (cheap reflection)
+  // the floor is flat cel-shaded concrete: no reflections, light pools are painted shapes on top
   const floorTex = tex(512, 512, (q, w, h) => { q.fillStyle = '#3a3652'; q.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++){ q.fillStyle = i % 2 ? 'rgba(255,255,255,.025)' : 'rgba(0,0,0,.06)'; q.fillRect(Math.random()*w, Math.random()*h, 2 + Math.random()*6, 1); }
     q.strokeStyle = 'rgba(0,0,0,.35)'; q.lineWidth = 2; for (let i = 0; i <= 4; i++){ q.beginPath(); q.moveTo(i*w/4, 0); q.lineTo(i*w/4, h); q.stroke(); q.beginPath(); q.moveTo(0, i*h/4); q.lineTo(w, i*h/4); q.stroke(); } });
   floorTex.wrapS = floorTex.wrapT = T.RepeatWrapping; floorTex.repeat.set(6, 6);
-  const floor = new T.Mesh(new T.PlaneGeometry(2*W, 2*D), new T.MeshStandardMaterial({map:floorTex, color:0xb8b2d8, roughness:.2, metalness:.05, transparent:true, opacity:.6}));
-  floor.rotation.x = -Math.PI/2; floor.renderOrder = 2; scene.add(floor);
-  const under = new T.Mesh(new T.PlaneGeometry(2*W, 2*D), new T.MeshBasicMaterial({color:0x07060e})); under.rotation.x = -Math.PI/2; under.position.y = -6; scene.add(under);
+  const floor = new T.Mesh(new T.PlaneGeometry(2*W, 2*D), new T.MeshToonMaterial({map:floorTex, color:0xbab4dc, gradientMap:grad}));
+  floor.rotation.x = -Math.PI/2; scene.add(floor);
+  // painted light pools under the lamps and the neon, flat like an anime background
+  for (const [x, z, r, c, o] of [[-8, -.2, 2.6, 0xb06cff, .18], [-5.5, 5.4, 2.2, 0xffb46a, .12], [-2.4, -6.5, 2.4, 0xffc890, .12], [8.6, -7.2, 2.4, 0xffc890, .1], [10.8, -5, 2.2, 0xb06cff, .12]]){ const p = new T.Mesh(new T.CircleGeometry(r, 40), new T.MeshBasicMaterial({color:c, transparent:true, opacity:o, depthWrite:false})); p.rotation.x = -Math.PI/2; p.position.set(x, .01, z); scene.add(p); }
   // walls
   B(-W - .2, 0, 0, .4, H, 2*D, C.wall); B(W + .2, 0, 0, .4, H, 2*D, C.wall); B(0, H, 0, 2*W + .8, .3, 2*D, C.black);
   // vertical steel columns and a top rail all round; roof trusses with a little camber
@@ -181,7 +182,7 @@ export function buildGarage(THREE, opt){
     const s = new T.BoxGeometry(.3, .14, .26); put(s, toon(C.black), x0, hexY + .02, z0); Cy(x0, (hexY + H - .55)/2, z0, .012, H - .55 - hexY, C.black); }
   const hexIn = 1.5; for (let i = 0; i < 6; i++){ const a0 = i*Math.PI/3 + Math.PI/6, x0 = lift.x + Math.cos(a0)*hexIn, z0 = lift.z + Math.sin(a0)*hexIn, x1 = lift.x + Math.cos(a0)*(hexR*.86), z1 = lift.z + Math.sin(a0)*(hexR*.86);
     put(new T.BoxGeometry(Math.hypot(x1 - x0, z1 - z0), .08, .14), glow(C.cool), (x0 + x1)/2, hexY, (z0 + z1)/2, -Math.atan2(z1 - z0, x1 - x0)); }
-  const pool = new T.Mesh(new T.CircleGeometry(4.6, 48), new T.MeshBasicMaterial({color:0x9fb4ff, transparent:true, opacity:.07, depthWrite:false})); pool.rotation.x = -Math.PI/2; pool.position.set(lift.x, .012, lift.z); pool.renderOrder = 3; scene.add(pool);
+  const pool = new T.Mesh(new T.CircleGeometry(4.6, 48), new T.MeshBasicMaterial({color:0x9fb4ff, transparent:true, opacity:.14, depthWrite:false})); pool.rotation.x = -Math.PI/2; pool.position.set(lift.x, .012, lift.z); pool.renderOrder = 3; scene.add(pool);
   // the empty slot where a car will drop in (index.html exposes garage.dropCar)
   const carSlot = new T.Group(); carSlot.position.set(lift.x, .02, lift.z); carSlot.name = 'carSlot'; scene.add(carSlot);
 
@@ -238,9 +239,6 @@ export function buildGarage(THREE, opt){
 
   // ---- merge, add lights -------------------------------------------------------------------------------
   const ink = makeInk(T); for (const [mat, geos] of bins){ const g = mergeGeometries(geos.map(g => g.index ? g.toNonIndexed() : g)); const m = new T.Mesh(g, mat); scene.add(m); if (mat.isMeshToonMaterial){ const o = new T.Mesh(g, ink); o.renderOrder = -1; scene.add(o); } }
-  // fake reflection: every glowing piece, mirrored under the glossy floor, dimmer
-  const refl = new T.Group(); refl.scale.y = -1; scene.add(refl);
-  const rm = {}; for (const [g, mat] of emissive){ const c = mat.color.getHex(); const m2 = rm[c] || (rm[c] = new T.MeshBasicMaterial({color:c, transparent:true, opacity:.42, fog:false, depthWrite:false})); refl.add(new T.Mesh(g, m2)); }
   scene.add(new T.HemisphereLight(0x9a8cff, 0x3a2a4a, 1.9)); scene.add(new T.AmbientLight(0x3a3060, 1.1));
   const key = new T.DirectionalLight(0xc9c2ff, 1.1); key.position.set(6, 12, 9); scene.add(key);
   for (const [c, i, d, x, y, z] of [[C.cool, 140, 18, lift.x, 7.6, lift.z], [0xa060ff, 60, 10, -8, 3, 1.5], [0xffb070, 50, 11, -5.5, 7.2, -8], [0xffa860, 40, 10, -7, 3, 5], [0xffc890, 35, 11, 9, 3.2, -7], [0xb388ff, 40, 14, 9, 4, 3], [0xffb46a, 30, 10, -2, 3, -8]]){ const p = new T.PointLight(c, i, d, 2); p.position.set(x, y, z); scene.add(p); }
