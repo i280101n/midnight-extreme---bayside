@@ -56,8 +56,7 @@ export function buildGarage(THREE, opt){
   // walls
   B(W + .2, 0, ZC, .4, H, LEN, C.wall); B(0, H, ZC, 2*W + .8, .3, LEN, C.black); // left wall is built as panels round its windows, below
   // vertical steel columns and a top rail all round; roof trusses with a little camber
-  for (let x = -W; x <= W; x += 4){ B(x, 0, -D + .05, .35, H, .35, C.steel); }
-  for (let z = -D; z <= ZF; z += 4){ B(-W + .15, 0, z, .35, H, .35, C.steel); B(W - .15, 0, z, .35, H, .35, C.steel); }
+  // no posts on the walls: they stay clean for the crew's own art later
   for (let z = -D + 2; z <= ZF; z += 4){ B(0, H - .55, z, 2*W, .25, .3, C.steel2); for (let k = -5; k <= 5; k++){ const g = new T.BoxGeometry(.08, .9, .08); put(g, toon(C.steel2), k*2.2, H - .95, z, 0, 0, k % 2 ? .6 : -.6); } }
   B(0, H - 1.3, ZC, .3, .25, LEN, C.steel2); for (const x of [-W/2, W/2]) B(x, H - 1.1, ZC, .25, .2, LEN, C.steel2);
   // skirting and wall panels so the walls do not read as flat
@@ -99,7 +98,7 @@ export function buildGarage(THREE, opt){
   // windows: upper loft (left), clerestory over the lift (right), lower workshop under the loft
   const holes = [];
   function hole(cx, cy, w, h, facing){ holes.push([cx, cy, w, h, facing]); windowWall(cx, cy, w, h, facing); }
-  hole(-8.8, 7.15, 5.4, 4.2, 'z'); hole(-1.6, 7.15, 3.6, 4.2, 'z'); hole(6.5, 9.2, 10, 2.2, 'z'); hole(-2.6, 2.1, 4.4, 2.6, 'z');
+  hole(-8.8, 7.15, 5.4, 4.2, 'z'); hole(-1.6, 7.15, 3.6, 4.2, 'z'); hole(6.5, 8.3, 10.6, 11, 'z'); // tall window over the tool chests, all the way to the roof hole(-2.6, 2.1, 4.4, 2.6, 'z');
   // tall clerestory windows down the long left wall, over the new half of the warehouse
   for (const z of [16, 23.5, 31]) hole(z, 7.4, 5, 3.4, 'x');
   // the back wall, built as a grid of panels with the window openings left out
