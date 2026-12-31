@@ -7,6 +7,12 @@ The brief for the look and feel of the game, written from the owner's own words 
 - Chill first: hang out, build, cruise, and race when you want.
 - Also inspired by FR Legends and Midnight Club, with Gen Z styling.
 
+## World rhythm
+- It's Midnight Extreme: late nights at the shop. Everybody sleeps through the day and comes out as the sun goes down and the lights get low.
+- The shop is nobody's house. It's where anyone can choose to take a nap, or go home if they want.
+- Not a cookie-cutter day: people do what they want, how they want, and wake up when they want.
+- By day the shop is quiet and Tetsu's dog naps in the lot; at dusk the neon comes on and the crew rolls in.
+
 ## Look
 - Inspired by Auto Modellista (Capcom, 2002). Inspiration only, not a copy: no Capcom assets, UI, logos or name.
 - Bold black ink outlines, flat cel shading in 2 to 3 bands with a crisp edge, saturated flat colours, painted skies, speed lines.
