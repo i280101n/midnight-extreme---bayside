@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bayside Tuning · Garage</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b0a18;overflow:hidden;color:#f2f0ff;font:15px/1.3 system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none}
+  canvas{display:block;width:100%;height:100%;touch-action:none}
+  #tag{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);max-width:min(520px,86vw);text-align:center;
+    background:rgba(12,9,26,.62);border:1px solid rgba(176,108,255,.55);border-radius:12px;padding:8px 14px;pointer-events:none;transition:opacity .4s}
+  #tag b{display:block;font-size:17px;letter-spacing:.04em}#tag span{font-size:13px;color:#cfc8ee}
+  #load{position:fixed;inset:0;display:grid;place-items:center;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:#cfc8ee;pointer-events:none;transition:opacity .6s}
+  #foot{position:fixed;left:10px;bottom:calc(8px + env(safe-area-inset-bottom));font-size:10px;color:rgba(220,214,255,.45);pointer-events:none}
+</style>
+</head>
+<body>
+<div id="load">Opening the shop…</div>
+<div id="tag"><b>Bayside Tuning</b><span>Your shop. Tap a corner to walk over.</span></div>
+<div id="foot">Private test · 3D parts by their Sketchfab authors, listed in ASSETS.md</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {buildGarage, placePart, PARTS} from './scene.js';
+
+const phone = matchMedia('(pointer:coarse)').matches;
+const r = new T.WebGLRenderer({antialias:!phone, powerPreference:'high-performance'});
+let pr = Math.min(devicePixelRatio, phone ? 1.5 : 2); r.setPixelRatio(pr); r.setSize(innerWidth, innerHeight);
+r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.35;
+document.body.prepend(r.domElement);
+const G = buildGarage(T, {canvas:(w, h) => Object.assign(document.createElement('canvas'), {width:w, height:h}), mergeGeometries});
+const scene = G.scene, cam = new T.PerspectiveCamera(52, innerWidth/innerHeight, .08, 200);
+const fov = () => { const a = innerWidth/innerHeight; cam.fov = a < .8 ? 74 : a < 1.2 ? 64 : 52; cam.aspect = a; cam.updateProjectionMatrix(); };
+fov();
+const ctl = new OrbitControls(cam, r.domElement); ctl.enableDamping = true; ctl.dampingFactor = .09; ctl.enablePan = false; ctl.rotateSpeed = .55; ctl.zoomSpeed = .8;
+ctl.minDistance = .8; ctl.maxDistance = 22; ctl.maxPolarAngle = 1.62;
+
+// ---- moving between places: the room is the menu --------------------------------------------------------
+const tag = document.getElementById('tag'), say = (b, s) => { tag.innerHTML = `<b>${b}</b><span>${s}</span>`; };
+let here = G.spots[0], fly = null;
+function go(spot, quick){ here = spot; say(spot.name, spot.line); const tall = innerWidth/innerHeight < .8 && spot.camP; const to = {p:new T.Vector3(...(tall ? spot.camP : spot.cam)), t:new T.Vector3(...(tall ? spot.atP : spot.at))};
+  if (quick){ cam.position.copy(to.p); ctl.target.copy(to.t); ctl.update(); return; } fly = {from:{p:cam.position.clone(), t:ctl.target.clone()}, to, k:0}; }
+go(G.spots[0], true);
+// keep the camera inside the building
+const clampCam = () => { const p = cam.position; p.x = Math.max(-11.4, Math.min(11.4, p.x)); p.y = Math.max(.5, Math.min(10.2, p.y)); p.z = Math.max(-11.4, Math.min(14, p.z)); };
+
+// invisible hit boxes for each place
+const hits = [];
+for (const s of G.spots) if (s.box){ const [x0, y0, z0, x1, y1, z1] = s.box, m = new T.Mesh(new T.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), new T.MeshBasicMaterial({visible:false}));
+  m.position.set((x0 + x1)/2, (y0 + y1)/2, (z0 + z1)/2); m.userData.spot = s; scene.add(m); hits.push(m); }
+
+// ---- the parts, from your Drive, slimmed for phones ------------------------------------------------------
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), parts = [];
+let todo = 0, done = 0; const loadEl = document.getElementById('load');
+const tick = () => { done++; loadEl.textContent = `Opening the shop… ${done}/${todo}`; if (done >= todo) loadEl.style.opacity = 0; };
+for (const [kind, names] of Object.entries(PARTS)){ G.slots[kind].forEach((slot, i) => { const name = names[i % names.length]; todo++;
+  loader.load('parts/' + name + '.glb', g => { const w = placePart(T, g.scene, slot, G.toon, kind, mergeGeometries, G.ink); w.userData.name = G.NICE(name); w.userData.home = w.position.clone(); w.userData.rot = w.rotation.y; scene.add(w); parts.push(w); tick(); },
+    undefined, e => { console.warn('part not loaded', name, e); tick(); }); }); }
+
+// picking a part up: it comes forward off the wall and turns slowly
+let held = null;
+function pick(w){ if (held && held !== w) drop(); held = w; const sp = G.spots.find(s => s.id === (w.userData.kind === 'steering' ? 'seats' : w.userData.kind)) || here;
+  say(w.userData.name, ({wheels:'Fitting it waits for your car on the lift.', brakes:'Goes behind the wheels when your car arrives.', seats:'Bolts in once your car is here.', steering:'Bolts in once your car is here.', engines:'Engine swaps come with the car.'})[w.userData.kind] || ''); }
+function drop(){ if (!held) return; held.position.copy(held.userData.home); held.rotation.y = held.userData.rot; held = null; }
+
+// ---- taps: a short tap picks; a drag only turns the view -------------------------------------------------
+const ray = new T.Raycaster(), ndc = new T.Vector2(); let down = null;
+r.domElement.addEventListener('pointerdown', e => { down = {x:e.clientX, y:e.clientY, t:performance.now()}; });
+r.domElement.addEventListener('pointerup', e => { if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t; down = null; if (moved > 9 || dt > 450) return;
+  ndc.set(e.clientX/innerWidth*2 - 1, -(e.clientY/innerHeight)*2 + 1); ray.setFromCamera(ndc, cam);
+  // parts first, but only in the place you are standing in
+  const near = parts.filter(w => w.userData.kind === here.id || (here.id === 'seats' && w.userData.kind === 'steering'));
+  const hp = ray.intersectObjects(near, true)[0]; if (hp){ let w = hp.object; while (w.parent && !w.userData.kind) w = w.parent; pick(w); return; }
+  const hs = ray.intersectObjects(hits, false)[0]; if (hs && hs.object.userData.spot !== here){ drop(); go(hs.object.userData.spot); return; }
+  if (!hs && here.id !== 'shop'){ drop(); go(G.spots[0]); } });
+
+// ---- loop ------------------------------------------------------------------------------------------------
+const ease = k => k < .5 ? 4*k*k*k : 1 - Math.pow(-2*k + 2, 3)/2; let last = performance.now(), slow = 0;
+r.setAnimationLoop(now => { const dt = Math.min(.05, (now - last)/1000); last = now;
+  if (document.hidden) return;
+  if (fly){ fly.k = Math.min(1, fly.k + dt/1.1); const k = ease(fly.k); cam.position.lerpVectors(fly.from.p, fly.to.p, k); ctl.target.lerpVectors(fly.from.t, fly.to.t, k); if (fly.k >= 1) fly = null; }
+  if (held){ const h = held.userData.home, f = new T.Vector3(...({wheels:[0,0,1], brakes:[0,0,1]}[held.userData.kind] || [-1,0,0])); held.position.lerp(h.clone().addScaledVector(f, .45).add(new T.Vector3(0, .08, 0)), .12); held.rotation.y += dt*.8; }
+  ctl.update(); clampCam(); r.render(scene, cam);
+  // if the phone struggles, render a little softer instead of stuttering
+  if (dt > .04){ if (++slow > 40 && pr > 1){ pr = Math.max(1, pr - .25); r.setPixelRatio(pr); slow = 0; } } else slow = Math.max(0, slow - 1); });
+addEventListener('resize', () => { fov(); r.setSize(innerWidth, innerHeight); });
+
+// later: your car drops onto the lift. garage.dropCar('cars/tetsu.glb')
+window.garage = {scene, spots:G.spots, go:id => go(G.spots.find(s => s.id === id)), dropCar(url){ loader.load(url, g => { const b = new T.Box3().setFromObject(g.scene), s = 4.5/Math.max(...b.getSize(new T.Vector3()).toArray());
+  g.scene.scale.setScalar(s); const b2 = new T.Box3().setFromObject(g.scene), c = b2.getCenter(new T.Vector3()); g.scene.position.set(-c.x, -b2.min.y, -c.z); G.carSlot.clear(); G.carSlot.add(g.scene); }); }};
+</script>
+</body>
+</html>
