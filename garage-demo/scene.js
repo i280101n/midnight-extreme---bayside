@@ -324,13 +324,13 @@ export function buildGarage(THREE, opt){
   for (const sx of [-1, 1]) for (let j = 0; j < 9; j++) B(sx*(door[2]/2 + .12), j*.6, ZF - .05, .24, .6, .12, j % 2 ? C.black : C.yellow);
   B(0, door[3], ZF - .05, door[2] + .5, .2, .14, C.black);
   // the big sign across the whole front wall, inside over the door and outside facing the lot
-  const bigSign = tex(2048, 256, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.strokeStyle = '#3a3550'; q.lineWidth = 8; q.strokeRect(10, 10, w - 20, h - 20);
-    const cx = 330; q.save(); q.translate(cx, h*.46); for (const sd of [-1, 1]) for (let i = 0; i < 5; i++){ q.fillStyle = i % 2 ? '#d8d6e6' : '#f3f1ff'; q.beginPath(); q.moveTo(sd*120, -8 + i*12); q.lineTo(sd*(270 - i*20), -58 + i*22); q.lineTo(sd*(244 - i*22), -42 + i*22); q.lineTo(sd*120, 6 + i*12); q.fill(); } q.restore();
-    q.textAlign = 'center'; q.font = 'italic 900 170px sans-serif'; q.lineWidth = 12; q.strokeStyle = '#ffffff'; q.strokeText('369', cx, h*.72); q.fillStyle = '#e0283c'; q.fillText('369', cx, h*.72);
-    q.textAlign = 'left'; q.font = 'italic 900 176px sans-serif'; q.lineWidth = 12; q.strokeStyle = '#0b0912'; q.strokeText('MOTORSPORT', 660, h*.74); q.fillStyle = '#f2f0ff'; q.fillText('MOTORSPORT', 660, h*.74);
-    q.fillStyle = '#e0283c'; q.fillRect(640, h*.8, w - 700, 10); q.fillStyle = '#b06cff'; q.fillRect(640, h*.86, w - 700, 6); });
-  for (const [z, ry] of [[ZF - .12, Math.PI], [ZF + .44, 0]]){ plane(0, 8.3, z, 22.4, 2.8, bigSign, ry); G(0, 6.8, z + (ry ? .02 : -.02), 22.4, .06, .06, C.warm); G(0, 9.8, z + (ry ? .02 : -.02), 22.4, .06, .06, C.neon); }
-  B(0, 6.7, ZF - .06, 22.8, 3.3, .06, C.black); B(0, 6.7, ZF + .46, 22.8, 3.3, .06, C.black);
+  const bigSign = tex(2048, 420, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.strokeStyle = '#3a3550'; q.lineWidth = 8; q.strokeRect(10, 10, w - 20, h - 20);
+    // "369" big and centred with wings, "MOTORSPORT" underneath
+    const cx = w/2; q.save(); q.translate(cx, h*.34); for (const sd of [-1, 1]) for (let i = 0; i < 6; i++){ q.fillStyle = i % 2 ? '#d8d6e6' : '#f3f1ff'; q.beginPath(); q.moveTo(sd*230, -14 + i*16); q.lineTo(sd*(560 - i*40), -90 + i*30); q.lineTo(sd*(520 - i*42), -66 + i*30); q.lineTo(sd*230, 6 + i*16); q.fill(); } q.restore();
+    q.textAlign = 'center'; q.font = 'italic 900 250px sans-serif'; q.lineWidth = 16; q.strokeStyle = '#ffffff'; q.strokeText('369', cx, h*.58); q.fillStyle = '#e0283c'; q.fillText('369', cx, h*.58);
+    q.fillStyle = '#e0283c'; q.fillRect(cx - 520, h*.66, 1040, 8); q.font = 'italic 900 110px sans-serif'; q.lineWidth = 10; q.strokeStyle = '#0b0912'; q.strokeText('MOTORSPORT', cx, h*.9); q.fillStyle = '#f2f0ff'; q.fillText('MOTORSPORT', cx, h*.9); });
+  for (const [z, ry] of [[ZF - .12, Math.PI], [ZF + .44, 0]]){ plane(0, 9, z, 22.4, 4.6, bigSign, ry); G(0, 6.62, z + (ry ? .02 : -.02), 22.4, .06, .06, C.warm); G(0, 11.36, z + (ry ? .02 : -.02), 22.4, .06, .06, C.neon); }
+  B(0, 6.6, ZF - .06, 22.8, 4.84, .06, C.black); B(0, 6.6, ZF + .46, 22.8, 4.84, .06, C.black);
   B(8, 0, ZF - .02, 1.1, 2.3, .08, 0x3a3550); G(8, 2.5, ZF - .08, .6, .22, .04, 0x4ff0d0);
   // ---- front lot outside the door: parking for cars waiting on work, lamp posts, fence, the city beyond --
   const lotZ = ZF + .2, lotD = 26;
