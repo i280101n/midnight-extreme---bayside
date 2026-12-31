@@ -37,7 +37,7 @@ const scene = G.scene, cam = new T.PerspectiveCamera(52, innerWidth/innerHeight,
 const fov = () => { const a = innerWidth/innerHeight; cam.fov = a < .8 ? 74 : a < 1.2 ? 64 : 52; cam.aspect = a; cam.updateProjectionMatrix(); };
 fov();
 const ctl = new OrbitControls(cam, r.domElement); ctl.enableDamping = true; ctl.dampingFactor = .09; ctl.enablePan = false; ctl.rotateSpeed = .55; ctl.zoomSpeed = .8;
-ctl.minDistance = .8; ctl.maxDistance = 22; ctl.maxPolarAngle = 1.62;
+ctl.minDistance = .8; ctl.maxDistance = 40; ctl.maxPolarAngle = 1.62;
 
 // ---- moving between places: the room is the menu --------------------------------------------------------
 const tag = document.getElementById('tag'), say = (b, s) => { tag.innerHTML = `<b>${b}</b><span>${s}</span>`; };
@@ -46,7 +46,7 @@ function go(spot, quick){ here = spot; say(spot.name, spot.line); const tall = i
   if (quick){ cam.position.copy(to.p); ctl.target.copy(to.t); ctl.update(); return; } fly = {from:{p:cam.position.clone(), t:ctl.target.clone()}, to, k:0}; }
 go(G.spots[0], true);
 // keep the camera inside the building
-const clampCam = () => { const p = cam.position; p.x = Math.max(-11.4, Math.min(11.4, p.x)); p.y = Math.max(.5, Math.min(10.2, p.y)); p.z = Math.max(-11.4, Math.min(14, p.z)); };
+const clampCam = () => G.clamp(cam.position);
 
 // invisible hit boxes for each place
 const hits = [];
@@ -74,16 +74,37 @@ r.domElement.addEventListener('pointerup', e => { if (!down) return; const moved
   ndc.set(e.clientX/innerWidth*2 - 1, -(e.clientY/innerHeight)*2 + 1); ray.setFromCamera(ndc, cam);
   // parts first, but only in the place you are standing in
   const near = parts.filter(w => w.userData.kind === here.id || (here.id === 'seats' && w.userData.kind === 'steering'));
+  const pp = ray.intersectObjects([G.pets.cat.g, G.pets.dog.g], true)[0]; if (pp){ const p = G.pets[pp.object.userData.pet]; say(p.name, p.line); return; }
   const hp = ray.intersectObjects(near, true)[0]; if (hp){ let w = hp.object; while (w.parent && !w.userData.kind) w = w.parent; pick(w); return; }
   const hs = ray.intersectObjects(hits, false)[0]; if (hs && hs.object.userData.spot !== here){ drop(); go(hs.object.userData.spot); return; }
   if (!hs && here.id !== 'shop'){ drop(); go(G.spots[0]); } });
+
+// ---- the shop pets: Orchid's cat wanders and naps, Tetsu's dog roams the lot and comes in now and then to see the cat ----
+const P = G.pets; for (const k of ['cat', 'dog']){ const p = P[k]; p.i = 0; p.wait = 2 + Math.random()*3; p.walk = 0; p.g.traverse(o => o.userData.pet = k); }
+P.dog.visit = 18 + Math.random()*10;
+function moveTo(p, t, dt){ const g = p.g.position, dx = t[0] - g.x, dz = t[2] - g.z, d = Math.hypot(dx, dz); if (d < .05){ g.y += (t[1] - g.y)*Math.min(1, dt*4); return true; }
+  const st = Math.min(d, p.speed*dt); g.x += dx/d*st; g.z += dz/d*st; g.y += (t[1] - g.y)*Math.min(1, dt*(d < 1 ? 4 : 1)); const want = Math.atan2(dx, dz); let a = want - p.g.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); p.g.rotation.y += a*Math.min(1, dt*6); p.walk += dt*p.speed*9; return false; }
+function legs(p, moving, t){ p.legs.forEach((L, i) => L.rotation.x = moving ? Math.sin(p.walk + (i % 2 === (i < 2 ? 0 : 1) ? 0 : Math.PI))*.5 : L.rotation.x*.9); p.inner.position.y = moving ? Math.abs(Math.sin(p.walk))*.025 : 0; }
+function petTick(dt, t){ const c = P.cat, d = P.dog;
+  // the cat: walk to a spot, sit, sometimes nap (curls down), then move on
+  if (c.wait > 0){ c.wait -= dt; legs(c, false); const nap = c.stops[c.i][3] > 8; c.inner.scale.y += ((nap ? .62 : 1) - c.inner.scale.y)*Math.min(1, dt*2); c.inner.position.y = nap ? -.06 : 0; }
+  else { c.inner.scale.y += (1 - c.inner.scale.y)*Math.min(1, dt*3); const s = c.stops[c.i]; if (moveTo(c, s, dt)){ c.wait = s[3]*(.7 + Math.random()*.6); c.i = (c.i + 1 + (Math.random() < .3 ? 1 : 0)) % c.stops.length; } legs(c, c.wait <= 0, t); }
+  // the dog: roams the lot; every so often trots in through the door to the cat, sits beside them, then goes back out
+  d.visit -= dt; let tgt;
+  if (d.mode === 'in'){ const cp = c.g.position; tgt = [cp.x + .9, 0, cp.z + .6]; if (Math.hypot(d.g.position.x - tgt[0], d.g.position.z - tgt[2]) < .2){ d.stay = (d.stay || 8) - dt; legs(d, false); d.legs[3].rotation.x = 0; d.inner.children[11].rotation.z = Math.sin(t*14)*.6; if (d.stay <= 0){ d.mode = 'out'; d.stay = 8; } return; } }
+  if (d.mode === 'in' || d.mode === 'door-in'){ if (d.mode === 'door-in'){ tgt = d.door; if (Math.hypot(d.g.position.x - tgt[0], d.g.position.z - tgt[2]) < .3) d.mode = 'in'; } moveTo(d, tgt, dt); legs(d, true, t); return; }
+  if (d.mode === 'out'){ if (moveTo(d, d.door, dt)){ d.mode = null; d.visit = 25 + Math.random()*20; } legs(d, true, t); return; }
+  if (d.visit <= 0 && d.g.position.z > G.pets.dog.door[2]){ d.mode = 'door-in'; return; }
+  if (d.wait > 0){ d.wait -= dt; legs(d, false); return; } const s = d.stops[d.i]; if (moveTo(d, s, dt)){ d.wait = s[3]*(.7 + Math.random()*.6); d.i = (d.i + 1) % d.stops.length; } legs(d, true, t); }
 
 // ---- loop ------------------------------------------------------------------------------------------------
 const ease = k => k < .5 ? 4*k*k*k : 1 - Math.pow(-2*k + 2, 3)/2; let last = performance.now(), slow = 0;
 r.setAnimationLoop(now => { const dt = Math.min(.05, (now - last)/1000); last = now;
   if (document.hidden) return;
   if (fly){ fly.k = Math.min(1, fly.k + dt/1.1); const k = ease(fly.k); cam.position.lerpVectors(fly.from.p, fly.to.p, k); ctl.target.lerpVectors(fly.from.t, fly.to.t, k); if (fly.k >= 1) fly = null; }
-  if (held){ const h = held.userData.home, f = new T.Vector3(...({wheels:[0,0,1], brakes:[0,0,1]}[held.userData.kind] || [-1,0,0])); held.position.lerp(h.clone().addScaledVector(f, .45).add(new T.Vector3(0, .08, 0)), .12); held.rotation.y += dt*.8; }
+  if (held){ const h = held.userData.home, f = new T.Vector3(...(held.userData.face || [0, 0, 1])); held.position.lerp(h.clone().addScaledVector(f, .45).add(new T.Vector3(0, .08, 0)), .12); held.rotation.y += dt*.8; }
+  petTick(dt, now/1000);
+  for (const w of parts) if (w.userData.spin && w !== held) w.rotation.y += dt*.5; // the turntable wheel
   ctl.update(); clampCam(); r.render(scene, cam);
   // if the phone struggles, render a little softer instead of stuttering
   if (dt > .04){ if (++slow > 40 && pr > 1){ pr = Math.max(1, pr - .25); r.setPixelRatio(pr); slow = 0; } } else slow = Math.max(0, slow - 1); });

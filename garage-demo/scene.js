@@ -23,7 +23,7 @@ export function makeInk(T, px = .0032){ const m = new T.MeshBasicMaterial({color
 
 export function buildGarage(THREE, opt){
   const T = THREE, scene = new T.Scene(), mk = opt.canvas, mergeGeometries = opt.mergeGeometries;
-  scene.background = new T.Color(0x0b0a18); scene.fog = new T.Fog(0x120d26, 26, 60);
+  scene.background = new T.Color(0x0b0a18); scene.fog = new T.Fog(0x120d26, 44, 110);
   // ---- cel shading: every surface steps through three tones -------------------------------------------
   const ramp = new Uint8Array([60,60,60,255, 150,150,150,255, 255,255,255,255]);
   const grad = new T.DataTexture(ramp, 3, 1, T.RGBAFormat); grad.minFilter = grad.magFilter = T.NearestFilter; grad.needsUpdate = true;
@@ -41,26 +41,27 @@ export function buildGarage(THREE, opt){
 
   const C = {floor:0x1b1a27, wall:0x3a3468, wallHi:0x4a4380, steel:0x17161f, steel2:0x2b2938, black:0x0c0c12, red:0xb3202e, red2:0x7d1520, blue:0x1d4fb8, yellow:0xe8b42c,
     wood:0x6b4a33, leather:0x3a3448, cream:0xd9cfb8, pot:0x3a2f2a, leaf:0x2f7a3a, leaf2:0x4f9a3c, purple:0x9a4dff, neon:0xb06cff, cool:0xdfe8ff, warm:0xffb46a, glass:0x9fb4ff};
-  const W = 12, D = 12, H = 11, MZ = 4.6; // half width, half depth, roof, loft deck height
+  const W = 12, D = 12, H = 14, MZ = 4.6; // half width, back wall at z = -D, roof, loft deck height
+  const ZF = 36, LEN = ZF + D, ZC = (ZF - D)/2; // long warehouse: 24 m wide by 48 m deep (about 80 by 160 ft), front door at z = ZF
 
   // ---- shell: floor, walls, steel frame, roof trusses ---------------------------------------------------
   // the floor is flat cel-shaded concrete: no reflections, light pools are painted shapes on top
   const floorTex = tex(512, 512, (q, w, h) => { q.fillStyle = '#3a3652'; q.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++){ q.fillStyle = i % 2 ? 'rgba(255,255,255,.025)' : 'rgba(0,0,0,.06)'; q.fillRect(Math.random()*w, Math.random()*h, 2 + Math.random()*6, 1); }
     q.strokeStyle = 'rgba(0,0,0,.35)'; q.lineWidth = 2; for (let i = 0; i <= 4; i++){ q.beginPath(); q.moveTo(i*w/4, 0); q.lineTo(i*w/4, h); q.stroke(); q.beginPath(); q.moveTo(0, i*h/4); q.lineTo(w, i*h/4); q.stroke(); } });
-  floorTex.wrapS = floorTex.wrapT = T.RepeatWrapping; floorTex.repeat.set(6, 6);
-  const floor = new T.Mesh(new T.PlaneGeometry(2*W, 2*D), new T.MeshToonMaterial({map:floorTex, color:0xbab4dc, gradientMap:grad}));
-  floor.rotation.x = -Math.PI/2; scene.add(floor);
+  floorTex.wrapS = floorTex.wrapT = T.RepeatWrapping; floorTex.repeat.set(6, 12);
+  const floor = new T.Mesh(new T.PlaneGeometry(2*W, LEN), new T.MeshToonMaterial({map:floorTex, color:0xbab4dc, gradientMap:grad}));
+  floor.rotation.x = -Math.PI/2; floor.position.z = ZC; scene.add(floor);
   // painted light pools under the lamps and the neon, flat like an anime background
   for (const [x, z, r, c, o] of [[-8, -.2, 2.6, 0xb06cff, .18], [-5.5, 5.4, 2.2, 0xffb46a, .12], [-2.4, -6.5, 2.4, 0xffc890, .12], [8.6, -7.2, 2.4, 0xffc890, .1], [10.8, -5, 2.2, 0xb06cff, .12]]){ const p = new T.Mesh(new T.CircleGeometry(r, 40), new T.MeshBasicMaterial({color:c, transparent:true, opacity:o, depthWrite:false})); p.rotation.x = -Math.PI/2; p.position.set(x, .01, z); scene.add(p); }
   // walls
-  B(-W - .2, 0, 0, .4, H, 2*D, C.wall); B(W + .2, 0, 0, .4, H, 2*D, C.wall); B(0, H, 0, 2*W + .8, .3, 2*D, C.black);
+  B(W + .2, 0, ZC, .4, H, LEN, C.wall); B(0, H, ZC, 2*W + .8, .3, LEN, C.black); // left wall is built as panels round its windows, below
   // vertical steel columns and a top rail all round; roof trusses with a little camber
   for (let x = -W; x <= W; x += 4){ B(x, 0, -D + .05, .35, H, .35, C.steel); }
-  for (let z = -D; z <= D; z += 4){ B(-W + .15, 0, z, .35, H, .35, C.steel); B(W - .15, 0, z, .35, H, .35, C.steel); }
-  for (let z = -D + 2; z <= D; z += 4){ B(0, H - .55, z, 2*W, .25, .3, C.steel2); for (let k = -5; k <= 5; k++){ const g = new T.BoxGeometry(.08, .9, .08); put(g, toon(C.steel2), k*2.2, H - .95, z, 0, 0, k % 2 ? .6 : -.6); } }
-  B(0, H - 1.3, 0, .3, .25, 2*D, C.steel2); for (const x of [-W/2, W/2]) B(x, H - 1.1, 0, .25, .2, 2*D, C.steel2);
+  for (let z = -D; z <= ZF; z += 4){ B(-W + .15, 0, z, .35, H, .35, C.steel); B(W - .15, 0, z, .35, H, .35, C.steel); }
+  for (let z = -D + 2; z <= ZF; z += 4){ B(0, H - .55, z, 2*W, .25, .3, C.steel2); for (let k = -5; k <= 5; k++){ const g = new T.BoxGeometry(.08, .9, .08); put(g, toon(C.steel2), k*2.2, H - .95, z, 0, 0, k % 2 ? .6 : -.6); } }
+  B(0, H - 1.3, ZC, .3, .25, LEN, C.steel2); for (const x of [-W/2, W/2]) B(x, H - 1.1, ZC, .25, .2, LEN, C.steel2);
   // skirting and wall panels so the walls do not read as flat
-  for (const [x, z, w, d] of [[0, -D + .02, 2*W, .06], [-W + .02, 0, .06, 2*D], [W - .02, 0, .06, 2*D]]) { B(x, 0, z, w, .25, d, C.black); B(x, 3.9, z, w, .12, d, C.wallHi); }
+  for (const [x, z, w, d] of [[0, -D + .02, 2*W, .06], [-W + .02, ZC, .06, LEN], [W - .02, ZC, .06, LEN], [0, ZF - .02, 2*W, .06]]) { B(x, 0, z, w, .25, d, C.black); B(x, 3.9, z, w, .12, d, C.wallHi); }
 
   // ---- windows: a stylised night city as a layered facade behind the glass ----------------------------
   // Three painted layers sit behind each window at growing depth, so the view shifts with the camera.
@@ -85,7 +86,7 @@ export function buildGarage(THREE, opt){
     const ry = facing === 'z' ? 0 : Math.PI/2, n = facing === 'z' ? [0, 0, 1] : [1, 0, 0], at = d => facing === 'z' ? [cx, cy, -D - d] : [-W - d, cy, cx];
     for (const [d, map, s] of [[16, sky, 7], [9, L1, 3], [3, L2, 1.5]]){ const p = at(d), hh = h*s*.9; let yc = p[1] + (d === 3 ? -h*.18 : 0); if (yc - hh/2 < -.2) yc = -.2 + hh/2; const m = plane(p[0], yc, p[2], w*s, hh, map, ry); if (map !== sky){ m.material.transparent = true; m.material.alphaTest = .02; } }
     // black backing box so nothing else shows round the layers
-    const p = at(17); const bk = new T.Mesh(new T.BoxGeometry(facing === 'z' ? w*8 : 34, h*8, facing === 'z' ? 34 : w*8), new T.MeshBasicMaterial({color:0x090716, side:T.BackSide, fog:false})); bk.position.set(...(facing === 'z' ? [cx, cy, -D - 17.2] : [-W - 17.2, cy, cx])); scene.add(bk);
+    const bk = new T.Mesh(new T.BoxGeometry(facing === 'z' ? w*8 : 34, h*8, facing === 'z' ? 34 : 130), new T.MeshBasicMaterial({color:0x090716, side:T.BackSide, fog:false})); bk.position.set(...(facing === 'z' ? [cx, cy, -D - 17.2] : [-W - 17.2, cy, 12])); scene.add(bk); // one long box for the side windows, so a box never cuts a neighbour's view
     // cut the wall: frame + mullions + faint glass
     const fx = facing === 'z' ? (a, b, c, d, e, f, col) => B(cx + a, cy - h/2 + b, -D + .05 + c, d, e, f, col) : (a, b, c, d, e, f, col) => B(-W + .05 + c, cy - h/2 + b, cx + a, f, e, d, col);
     const cols = Math.max(2, Math.round(w/1.4)), rows = Math.max(2, Math.round(h/1.3));
@@ -99,18 +100,26 @@ export function buildGarage(THREE, opt){
   const holes = [];
   function hole(cx, cy, w, h, facing){ holes.push([cx, cy, w, h, facing]); windowWall(cx, cy, w, h, facing); }
   hole(-8.8, 7.15, 5.4, 4.2, 'z'); hole(-1.6, 7.15, 3.6, 4.2, 'z'); hole(6.5, 9.2, 10, 2.2, 'z'); hole(-2.6, 2.1, 4.4, 2.6, 'z');
+  // tall clerestory windows down the long left wall, over the new half of the warehouse
+  for (const z of [16, 23.5, 31]) hole(z, 7.4, 5, 3.4, 'x');
   // the back wall, built as a grid of panels with the window openings left out
-  { const xs = new Set([-W, W]), ys = new Set([0, H]); for (const [cx, cy, w, h] of holes){ xs.add(cx - w/2); xs.add(cx + w/2); ys.add(cy - h/2); ys.add(cy + h/2); }
+  // back wall and long left wall, each built as a grid of panels with its window (and door) openings left out
+  function panelWall(face, a0, a1, cuts){ const xs = new Set([a0, a1]), ys = new Set([0, H]); for (const [cx, cy, w, h] of cuts){ xs.add(cx - w/2); xs.add(cx + w/2); ys.add(cy - h/2); ys.add(cy + h/2); }
     const X = [...xs].sort((a, b) => a - b), Y = [...ys].sort((a, b) => a - b);
     for (let i = 0; i < X.length - 1; i++) for (let j = 0; j < Y.length - 1; j++){ const mx = (X[i] + X[i+1])/2, my = (Y[j] + Y[j+1])/2;
-      if (holes.some(([cx, cy, w, h]) => Math.abs(mx - cx) < w/2 && Math.abs(my - cy) < h/2)) continue; B(mx, Y[j], -D - .2, X[i+1] - X[i], Y[j+1] - Y[j], .4, C.wall); } }
+      if (cuts.some(([cx, cy, w, h]) => Math.abs(mx - cx) < w/2 && Math.abs(my - cy) < h/2)) continue;
+      if (face === 'back') B(mx, Y[j], -D - .2, X[i+1] - X[i], Y[j+1] - Y[j], .4, C.wall);
+      else if (face === 'left') B(-W - .2, Y[j], mx, .4, Y[j+1] - Y[j], X[i+1] - X[i], C.wall);
+      else B(mx, Y[j], ZF + .2, X[i+1] - X[i], Y[j+1] - Y[j], .4, C.wall); } }
+  panelWall('back', -W, W, holes.filter(h => h[4] === 'z')); panelWall('left', -D, ZF, holes.filter(h => h[4] === 'x'));
+  const door = [0, 2.7, 9, 5.4]; panelWall('front', -W, W, [door]);
 
   // ---- loft (mezzanine) lounge, upper left --------------------------------------------------------------
   const lx0 = -W, lx1 = 0.6, lz0 = -D, lz1 = -2.4;
   B((lx0 + lx1)/2, MZ - .35, (lz0 + lz1)/2, lx1 - lx0, .35, lz1 - lz0, C.steel2); B((lx0 + lx1)/2, MZ - .5, lz1 - .1, lx1 - lx0, .5, .25, C.steel);
   for (const x of [-7.5, -3, lx1 - .2]) B(x, 0, lz1 - .25, .3, MZ - .4, .3, C.steel);
   // warm wood deck and a rug
-  B((lx0 + lx1)/2, MZ, (lz0 + lz1)/2, lx1 - lx0, .04, lz1 - lz0, C.wood); B(-5, MZ + .04, -6.8, 5.2, .02, 3.2, 0x4a2f52);
+  B((lx0 + lx1)/2, MZ, (lz0 + lz1)/2, lx1 - lx0, .04, lz1 - lz0, C.wood); B(-5.6, MZ + .04, -6.6, 5.4, .02, 3.6, 0x4a2f52);
   // railing: glass panes with a black top rail, a warm strip under the deck edge
   for (let x = lx0 + .4; x < lx1 - .5; x += 1.5){ B(x, MZ, lz1 - .12, .06, 1.05, .06, C.black); }
   B((lx0 + lx1)/2, MZ + 1.05, lz1 - .12, lx1 - lx0 - .4, .07, .1, C.black);
@@ -121,9 +130,49 @@ export function buildGarage(THREE, opt){
     add(0, 0, 0, len, .42, .95); add(0, .42, -.36, len, .55, .24); add(-len/2 + .12, .3, 0, .24, .38, .95); add(len/2 - .12, .3, 0, .24, .38, .95);
     for (let i = 0; i < Math.round(len/0.9); i++) add(-len/2 + .45 + i*.9, .42, .06, .82, .12, .74);
     g.position.set(x, y, z); g.rotation.y = ry; scene.add(g); return g; }
-  sofa(-7.6, MZ, -9.7, 3.2, 0, 0x6b4f3a); sofa(-3.2, MZ, -9.7, 2.6, 0, 0x6b4f3a); B(-5.4, MZ, -7.6, 1.8, .38, .9, C.wood); B(-5.4, MZ + .38, -7.6, 1.9, .04, 1, 0x3a2a22);
-  for (const [x, z] of [[-10.6, -9.6], [-1.2, -9.4], [-5.4, -10.6]]){ Cy(x, MZ + .03, z, .18, .06, C.black); B(x - .02, MZ, z - .02, .04, 1.6, .04, C.black); const sh = new T.Mesh(new T.CylinderGeometry(.18, .26, .32, 16, 1, true), glow(0xffcf8f)); sh.position.set(x, MZ + 1.75, z); scene.add(sh); emissive.push([sh.geometry.clone().translate(x, MZ + 1.75, z), glow(0xffcf8f)]); }
-  B(-11.5, MZ, -5.5, .5, 2.2, 2.6, C.wood); for (let j = 0; j < 4; j++){ B(-11.5, MZ + .4 + j*.5, -5.5, .52, .04, 2.6, 0x3a2a22); for (let k = 0; k < 6; k++) B(-11.45, MZ + .44 + j*.5, -6.6 + k*.4, .3, .28 + (k*7 % 3)*.05, .12, [C.red, C.cream, 0x3a6ea8, C.yellow][(j + k) % 4]); }
+  sofa(-7.4, MZ, -9.9, 2.8, 0, 0x6b4f3a); sofa(-3.2, MZ, -9.9, 2.6, 0, 0x6b4f3a);
+  for (const [x, z] of [[-1.2, -9.4], [-5.4, -10.8]]){ Cy(x, MZ + .03, z, .18, .06, C.black); B(x - .02, MZ, z - .02, .04, 1.6, .04, C.black); const sh = new T.Mesh(new T.CylinderGeometry(.18, .26, .32, 16, 1, true), glow(0xffcf8f)); sh.position.set(x, MZ + 1.75, z); scene.add(sh); emissive.push([sh.geometry.clone().translate(x, MZ + 1.75, z), glow(0xffcf8f)]); }
+  // pool table in the middle of the loft, under a low green lamp
+  const pt = {x:-5.6, z:-6.6};
+  B(pt.x, MZ, pt.z, 2.3, .62, 1.2, 0x3a2418); for (const sx of [-1, 1]) for (const sz of [-1, 1]) B(pt.x + sx*1.05, MZ, pt.z + sz*.5, .16, .62, .16, 0x2a1a12);
+  B(pt.x, MZ + .62, pt.z, 2.7, .14, 1.6, 0x5a3622); B(pt.x, MZ + .7, pt.z, 2.4, .08, 1.3, 0x1f7a52);
+  for (const [bx, bz, c] of [[.6, 0, 0xf4f1e6], [-.5, .1, C.yellow], [-.62, -.12, C.red], [-.72, .2, 0x2a52c8], [-.75, -.02, C.black], [-.86, .12, 0x7a2fb0], [-.88, -.14, 0xff7a2f]]){ const b = new T.SphereGeometry(.05, 10, 8); put(b, toon(c), pt.x + bx, MZ + .83, pt.z + bz); }
+  put(new T.CylinderGeometry(.012, .02, 1.45, 6), toon(0xc8a46a), pt.x + .25, MZ + .82, pt.z + .38, .25, 0, Math.PI/2);
+  B(pt.x, MZ + 2.05, pt.z, 1.9, .16, .42, 0x1f3a2a); G(pt.x, MZ + 2.02, pt.z, 1.8, .03, .36, 0xfff0c8); for (const sx of [-.7, .7]) Cy(pt.x + sx, MZ + 2.95, pt.z, .01, 1.7, C.black);
+  B(-.4, MZ, -6.2, .12, 1.6, .9, 0x3a2418); for (let i = 0; i < 4; i++) put(new T.CylinderGeometry(.012, .02, 1.45, 6), toon(0xc8a46a), -.32, MZ + .78, -6.55 + i*.22, 0, 0, .05);
+  // barber and salon station on the loft's left wall: counter, mirror, lit frame, chair, pole, products
+  const bb = {x:-W, z:-5.6};
+  B(bb.x + .35, MZ, bb.z, .7, .9, 3.2, C.black); B(bb.x + .37, MZ + .9, bb.z, .74, .05, 3.3, 0xe8e4f0);
+  for (const dz of [-.8, .8]){ const mr = new T.Mesh(new T.PlaneGeometry(1.2, 1.5), new T.MeshBasicMaterial({color:0xaab8ff, transparent:true, opacity:.35})); mr.position.set(bb.x + .03, MZ + 1.85, bb.z + dz); mr.rotation.y = Math.PI/2; scene.add(mr);
+    G(bb.x + .04, MZ + 1.05, bb.z + dz, .04, 1.62, .05, 0xfff1dc); B(bb.x + .03, MZ + 1.05, bb.z + dz - .65, .05, 1.62, .06, C.black); B(bb.x + .03, MZ + 1.05, bb.z + dz + .65, .05, 1.62, .06, C.black); G(bb.x + .05, MZ + 2.66, bb.z + dz, .05, .05, 1.3, 0xfff1dc); }
+  for (let i = 0; i < 9; i++) Cy(bb.x + .25 + (i % 2)*.12, MZ + 1.02, bb.z - 1.4 + i*.34, .045, .18 + (i % 3)*.05, [C.cream, 0xd06aa8, 0x2a2a33, C.yellow][i % 4]);
+  Cy(bb.x + .1, MZ + 1.6, bb.z + 1.85, .09, 1.1, 0xf4f1e6); for (let i = 0; i < 5; i++) put(new T.BoxGeometry(.2, .05, .2), glow(i % 2 ? C.red : 0x2a52c8), bb.x + .1, MZ + 1.15 + i*.22, bb.z + 1.85, i*.5, 0, .5);
+  for (const dz of [-.8, .8]){ const cx = bb.x + 1.5, cz = bb.z + dz; Cy(cx, MZ + .04, cz, .32, .08, 0xc9ccd6); Cy(cx, MZ + .3, cz, .07, .5, 0xc9ccd6); B(cx, MZ + .55, cz, .7, .16, .66, 0x8a1e2a); B(cx + .3, MZ + .7, cz, .14, .85, .62, 0x8a1e2a); B(cx + .45, MZ + 1.55, cz, .12, .22, .32, 0x8a1e2a);
+    for (const sz of [-.36, .36]) B(cx, MZ + .7, cz + sz, .62, .07, .1, 0xc9ccd6); B(cx - .5, MZ + .2, cz, .2, .05, .4, 0xc9ccd6); }
+  // crew apparel wall in the loft corner: jackets and hoodies on a rail, folded tees and caps on shelves
+  const ap = {x:-W, z0:-11.7, z1:-8.4};
+  B(ap.x + .04, MZ, (ap.z0 + ap.z1)/2, .08, 2.6, ap.z1 - ap.z0 + .2, 0x2a2440); G(ap.x + .1, MZ + 2.55, (ap.z0 + ap.z1)/2, .04, .04, ap.z1 - ap.z0, C.neon);
+  B(ap.x + .5, MZ + 1.85, (ap.z0 + ap.z1)/2, .04, .04, 2, C.steel); for (const z of [ap.z0 + .2, ap.z0 + 2.2]) B(ap.x + .3, MZ + 1.82, z, .4, .04, .04, C.steel);
+  [C.black, C.red, 0xf0eef5, 0x4ff0d0, C.black, 0x7a2fb0, C.red2].forEach((c, i) => { const z = ap.z0 + .35 + i*.27; B(ap.x + .5, MZ + .9, z, .55, .88, .1, c); B(ap.x + .5, MZ + 1.62, z, .38, .2, .08, c); });
+  for (let j = 0; j < 3; j++){ B(ap.x + .25, MZ + .5 + j*.55, ap.z1 - .45, .5, .04, .9, C.wood); for (let k = 0; k < 3; k++) B(ap.x + .27, MZ + .54 + j*.55, ap.z1 - .75 + k*.3, .4, .08 + (k % 2)*.04, .26, j === 2 ? [C.black, C.red, 0xf0eef5][k] : [0xf0eef5, C.black, 0x3a3550, C.red, 0x4ff0d0, C.yellow][(j*3 + k) % 6]); }
+  const tee = tex(256, 256, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.font = 'italic 900 92px sans-serif'; q.textAlign = 'center'; q.lineWidth = 8; q.strokeStyle = '#fff'; q.strokeText('369', w/2, h*.52); q.fillStyle = '#e0283c'; q.fillText('369', w/2, h*.52); q.font = '800 30px sans-serif'; q.fillStyle = '#ece8ff'; q.fillText('CREW · BAYSIDE', w/2, h*.78); });
+  plane(ap.x + .1, MZ + 3.15, (ap.z0 + ap.z1)/2, 1.4, 1.4, tee, Math.PI/2);
+
+  // arcade cabinet and a gachapon machine by the loft rail: something to do between builds
+  { const ax = -.35, az = -4.3; B(ax, MZ, az, .8, 1.75, .75, 0x2a1d55); B(ax - .05, MZ + 1.75, az, .86, .08, .8, C.black);
+    put(new T.BoxGeometry(.06, .55, .62), glow(0x4ff0d0), ax - .38, MZ + 1.38, az, 0, 0, -.25); G(ax - .4, MZ + 1.84, az, .04, .3, .66, 0xff3f6c);
+    B(ax - .5, MZ + 1, az, .42, .1, .72, C.black); for (let i = 0; i < 6; i++) Cy(ax - .58 + (i % 3)*.08, MZ + 1.11, az - .2 + Math.floor(i/3)*.32 + (i % 3)*.04, .03, .03, [C.red, C.yellow, 0x2a52c8][i % 3]);
+    for (const sz of [-.39, .39]) B(ax, MZ, az + sz, .82, 1.9, .03, 0xff3f6c); }
+  { const gx = -.45, gz = -2.95; B(gx, MZ, gz, .62, .9, .62, C.red); B(gx - .32, MZ + .35, gz, .04, .18, .18, 0xc9ccd6); Cy(gx - .34, MZ + .6, gz, .07, .05, 0xc9ccd6, 'x');
+    const dome = new T.Mesh(new T.SphereGeometry(.34, 18, 12, 0, Math.PI*2, 0, Math.PI/2), new T.MeshBasicMaterial({color:0xe8f0ff, transparent:true, opacity:.22, depthWrite:false})); dome.position.set(gx, MZ + .9, gz); scene.add(dome);
+    for (let i = 0; i < 14; i++){ const a = i*2.4, r = .08 + (i % 3)*.07, b = new T.SphereGeometry(.07, 10, 8); put(b, toon([C.yellow, 0x4ff0d0, 0xff3f6c, 0x9a4dff, 0xf4f1e6][i % 5]), gx + Math.cos(a)*r, MZ + .97 + Math.floor(i/6)*.09, gz + Math.sin(a)*r); }
+    B(gx, MZ + .9, gz, .64, .04, .64, C.black); const gt = tex(256, 128, (q, w, h) => { q.fillStyle = '#ffd23f'; q.fillRect(0, 0, w, h); q.font = '900 54px sans-serif'; q.textAlign = 'center'; q.fillStyle = '#16131f'; q.fillText('ガチャ', w/2, h*.62); });
+    plane(gx - .315, MZ + .62, gz, .5, .25, gt, -Math.PI/2); }
+
+  // a spiral stair up to the loft at its front corner, slim so it keeps the view open (the roof stays closed for now)
+  { const sx = .2, sz = -1.3, n = 18; Cy(sx, MZ/2 + .6, sz, .09, MZ + 1.2, C.black);
+    for (let i = 0; i < n; i++){ const a = Math.PI*.5 + i*(Math.PI*1.6/n), y = (i + 1)*MZ/(n + 1), g = new T.BoxGeometry(.95, .07, .34); g.translate(.55, 0, 0); put(g, toon(i % 3 ? C.steel2 : 0x24222f), sx, y, sz, -a);
+      const e = new T.BoxGeometry(.04, .9, .04); put(e, toon(C.black), sx + Math.cos(a)*1.0, y + .45, sz - Math.sin(a)*1.0); const t = new T.BoxGeometry(.04, .02, .34); t.translate(1.0, 0, 0); put(t, glow(C.yellow), sx, y + .04, sz, -a); } }
 
   // ---- plants everywhere: pots + leaf fans (and vines off the loft edge) ---------------------------------
   const leafGeo = new T.SphereGeometry(.5, 7, 5);
@@ -131,7 +180,7 @@ export function buildGarage(THREE, opt){
     const n = 9; for (let i = 0; i < n; i++){ const a = i*2.4, t = i/n, g = leafGeo.clone(); g.scale(.22*s, (.8 + t*.6)*s, .07*s); g.rotateZ(Math.cos(a)*(.5 + t*.5)); g.rotateX(Math.sin(a)*(.5 + t*.5));
       put(g, toon(i % 2 ? C.leaf : C.leaf2), x + Math.cos(a)*.18*s, y + (.75 + t*.55)*s, z + Math.sin(a)*.18*s); } }
   function vine(x, y, z, len){ for (let i = 0; i < len*6; i++){ const g = leafGeo.clone(); g.scale(.12, .07, .1); put(g, toon(i % 3 ? C.leaf2 : C.leaf), x + Math.sin(i*1.7)*.08, y - i*.16, z + Math.cos(i*1.3)*.05); } }
-  for (const [x, y, z, s] of [[-10.8, MZ, -11, 1.4], [-.2, MZ, -10.8, 1.2], [-10.9, MZ, -3.2, 1], [-.1, MZ, -3.2, .9], [-11, 0, 9.5, 2.4], [11, 0, 8.5, 2], [-3.6, 0, -1.2, 1.1], [10.8, 0, -1.5, 1.3], [1.2, 0, -10.6, 1.2], [-11, 0, 3.6, 1.5]]) plant(x, y, z, s);
+  for (const [x, y, z, s] of [[-9.6, MZ, -11.2, 1.2], [-.2, MZ, -10.8, 1.2], [-10.9, MZ, -3.2, 1], [-3.4, MZ, -3.1, .9], [-11, 0, 9.5, 2.4], [11, 0, 8.5, 2], [-3.6, 0, -1.2, 1.1], [10.8, 0, -1.5, 1.3], [1.2, 0, -10.6, 1.2], [-11, 0, 3.6, 1.5]]) plant(x, y, z, s);
   for (const x of [-10.4, -8.3, -6.1, -3.8, -1.6]) vine(x, MZ - .1, lz1 + .02, 1 + (x*7 % 3 + 3) % 3 * .5);
 
   // ---- logo and banners ---------------------------------------------------------------------------------
@@ -166,14 +215,33 @@ export function buildGarage(THREE, opt){
   for (const x of [-3.4, -1.2]) { const lp = new T.Mesh(new T.ConeGeometry(.28, .3, 16, 1, true), glow(0xffd8a0)); lp.position.set(x, MZ - .75, -9); scene.add(lp); emissive.push([lp.geometry.clone().translate(x, MZ - .75, -9), glow(0xffd8a0)]); }
   for (let i = 0; i < 4; i++) B(-10.8 + i*1.2, 0, -11.4, 1, 1.9, .8, [C.steel2, 0x24365a][i % 2]);
 
+  // two showcases under the loft so the corner is not a dead room: a lit wheel turntable and a glass parts case
+  const tt = {x:-3.3, z:-6.4};
+  Cy(tt.x, .18, tt.z, .95, .36, C.black, 'y', 32); Cy(tt.x, .37, tt.z, .9, .03, 0x2b2938, 'y', 32); G(tt.x, .34, tt.z + .9, 1.1, .04, .04, C.neon);
+  const ring = new T.Mesh(new T.TorusGeometry(.93, .025, 6, 48), glow(C.neon)); ring.rotation.x = Math.PI/2; ring.position.set(tt.x, .36, tt.z); scene.add(ring);
+  const tg2 = new T.Mesh(new T.CylinderGeometry(.92, .92, 1.5, 32, 1, true), new T.MeshBasicMaterial({color:0xcfd8ff, transparent:true, opacity:.08, depthWrite:false, side:T.DoubleSide})); tg2.position.set(tt.x, 1.15, tt.z); scene.add(tg2);
+  Cy(tt.x, MZ - .45, tt.z, .3, .1, C.black); const spot1 = new T.Mesh(new T.ConeGeometry(.9, MZ - .9, 20, 1, true), new T.MeshBasicMaterial({color:0xfff3d6, transparent:true, opacity:.06, depthWrite:false, side:T.DoubleSide})); spot1.position.set(tt.x, (MZ - .5)/2 + .4, tt.z); scene.add(spot1);
+  const pc = {x:-1, z:-8.6};
+  B(pc.x, 0, pc.z, 1.9, .5, .7, C.black); B(pc.x, 2.3, pc.z, 1.95, .12, .72, C.black); for (const sx of [-.95, .95]) B(pc.x + sx, .5, pc.z, .05, 1.8, .7, C.black);
+  for (const y of [1.05, 1.65]) { B(pc.x, y, pc.z, 1.85, .03, .66, 0xcfd8ff); G(pc.x, y + .02, pc.z + .3, 1.8, .02, .02, 0xfff1dc); } G(pc.x, 2.28, pc.z, 1.8, .02, .5, 0xfff1dc, .8);
+  const pglass = new T.Mesh(new T.BoxGeometry(1.85, 1.8, .66), new T.MeshBasicMaterial({color:0xcfd8ff, transparent:true, opacity:.1, depthWrite:false})); pglass.position.set(pc.x, 1.4, pc.z); scene.add(pglass);
+  const showSign = tex(512, 128, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.font = 'italic 900 64px sans-serif'; q.textAlign = 'center'; q.fillStyle = '#ffd23f'; q.fillText('NEW IN', w/2, h*.7); });
+  plane(pc.x, 2.6, pc.z + .37, 1.4, .35, showSign);
+  const showSlots = {wheels:[{p:[tt.x, 1.0, tt.z], spin:true, size:.95}], steering:[{p:[pc.x - .45, 1.33, pc.z], size:.4}, {p:[pc.x + .45, 1.33, pc.z], size:.4}], brakes:[{p:[pc.x - .45, .82, pc.z], size:.42}, {p:[pc.x + .45, .82, pc.z], size:.42}], seats:[], engines:[]};
+
   // ---- lift bay: two-post lift, empty, ready for a car -------------------------------------------------
-  const lift = {x:4.6, z:-4.6};
-  for (const sx of [-1, 1]){ const x = lift.x + sx*1.55;
-    B(x, 0, lift.z, .45, 3.9, .5, C.blue); B(x, 0, lift.z, .8, .08, .8, C.steel); B(x, 3.9, lift.z, .55, .12, .6, C.steel);
-    for (const sz of [-1, 1]){ const g = new T.BoxGeometry(1.25, .12, .2); put(g, toon(C.yellow), x - sx*.62, .48, lift.z + sz*.45, sz*sx*.35); B(x - sx*1.15, .44, lift.z + sz*(.45 + .35*sx*sz*.6), .3, .08, .3, C.black); } }
-  B(lift.x, 3.95, lift.z, 3.6, .14, .22, C.blue);
-  // bay lines and a soft pool of light on the floor
-  for (const [x, z, w, d] of [[lift.x, lift.z - 3.6, 6.8, .12], [lift.x, lift.z + 3.6, 6.8, .12], [lift.x - 3.4, lift.z, .12, 7.2], [lift.x + 3.4, lift.z, .12, 7.2]]) G(x, .005, z, w, .01, d, C.yellow);
+  const lift = {x:4.6, z:-4.6}, lifts = [lift, {x:-6.4, z:15.4}, {x:-6.4, z:22.2}, {x:-6.4, z:29}];
+  const carSlots = [];
+  lifts.forEach((L, li) => { const hero = li === 0, pc = hero ? C.blue : [C.red, 0x2a2a33, C.blue][li - 1], hw = hero ? 3.4 : 2.9, hd = hero ? 3.6 : 3.3;
+    for (const sx of [-1, 1]){ const x = L.x + sx*1.55;
+      B(x, 0, L.z, .45, 3.9, .5, pc); B(x, 0, L.z, .8, .08, .8, C.steel); B(x, 3.9, L.z, .55, .12, .6, C.steel);
+      for (const sz of [-1, 1]){ const g = new T.BoxGeometry(1.25, .12, .2); put(g, toon(C.yellow), x - sx*.62, .48, L.z + sz*.45, sz*sx*.35); B(x - sx*1.15, .44, L.z + sz*(.45 + .35*sx*sz*.6), .3, .08, .3, C.black); } }
+    B(L.x, 3.95, L.z, 3.6, .14, .22, pc);
+    // bay lines round each lift
+    for (const [x, z, w, d] of [[L.x, L.z - hd, 2*hw, .12], [L.x, L.z + hd, 2*hw, .12], [L.x - hw, L.z, .12, 2*hd], [L.x + hw, L.z, .12, 2*hd]]) G(x, .005, z, w, .01, d, C.yellow);
+    if (!hero){ G(L.x, H - 3.4, L.z, .14, .1, 4.6, C.cool); G(L.x - 1.2, H - 3.4, L.z, .14, .1, 4.6, C.cool); G(L.x + 1.2, H - 3.4, L.z, .14, .1, 4.6, C.cool); for (const sz of [-2.2, 2.2]) Cy(L.x, H - 2.3, L.z + sz, .01, 2.2, C.black);
+      const pl = new T.Mesh(new T.CircleGeometry(3, 40), new T.MeshBasicMaterial({color:0x9fb4ff, transparent:true, opacity:.09, depthWrite:false})); pl.rotation.x = -Math.PI/2; pl.position.set(L.x, .012, L.z); scene.add(pl);
+      const cs = new T.Group(); cs.position.set(L.x, .02, L.z); cs.name = 'carSlot' + li; scene.add(cs); carSlots.push(cs); } });
   for (let i = 0; i < 6; i++) G(lift.x - 2.6 + i*1.04, .006, lift.z + 3.9, .5, .01, .1, C.yellow);
   // hexagon light ring above the bay
   const hexR = 3.6, hexY = 8.6;
@@ -198,9 +266,9 @@ export function buildGarage(THREE, opt){
   for (let i = 0; i < 4; i++){ Cy(rw - .5, 4.25, -7.4 + i*1.6, .07, .25, C.black); const sp = new T.Mesh(new T.ConeGeometry(.45, 1.6, 16, 1, true), new T.MeshBasicMaterial({color:0xfff3d6, transparent:true, opacity:.1, depthWrite:false, side:T.DoubleSide})); sp.position.set(rw - .7, 3.35, -7.4 + i*1.6); scene.add(sp); }
   const seatSpots = [[rw - .45, 2.31, -7.2], [rw - .45, 2.31, -5], [rw - .45, 2.31, -2.8]];
   const steerSpots = [[rw - .12, 1.35, -7.2], [rw - .12, 1.35, -5.75], [rw - .12, 1.35, -4.25], [rw - .12, 1.35, -2.8]];
-  B(rw - .5, 0, 3.6, .08, 1.9, .08, C.steel); B(rw - .5, 0, 6.6, .08, 1.9, .08, C.steel); B(rw - .5, 1.86, 5.1, .08, .06, 3.1, C.steel);
-  const jackets = [C.black, C.red, 0xf0eef5, C.black, 0x3a3550, C.red2, C.black];
-  jackets.forEach((c, i) => { const z = 3.85 + i*.4; B(rw - .5, .85, z, .55, .95, .14, c); B(rw - .5, 1.62, z, .4, .2, .1, c); Cy(rw - .5, 1.82, z, .008, .1, C.steel); });
+  // a helmet bench and a speed-shop style tyre wall where the jacket rack used to be (the clothes moved up to the loft)
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) Cy(rw - .4, .45 + r*.72, 3.2 + i*.75, .34, .26, C.black, 'x', 18);
+  for (let r = 0; r < 3; r++) B(rw - .45, .08 + r*.72, 5.1, .7, .04, 4.6, C.steel);
   B(rw - 1.6, 0, 1.6, 1.2, .8, .6, C.wood); for (const [x, c] of [[-.3, C.red], [0, 0xf0eef5], [.3, C.black]]) B(rw - 1.6 + x, .8, 1.6, .26, .09, .45, c);
 
   // ---- engine stands, back right corner ----------------------------------------------------------------
@@ -234,14 +302,68 @@ export function buildGarage(THREE, opt){
   plane(-W + .06, 2.3, 7.4, 8.6, 3.6, mural, Math.PI/2, false);
   B(-W + .04, .3, 7.4, .04, .08, 8.8, C.black); B(-W + .04, 4.12, 7.4, .04, .08, 8.8, C.black);
 
+  // ---- the long front half: drive lane from the roll-up door, crew bays, tyre racks, snack bar ---------
+  // roll-up door with ribs, a man door, the logo over the door
+  // the roll-up door is up: its drum sits over the opening and the lot shows through
+  Cy(0, door[3] + .35, ZF + .3, .42, door[2] + .3, 0x2b2938, 'z'); B(0, door[3] - .1, ZF + .2, door[2] - .1, .14, .14, C.steel);
+  for (const sx of [-1, 1]) for (let j = 0; j < 9; j++) B(sx*(door[2]/2 + .12), j*.6, ZF - .05, .24, .6, .12, j % 2 ? C.black : C.yellow);
+  B(0, door[3], ZF - .05, door[2] + .5, .2, .14, C.black); plane(0, 7.6, ZF - .1, 4.4, 2.2, logo, Math.PI); G(0, 6.4, ZF - .1, 4.4, .05, .05, C.warm);
+  B(8, 0, ZF - .02, 1.1, 2.3, .08, 0x3a3550); G(8, 2.5, ZF - .08, .6, .22, .04, 0x4ff0d0);
+  // ---- front lot outside the door: parking for cars waiting on work, lamp posts, fence, the city beyond --
+  const lotZ = ZF + .2, lotD = 26;
+  const lot = new T.Mesh(new T.PlaneGeometry(34, lotD), new T.MeshToonMaterial({color:0x2e2a44, gradientMap:grad})); lot.rotation.x = -Math.PI/2; lot.position.set(5, -.01, lotZ + lotD/2); scene.add(lot);
+  B(0, -.01, lotZ + 1.6, door[2] + 2, .03, 3.2, 0x3a3652);
+  const lotSlots = [];
+  for (const row of [0, 1]){ const z0 = lotZ + 7 + row*9.5;
+    for (let i = 0; i < 6; i++){ const x = -7.5 + i*5; G(x - 2.5, .004, z0, .12, .01, 5.6, 0xf0eef5, .8); if (i === 5) G(x + 2.5, .004, z0, .12, .01, 5.6, 0xf0eef5, .8);
+      B(x, 0, z0 + (row ? 2.3 : -2.3), 1.6, .14, .25, C.yellow); const cs = new T.Group(); cs.position.set(x, .02, z0); cs.rotation.y = row ? 0 : Math.PI; cs.name = 'lotSlot'; scene.add(cs); lotSlots.push(cs); } }
+  for (const [x, z] of [[-10.5, lotZ + 11.7], [5, lotZ + 11.7], [20, lotZ + 11.7], [-10.5, lotZ + 23], [20, lotZ + 23]]){ B(x, 0, z, .18, 7, .18, C.steel); B(x, 7, z, 1.6, .16, .4, C.steel); G(x, 6.95, z, 1.4, .05, .3, 0xfff1dc);
+    const pl = new T.Mesh(new T.CircleGeometry(4, 32), new T.MeshBasicMaterial({color:0xffd9a0, transparent:true, opacity:.08, depthWrite:false})); pl.rotation.x = -Math.PI/2; pl.position.set(x, .003, z); scene.add(pl); }
+  for (let x = -12; x <= 22; x += 2.2){ B(x, 0, lotZ + lotD, .06, 2.2, .06, C.steel); } B(5, 2.1, lotZ + lotD, 34, .05, .05, C.steel); B(5, 1, lotZ + lotD, 34, .04, .04, C.steel);
+  // the neighbour's tall wall closes the lot on the left, with a second piece of the crew's graffiti on it
+  B(-W - .3, 0, lotZ + lotD/2, .6, 9, lotD + .4, 0x2a2650); plane(-W + .02, 3, lotZ + 12, 14, 5.8, mural, Math.PI/2, false);
+  const lotSign = tex(512, 256, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.font = 'italic 900 90px sans-serif'; q.textAlign = 'center'; q.fillStyle = '#ffd23f'; q.fillText('SERVICE', w/2, h*.45); q.font = '800 48px sans-serif'; q.fillStyle = '#ece8ff'; q.fillText('LOT · 369 ONLY', w/2, h*.8); });
+  B(-9.5, 0, lotZ + 3.4, .12, 3, .12, C.steel); plane(-9.5, 3.6, lotZ + 3.4, 2.4, 1.2, lotSign, Math.PI*.85);
+  // the right side of the lot: a neighbour's tall wall, and the shop's front wall carries on to meet it
+  B(22.8, 0, lotZ + lotD/2, .6, 10, lotD + .4, 0x2a2650); B(17.5, 0, ZF + .2, 11, 10, .4, 0x2a2650); G(22.45, 9.2, lotZ + lotD/2, .05, .06, lotD, C.neon);
+  for (const [d, map, sw, sh, y] of [[80, sky, 320, 120, 24], [60, L1, 200, 70, 12]]){ const m = plane(22.8 + d, y, lotZ + 20, sw, sh, map, -Math.PI/2); if (map !== sky){ m.material.transparent = true; m.material.alphaTest = .02; } }
+  // the city across the street: the same layered facade, far enough that fog and depth do the rest
+  for (const [d, map, sw, sh, y] of [[70, sky, 320, 120, 24], [52, L1, 240, 80, 10], [34, L2, 170, 50, 4]]){ const m = plane(0, y, lotZ + d, sw, sh, map, Math.PI); if (map !== sky){ m.material.transparent = true; m.material.alphaTest = .02; } }
+
+  // chevrons painted down the drive lane, pointing into the shop
+  for (let z = ZF - 3; z > 1; z -= 3.2) for (const sx of [-1, 1]) put(new T.BoxGeometry(1.5, .012, .32), glow(z > 13 ? C.yellow : 0xf0eef5, .85), sx*.62, .012, z, sx*.6);
+  for (const x of [-2.6, 2.6]) G(x, .006, (ZF + 4)/2, .1, .01, ZF - 6, 0xf0eef5, .5);
+  // crew bays along the right wall: six spaces for the crew's builds, each with a wheel stop, number and a lit tube above
+  const bayZ = [13.4, 17, 20.6, 24.2, 27.8, 31.4];
+  for (const z of [...bayZ.map(z => z - 1.8), bayZ[5] + 1.8]) G(W - 3.2, .005, z, 6.2, .01, .12, C.yellow);
+  bayZ.forEach((z, i) => { B(W - .9, 0, z, .3, .14, 1.8, C.black); B(W - .9, .14, z, .32, .02, .3, C.yellow);
+    const nt = tex(128, 128, (q, w, h) => { q.clearRect(0, 0, w, h); q.font = 'italic 900 84px sans-serif'; q.textAlign = 'center'; q.fillStyle = 'rgba(240,238,245,.85)'; q.fillText('0' + (i + 1), w/2, h*.75); });
+    const n = new T.Mesh(new T.PlaneGeometry(1.2, 1.2), new T.MeshBasicMaterial({map:nt, transparent:true, depthWrite:false})); n.rotation.x = -Math.PI/2; n.rotation.z = Math.PI/2; n.position.set(W - 5.6, .014, z); scene.add(n);
+    G(W - 3.4, H - 3.2, z, 3.4, .1, .14, C.cool); Cy(W - 4.8, H - 2.2, z, .01, 2, C.black); Cy(W - 2, H - 2.2, z, .01, 2, C.black);
+    const pl = new T.Mesh(new T.CircleGeometry(1.7, 32), new T.MeshBasicMaterial({color:0x9fb4ff, transparent:true, opacity:.08, depthWrite:false})); pl.rotation.x = -Math.PI/2; pl.position.set(W - 3.4, .011, z); scene.add(pl); });
+  const crew = tex(1024, 256, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.font = 'italic 900 120px sans-serif'; q.textAlign = 'center'; q.lineWidth = 10; q.strokeStyle = '#0b0912'; q.fillStyle = '#4ff0d0'; q.strokeText('CREW PARKING', w/2, h*.6); q.fillText('CREW PARKING', w/2, h*.6);
+    q.font = '800 40px sans-serif'; q.fillStyle = '#ffd23f'; q.fillText('クルー専用 · 415 · NO DRIFTING INSIDE', w/2, h*.88); });
+  plane(W - .06, 6.2, 22.4, 7, 1.75, crew, -Math.PI/2); G(W - .08, 5.25, 22.4, .04, .05, 7, C.neon);
+  // left side: tyre racks, then a snack bar with a fridge and a vending machine, plants and a bench by the door
+  for (let r = 0; r < 3; r++){ B(-W + .6, .05 + r*.9, 16.4, .9, .05, 5, C.steel); for (let i = 0; i < 7; i++) Cy(-W + .6, .45 + r*.9, 14.2 + i*.7, .36, .26, C.black, 'x', 18); }
+  for (const z of [13.9, 18.9]) B(-W + .6, 0, z, .08, 2.7, .08, C.steel);
+  B(-W + .5, 0, 25.5, .9, 1, 5, C.wood); B(-W + .52, 1, 25.5, 1, .06, 5.1, 0xe8e4f0); for (let i = 0; i < 4; i++) Cy(-W + 1.7, .38, 23.8 + i*1.1, .22, .76, C.black); for (let i = 0; i < 4; i++) Cy(-W + 1.7, .78, 23.8 + i*1.1, .26, .06, C.red);
+  B(-W + .2, 1.6, 25.5, .1, 1.4, 4.6, 0x3a3550); const menu = tex(512, 256, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.textAlign = 'left'; q.font = '900 46px sans-serif'; q.fillStyle = '#ffd23f'; q.fillText('SNACKS', 24, 56);
+    q.font = '700 32px sans-serif'; q.fillStyle = '#ece8ff'; ['Ube halo-halo', 'Lumpia x6', 'Garlic noodles', 'Thai iced tea', 'Spam musubi'].forEach((t, i) => q.fillText(t, 24, 100 + i*32)); q.fillStyle = '#4ff0d0'; q.fillText('お疲れ様', 340, 230); });
+  plane(-W + .27, 2.3, 25.5, 2.6, 1.3, menu, Math.PI/2);
+  B(-W + .55, 0, 29.3, 1, 2.1, 1, 0xd9d6e6); B(-W + 1.06, .9, 29.3, .03, .7, .7, 0x9aa0ad);
+  B(-W + .55, 0, 31.1, 1, 2.2, 1.2, C.red); G(-W + 1.07, .9, 31.1, .03, 1.1, .8, 0xbfe9ff); G(-W + 1.07, 2.02, 31.1, .03, .14, 1, 0xffd23f);
+  B(-W + .7, 0, 34.2, .7, .45, 2.4, C.wood);
+  for (const [x, z, s] of [[-W + .8, 21, 1.6], [-W + .8, 33, 1.4], [W - 1, 34.4, 1.8], [-5, 34.6, 1.2], [5, 34.6, 1.2]]) plant(x, 0, z, s);
+
   // ---- neon accents and a warm entry strip --------------------------------------------------------------
-  G(0, .02, D - .6, 2*W - 1, .02, .06, C.neon, .7); G(-W + .2, 4.3, 6, .05, .05, 11, C.neon);
+  G(0, .02, ZF - .8, 9, .02, .06, C.neon, .7); G(-W + .2, 4.3, 6, .05, .05, 11, C.neon);
 
   // ---- merge, add lights -------------------------------------------------------------------------------
   const ink = makeInk(T); for (const [mat, geos] of bins){ const g = mergeGeometries(geos.map(g => g.index ? g.toNonIndexed() : g)); const m = new T.Mesh(g, mat); scene.add(m); if (mat.isMeshToonMaterial){ const o = new T.Mesh(g, ink); o.renderOrder = -1; scene.add(o); } }
   scene.add(new T.HemisphereLight(0x9a8cff, 0x3a2a4a, 1.9)); scene.add(new T.AmbientLight(0x3a3060, 1.1));
   const key = new T.DirectionalLight(0xc9c2ff, 1.1); key.position.set(6, 12, 9); scene.add(key);
-  for (const [c, i, d, x, y, z] of [[C.cool, 140, 18, lift.x, 7.6, lift.z], [0xa060ff, 60, 10, -8, 3, 1.5], [0xffb070, 50, 11, -5.5, 7.2, -8], [0xffa860, 40, 10, -7, 3, 5], [0xffc890, 35, 11, 9, 3.2, -7], [0xb388ff, 40, 14, 9, 4, 3], [0xffb46a, 30, 10, -2, 3, -8]]){ const p = new T.PointLight(c, i, d, 2); p.position.set(x, y, z); scene.add(p); }
+  for (const [c, i, d, x, y, z] of [[C.cool, 140, 18, lift.x, 7.6, lift.z], [0xa060ff, 60, 10, -8, 3, 1.5], [0xffb070, 50, 11, -5.5, 7.2, -8], [0xffa860, 40, 10, -7, 3, 5], [0xffc890, 35, 11, 9, 3.2, -7], [0xb388ff, 40, 14, 9, 4, 3], [0xffb46a, 30, 10, -2, 3, -8], [C.cool, 70, 16, 8, 8, 17], [C.cool, 70, 16, 8, 8, 28], [0xffa860, 45, 12, -8, 3.5, 27], [0xb388ff, 40, 14, -8, 4, 17], [0xffb070, 40, 12, 0, 6, 33], [0xffb070, 30, 9, -1.5, MZ + 2.4, -4], [0xffd9a0, 60, 16, 0, 6, ZF + 11], [0xffd9a0, 40, 16, -14, 6, ZF + 18], [0xffd9a0, 40, 16, 14, 6, ZF + 18]]){ const p = new T.PointLight(c, i, d, 2); p.position.set(x, y, z); scene.add(p); }
 
   // ---- places you can tap: the room is the menu ---------------------------------------------------------
   const spots = [
@@ -251,14 +373,52 @@ export function buildGarage(THREE, opt){
     {id:'seats', name:'Seats and steering', line:'Buckets up top, wheels below. Fitting them waits for your car.', cam:[6.2, 2.2, -5], at:[11.8, 1.9, -5], box:[rw - 1, 1, -8, rw, 3.3, -2]},
     {id:'engines', name:'Engines', line:'2JZ, supercharged LS and a V8 on stands. Swaps come with the car.', cam:[6.6, 2.4, -3.6], at:[9.2, .9, -7.8], box:[6.8, 0, -9.3, 10.6, 2, -5.6]},
     {id:'tuning', name:'Tuning bay', line:'The lift is empty for now. Your car drops in here.', cam:[1.1, 1.7, 3.4], at:[4.6, 1.3, -4.6], box:[lift.x - 2.3, 0, lift.z - 1.2, lift.x + 2.3, 4, lift.z + 1.2]},
-    {id:'loft', name:'The loft', line:'Couches, plants and the city. Take a breath.', cam:[-5.4, MZ + 1.6, -4], at:[-5.2, MZ + 1.8, -12], box:[lx0, MZ - .6, lz0, lx1, MZ + 2.5, lz1 + .2]},
+    {id:'loft', name:'The loft', line:'Couches, plants and the city. Take a breath.', cam:[-5.4, MZ + 1.6, -4], at:[-5.2, MZ + 1.8, -12], box:[lx0 + 2, MZ - .6, -10.6, lx1 - 2, MZ + .3, lz1 + .2]},
     {id:'lounge', name:'Lounge', line:'Sit back and look over the shop.', cam:[-6.4, 1.25, 7.9], at:[3, 2.4, -5], box:[-9.5, 0, 5, -2.8, 1.2, 9.4]},
-    {id:'jackets', name:'Crew jackets', line:'Crew gear. Wearing it comes later.', cam:[7.8, 1.8, 5], at:[11.5, 1.2, 5], box:[rw - 1, 0, 3.4, rw, 2, 6.8]}
+    {id:'showcase', name:'Showcases', line:'The wheel of the week turns on the stand. New parts sit in the case.', cam:[-1.6, 1.6, -2.6], at:[-2.2, 1.1, -7.6], box:[tt.x - 1, 0, pc.z - .4, pc.x + 1, 2.4, tt.z + 1]},
+    {id:'apparel', name:'Crew merch', line:'Jackets, hoodies, tees and caps. Wearing it comes later.', cam:[-8.2, MZ + 1.6, -8.6], at:[-11.8, MZ + 1.3, -10], box:[ap.x, MZ, ap.z0, ap.x + 1.1, MZ + 3.8, ap.z1]},
+    {id:'barber', name:'Barber and salon', line:'Two chairs and the mirrors. Fresh cuts come later.', cam:[-7.6, MZ + 1.5, -4.4], at:[-11.8, MZ + 1.3, -5.6], box:[bb.x, MZ, bb.z - 1.8, bb.x + 2, MZ + 2.8, bb.z + 2.1]},
+    {id:'pool', name:'Pool table', line:'Rack them up. Games come later.', cam:[-3, MZ + 2.1, -3.6], at:[pt.x, MZ + .7, pt.z], box:[pt.x - 1.4, MZ, pt.z - .8, pt.x + 1.4, MZ + 1.1, pt.z + .8]},
+    {id:'arcade', name:'Arcade and gachapon', line:'One coin, one capsule. Prizes come later.', cam:[-3.2, MZ + 1.6, -3.4], at:[-.4, MZ + 1.1, -3.7], box:[-1, MZ, -5, .2, MZ + 2.1, -2.5]},
+    {id:'bays', name:'Crew bays', line:'Six bays for the crew. Their Pandem builds park here later.', cam:[1.2, 3.2, 22.4], at:[10, .8, 22.4], box:[W - 6.4, 0, 11.6, W, 1, 33.2]},
+    {id:'snacks', name:'Snack bar', line:'Fridge, vending and stools. Food comes with each region.', cam:[-4.8, 1.8, 26.4], at:[-11.6, 1.3, 27.4], box:[-W, 0, 22.8, -W + 2, 2.3, 32]},
+    {id:'lifts', name:'Work bays', line:'Three more lifts down the floor. Cars come later.', cam:[1.6, 3, 22.2], at:[-6.4, 1.2, 22.2], box:[-9.4, 0, 12, -3.4, 4.1, 32.4]},
+    {id:'lot', name:'Front lot', line:'Cars waiting on work park out front.', cam:[2, 3.6, ZF + 2.5], at:[5, 1.6, ZF + 22], box:[-W, -.1, ZF + 3, 22, .6, ZF + lotD]},
+    {id:'door', name:'Shop door', line:'The whole shop, end to end. Driving in comes later.', cam:[2.2, 4.2, ZF - 1.4], at:[-1, 3.4, -6], box:[-door[2]/2, 0, ZF - .4, door[2]/2, door[3], ZF + .2]}
   ];
   // part displays: slots filled by index.html once each model loads
   const slots = {wheels:wheelSpots.map((p, i) => ({p, i, face:[0, 0, 1], size:.62})), brakes:brakeSpots.map((p, i) => ({p, i, face:[0, 0, 1], size:.55})),
     seats:seatSpots.map((p, i) => ({p, i, face:[-1, 0, 0], size:1.3})), steering:steerSpots.map((p, i) => ({p, i, face:[-1, 0, 0], size:.46})), engines:engSpots.map((p, i) => ({p, i, face:[-1, 0, .3], size:1.05}))};
-  return {scene, spots, slots, carSlot, lift, toon, grad, NICE, ink};
+  // keep the camera inside the building, or out in the front lot through the open door
+  const clamp = p => { if (p.z > ZF + .5){ p.x = Math.max(-W + .4, Math.min(21, p.x)); p.y = Math.max(.6, Math.min(14, p.y)); p.z = Math.min(ZF + lotD - 1, p.z); return; }
+    if (p.z > ZF - .7 && (Math.abs(p.x) > door[2]/2 - .4 || p.y > door[3] - .3)) p.z = ZF - .7;
+    p.x = Math.max(-W + .6, Math.min(W - .6, p.x)); p.y = Math.max(.5, Math.min(H - .8, p.y)); p.z = Math.max(-D + .6, p.z); };
+  // ---- shop pets: a Maine Coon who naps on the couch and a Doberman from the front lot, best friends -------
+  function pet(parts){ const g = new T.Group(), inner = new T.Group(); g.add(inner); const legs = [];
+    for (const [kind, c, x, y, z, sx, sy, sz, rx = 0, leg] of parts){ const geo = kind === 'b' ? new T.BoxGeometry(1, 1, 1) : kind === 'c' ? new T.ConeGeometry(.5, 1, 6) : kind === 'y' ? new T.CylinderGeometry(.5, .5, 1, 8) : new T.SphereGeometry(.5, 12, 9);
+      const m = new T.Mesh(geo, toon(c)); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.rotation.x = rx; const o = new T.Mesh(geo, ink); m.add(o);
+      if (leg){ const pv = new T.Group(); pv.position.set(x, y + sy/2, z); m.position.set(0, -sy/2, 0); pv.add(m); inner.add(pv); legs.push(pv); } else inner.add(m); }
+    return {g, inner, legs}; }
+  // Orchid's cat: a pure white Maine Coon with odd eyes, one blue and one gold. Tetsu's dog: a white Doberman, icy blue eyes, pink nose.
+  const tab = 0xf2efe8, tab2 = 0xdcd5ca, cream = 0xfbf9f4;
+  const cat = pet([['s', tab, 0, .34, 0, .36, .32, .7], ['s', cream, 0, .4, .27, .3, .3, .26], ['s', tab, 0, .55, .42, .26, .24, .24], ['s', cream, 0, .5, .53, .14, .1, .1],
+    ['c', tab, -.08, .7, .42, .07, .13, .05], ['c', tab, .08, .7, .42, .07, .13, .05], ['c', tab2, -.08, .79, .42, .02, .06, .02], ['c', tab2, .08, .79, .42, .02, .06, .02],
+    ['s', 0x4fa2ff, -.06, .57, .53, .035, .035, .02], ['s', 0xf0b030, .06, .57, .53, .035, .035, .02], ['s', 0xd88a8a, 0, .52, .58, .025, .02, .02],
+    ['b', tab2, 0, .5, -.05, .3, .03, .08], ['b', tab2, 0, .48, -.2, .32, .03, .08], ['b', tab2, 0, .46, .1, .28, .03, .07],
+    ['s', tab, 0, .42, -.42, .16, .16, .22, -.6], ['s', tab2, 0, .58, -.55, .17, .17, .22, -1], ['s', tab, 0, .76, -.6, .16, .16, .2, -1.4],
+    ['y', tab, -.11, 0, .2, .09, .22, .09, 0, 1], ['y', tab, .11, 0, .2, .09, .22, .09, 0, 1], ['y', tab, -.11, 0, -.2, .1, .22, .1, 0, 1], ['y', tab, .11, 0, -.2, .1, .22, .1, 0, 1]]);
+  const blk = 0xf0ece6, tan = 0xdcd2c6;
+  const dog = pet([['s', blk, 0, .58, 0, .3, .32, .78], ['s', tan, 0, .56, .3, .22, .24, .2], ['s', blk, 0, .86, .44, .2, .22, .24], ['b', blk, 0, .82, .6, .1, .1, .22], ['b', tan, 0, .78, .63, .1, .06, .18],
+    ['c', blk, -.07, 1.02, .42, .06, .2, .04], ['c', blk, .07, 1.02, .42, .06, .2, .04], ['s', 0x6fb4e8, -.06, .9, .54, .03, .025, .02], ['s', 0x6fb4e8, .06, .9, .54, .03, .025, .02], ['s', 0xc98a8a, 0, .84, .72, .04, .035, .035],
+    ['y', 0xc41f2e, 0, .72, .36, .17, .04, .17], ['y', blk, 0, .66, -.42, .04, .18, .04, .9],
+    ['y', blk, -.1, .05, .26, .06, .45, .06, 0, 1], ['y', blk, .1, .05, .26, .06, .45, .06, 0, 1], ['y', blk, -.1, .05, -.26, .07, .45, .07, 0, 1], ['y', blk, .1, .05, -.26, .07, .45, .07, 0, 1],
+    ['b', tan, -.1, .02, .28, .07, .08, .08], ['b', tan, .1, .02, .28, .07, .08, .08], ['b', tan, -.1, .02, -.24, .07, .08, .08], ['b', tan, .1, .02, -.24, .07, .08, .08]]);
+  cat.g.position.set(-6, .54, 8.6); dog.g.position.set(6, 0, ZF + 8); scene.add(cat.g, dog.g);
+  const pets = {cat:{...cat, name:"Orchid's cat", line:'A white Maine Coon with one blue eye and one gold. Runs the shop.', stops:[[-6, .54, 8.6, 14], [-2.6, 0, 3.4, 4], [-2.2, 0, -4.4, 6], [1.2, 0, 7.6, 3], [-1.4, 0, 17, 5], [-4.6, .54, 8.6, 10], [2, 0, 1, 4]], speed:.55},
+    dog:{...dog, name:"Tetsu's dog", line:'A white Doberman with icy blue eyes. Guards the lot, best friends with the cat.', stops:[[6, 0, ZF + 8, 6], [13, 0, ZF + 14, 5], [-4, 0, ZF + 12, 6], [17, 0, ZF + 4, 4], [2, 0, ZF + 18, 5]], speed:1.1, door:[0, 0, ZF - 1]}};
+
+  for (const [k, list] of Object.entries(showSlots)) for (const sl of list) slots[k].push({...sl, i:slots[k].length, face:[0, 0, 1]});
+  return {scene, spots, slots, carSlot, carSlots, lotSlots, pets, lift, toon, grad, NICE, ink, clamp};
 }
 
 // Put a loaded part into a display slot: scale it to fit, face it outward, plain cel colours, ink outline.
@@ -284,5 +444,5 @@ export function placePart(THREE, g, slot, toonFor, kind, mergeGeometries, ink){
   const s = slot.size/Math.max(size.x, size.y, size.z); wrap.scale.setScalar(s);
   const f = slot.face; wrap.rotation.y = Math.atan2(f[0], f[2]);
   wrap.position.set(...slot.p); if (kind === 'seats' || kind === 'engines'){ wrap.updateMatrixWorld(true); const b2 = new T.Box3().setFromObject(wrap); wrap.position.y += slot.p[1] - b2.min.y; }
-  wrap.userData = {kind, i:slot.i}; return wrap;
+  wrap.userData = {kind, i:slot.i, spin:!!slot.spin, face:slot.face}; return wrap;
 }
