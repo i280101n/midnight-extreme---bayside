@@ -60,7 +60,7 @@ export function buildGarage(THREE, opt){
   for (let z = -D + 2; z <= ZF; z += 4){ B(0, H - .55, z, 2*W, .25, .3, C.steel2); for (let k = -5; k <= 5; k++){ const g = new T.BoxGeometry(.08, .9, .08); put(g, toon(C.steel2), k*2.2, H - .95, z, 0, 0, k % 2 ? .6 : -.6); } }
   B(0, H - 1.3, ZC, .3, .25, LEN, C.steel2); for (const x of [-W/2, W/2]) B(x, H - 1.1, ZC, .25, .2, LEN, C.steel2);
   // skirting and wall panels so the walls do not read as flat
-  for (const [x, z, w, d] of [[0, -D + .02, 2*W, .06], [-W + .02, ZC, .06, LEN], [W - .02, ZC, .06, LEN], [0, ZF - .02, 2*W, .06]]) { B(x, 0, z, w, .25, d, C.black); if (z !== -D + .02) B(x, 3.9, z, w, .12, d, C.wallHi); }
+  for (const [x, z, w, d] of [[0, -D + .02, 2*W, .06], [-W + .02, ZC, .06, LEN], [W - .02, ZC, .06, LEN], [0, ZF - .02, 2*W, .06]]) { B(x, 0, z, w, .25, d, C.black); if (z !== -D + .02 && x !== -W + .02) B(x, 3.9, z, w, .12, d, C.wallHi); }
 
   // ---- windows: a stylised night city as a layered facade behind the glass ----------------------------
   // Three painted layers sit behind each window at growing depth, so the view shifts with the camera.
@@ -104,7 +104,7 @@ export function buildGarage(THREE, opt){
   // tall clerestory windows down the long left wall, over the new half of the warehouse
   [16, 23.5, 31].forEach((z, i) => hole(z, 7.4, 5, 3.4, 'x', i*.15));
   // big low windows by the downstairs lounge, so you sit with the city beside you
-  hole(7.4, 2.6, 8.4, 3.6, 'x', .5);
+  hole(7.4, (.8 + H - .2)/2, 8.4, H - 1, 'x', .5); // floor to roof
   // the back wall, built as a grid of panels with the window openings left out
   // back wall and long left wall, each built as a grid of panels with its window (and door) openings left out
   function panelWall(face, a0, a1, cuts){ const xs = new Set([a0, a1]), ys = new Set([0, H]); for (const [cx, cy, w, h] of cuts){ xs.add(cx - w/2); xs.add(cx + w/2); ys.add(cy - h/2); ys.add(cy + h/2); }
@@ -380,7 +380,7 @@ export function buildGarage(THREE, opt){
   for (const [x, z, s] of [[-W + .8, 21, 1.6], [-W + .8, 33, 1.4], [W - 1, 34.4, 1.8], [-5, 34.6, 1.2], [5, 34.6, 1.2]]) plant(x, 0, z, s);
 
   // ---- neon accents and a warm entry strip --------------------------------------------------------------
-  G(0, .02, ZF - .8, 9, .02, .06, C.neon, .7); G(-W + .2, 4.65, 6, .05, .05, 11, C.neon);
+  G(0, .02, ZF - .8, 9, .02, .06, C.neon, .7); 
 
   // ---- merge, add lights -------------------------------------------------------------------------------
   const ink = makeInk(T); for (const [mat, geos] of bins){ const g = mergeGeometries(geos.map(g => g.index ? g.toNonIndexed() : g)); const m = new T.Mesh(g, mat); scene.add(m); if (mat.isMeshToonMaterial){ const o = new T.Mesh(g, ink); o.renderOrder = -1; scene.add(o); } }
