@@ -102,7 +102,9 @@ export function buildGarage(THREE, opt){
   hole(6.5, 8.3, 10.6, 11, 'z', .3); // tall window over the tool chests, all the way to the roof (its layers sit a hair further back, so the two never fight)
   hole(-2.6, 2.1, 4.4, 2.6, 'z');
   // tall clerestory windows down the long left wall, over the new half of the warehouse
-  for (const z of [16, 23.5, 31]) hole(z, 7.4, 5, 3.4, 'x');
+  [16, 23.5, 31].forEach((z, i) => hole(z, 7.4, 5, 3.4, 'x', i*.15));
+  // big low windows by the downstairs lounge, so you sit with the city beside you
+  hole(7.4, 2.6, 8.4, 3.6, 'x', .5);
   // the back wall, built as a grid of panels with the window openings left out
   // back wall and long left wall, each built as a grid of panels with its window (and door) openings left out
   function panelWall(face, a0, a1, cuts){ const xs = new Set([a0, a1]), ys = new Set([0, H]); for (const [cx, cy, w, h] of cuts){ xs.add(cx - w/2); xs.add(cx + w/2); ys.add(cy - h/2); ys.add(cy + h/2); }
@@ -191,7 +193,7 @@ export function buildGarage(THREE, opt){
     q.save(); q.translate(w/2, h*.42); for (const sd of [-1, 1]){ for (let i = 0; i < 6; i++){ q.fillStyle = i % 2 ? '#d8d6e6' : '#f3f1ff'; q.beginPath(); q.moveTo(sd*150, -10 + i*14); q.lineTo(sd*(330 - i*22), -70 + i*26); q.lineTo(sd*(300 - i*24), -52 + i*26); q.lineTo(sd*150, 8 + i*14); q.fill(); } } q.restore();
     q.font = 'italic 900 190px sans-serif'; q.textAlign = 'center'; q.lineWidth = 14; q.strokeStyle = '#ffffff'; q.strokeText('369', w/2, h*.52); q.fillStyle = '#e0283c'; q.fillText('369', w/2, h*.52);
     q.font = '900 92px sans-serif'; q.fillStyle = '#f2f0ff'; q.fillText('BAYSIDE', w/2, h*.76); q.font = '700 52px sans-serif'; q.fillStyle = '#c7c4da'; q.fillText('TUNING', w/2, h*.9); });
-  plane(-5.2, 8.7, -D + .5, 3.4, 1.7, logo); B(-5.2, 7.75, -D + .42, 3.7, 1.9, .06, C.black); G(-5.2, 7.68, -D + .48, 3.4, .04, .04, C.warm); for (const sx of [-1.6, 1.6]) Cy(-5.2 + sx, (9.65 + H)/2, -D + .42, .01, H - 9.65, C.black);
+  // the shop's big sign spans the front wall over the door (see the front half below)
   const banner = (txt, jp) => tex(256, 512, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.strokeStyle = '#3a3550'; q.lineWidth = 6; q.strokeRect(8, 8, w - 16, h - 16);
     q.save(); q.translate(w/2, h/2); q.rotate(-Math.PI/2); q.fillStyle = '#ece8ff'; q.textAlign = 'center'; q.font = jp ? '900 120px sans-serif' : 'italic 900 96px sans-serif'; q.fillText(txt, 0, 34); q.restore(); });
   [['369'], ['ϟ'], ['LIMITLESS'], ['テツ', 1]].forEach(([t, jp], i) => { const x = 2.4 + i*2.7; plane(x, 6.3, -D + .5, 1.6, 3.2, banner(t, jp)).rotation.z = 0; B(x - .9, 7.92, -D + .5, 1.8, .06, .06, C.black); Cy(x, 9.4, -D + .5, .01, 3, C.black); });
@@ -311,15 +313,24 @@ export function buildGarage(THREE, opt){
     q.font = '900 150px sans-serif'; q.fillStyle = '#ffd23f'; q.strokeStyle = '#0b0912'; q.lineWidth = 14; q.strokeText('湾', w*.86, h*.36); q.fillText('湾', w*.86, h*.36);
     q.font = 'italic 800 44px sans-serif'; q.fillStyle = '#f5f2ff'; q.fillText('EST. 415 · DALY CITY TO MARIN', w*.08, h*.92);
     for (let i = 0; i < 260; i++){ q.fillStyle = `rgba(${['255,63,108','79,240,208','255,210,63'][i % 3]},.5)`; q.fillRect(Math.random()*w, Math.random()*h, 3, 3); } });
-  plane(-W + .06, 2.3, 7.4, 8.6, 3.6, mural, Math.PI/2, false);
-  B(-W + .04, .3, 7.4, .04, .08, 8.8, C.black); B(-W + .04, 4.12, 7.4, .04, .08, 8.8, C.black);
+  // the BAYSIDE piece now fills the left wall by the exit, floor to the windows
+  plane(-W + .06, 2.75, 29.6, 12.6, 5.25, mural, Math.PI/2, false);
+  B(-W + .04, .1, 29.6, .04, .1, 12.8, C.black); B(-W + .04, 5.38, 29.6, .04, .1, 12.8, C.black);
 
   // ---- the long front half: drive lane from the roll-up door, crew bays, tyre racks, snack bar ---------
   // roll-up door with ribs, a man door, the logo over the door
   // the roll-up door is up: its drum sits over the opening and the lot shows through
   Cy(0, door[3] + .35, ZF + .3, .42, door[2] + .3, 0x2b2938, 'z'); B(0, door[3] - .1, ZF + .2, door[2] - .1, .14, .14, C.steel);
   for (const sx of [-1, 1]) for (let j = 0; j < 9; j++) B(sx*(door[2]/2 + .12), j*.6, ZF - .05, .24, .6, .12, j % 2 ? C.black : C.yellow);
-  B(0, door[3], ZF - .05, door[2] + .5, .2, .14, C.black); plane(0, 7.6, ZF - .1, 4.4, 2.2, logo, Math.PI); G(0, 6.4, ZF - .1, 4.4, .05, .05, C.warm);
+  B(0, door[3], ZF - .05, door[2] + .5, .2, .14, C.black);
+  // the big sign across the whole front wall, inside over the door and outside facing the lot
+  const bigSign = tex(2048, 256, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.strokeStyle = '#3a3550'; q.lineWidth = 8; q.strokeRect(10, 10, w - 20, h - 20);
+    const cx = 330; q.save(); q.translate(cx, h*.46); for (const sd of [-1, 1]) for (let i = 0; i < 5; i++){ q.fillStyle = i % 2 ? '#d8d6e6' : '#f3f1ff'; q.beginPath(); q.moveTo(sd*120, -8 + i*12); q.lineTo(sd*(270 - i*20), -58 + i*22); q.lineTo(sd*(244 - i*22), -42 + i*22); q.lineTo(sd*120, 6 + i*12); q.fill(); } q.restore();
+    q.textAlign = 'center'; q.font = 'italic 900 170px sans-serif'; q.lineWidth = 12; q.strokeStyle = '#ffffff'; q.strokeText('369', cx, h*.72); q.fillStyle = '#e0283c'; q.fillText('369', cx, h*.72);
+    q.textAlign = 'left'; q.font = 'italic 900 176px sans-serif'; q.lineWidth = 12; q.strokeStyle = '#0b0912'; q.strokeText('MOTORSPORT', 660, h*.74); q.fillStyle = '#f2f0ff'; q.fillText('MOTORSPORT', 660, h*.74);
+    q.fillStyle = '#e0283c'; q.fillRect(640, h*.8, w - 700, 10); q.fillStyle = '#b06cff'; q.fillRect(640, h*.86, w - 700, 6); });
+  for (const [z, ry] of [[ZF - .12, Math.PI], [ZF + .44, 0]]){ plane(0, 8.3, z, 22.4, 2.8, bigSign, ry); G(0, 6.8, z + (ry ? .02 : -.02), 22.4, .06, .06, C.warm); G(0, 9.8, z + (ry ? .02 : -.02), 22.4, .06, .06, C.neon); }
+  B(0, 6.7, ZF - .06, 22.8, 3.3, .06, C.black); B(0, 6.7, ZF + .46, 22.8, 3.3, .06, C.black);
   B(8, 0, ZF - .02, 1.1, 2.3, .08, 0x3a3550); G(8, 2.5, ZF - .08, .6, .22, .04, 0x4ff0d0);
   // ---- front lot outside the door: parking for cars waiting on work, lamp posts, fence, the city beyond --
   const lotZ = ZF + .2, lotD = 26;
@@ -369,7 +380,7 @@ export function buildGarage(THREE, opt){
   for (const [x, z, s] of [[-W + .8, 21, 1.6], [-W + .8, 33, 1.4], [W - 1, 34.4, 1.8], [-5, 34.6, 1.2], [5, 34.6, 1.2]]) plant(x, 0, z, s);
 
   // ---- neon accents and a warm entry strip --------------------------------------------------------------
-  G(0, .02, ZF - .8, 9, .02, .06, C.neon, .7); G(-W + .2, 4.3, 6, .05, .05, 11, C.neon);
+  G(0, .02, ZF - .8, 9, .02, .06, C.neon, .7); G(-W + .2, 4.65, 6, .05, .05, 11, C.neon);
 
   // ---- merge, add lights -------------------------------------------------------------------------------
   const ink = makeInk(T); for (const [mat, geos] of bins){ const g = mergeGeometries(geos.map(g => g.index ? g.toNonIndexed() : g)); const m = new T.Mesh(g, mat); scene.add(m); if (mat.isMeshToonMaterial){ const o = new T.Mesh(g, ink); o.renderOrder = -1; scene.add(o); } }

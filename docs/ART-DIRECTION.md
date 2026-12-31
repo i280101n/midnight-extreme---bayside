@@ -39,6 +39,8 @@ The brief for the look and feel of the game, written from the owner's own words 
 - Upstairs lounge: pool table in the middle, barber / salon station against the wall, crew clothing and merch wall, arcade cabinet, one gachapon.
 - Shop pets, best friends: **Orchid's cat**, a pure white Maine Coon with odd eyes (one blue, one gold), wanders and naps on the couch. **Tetsu's dog**, a white Doberman with icy blue eyes and a pink nose, hangs out in the front lot and comes in now and then to see the cat.
 - **Rooftop stays closed** until the rooftop art is ready.
+- Big "369 MOTORSPORT" sign across the whole front wall over the door, inside and out. Back wall over the loft and the tools is glass, floor to roof; big low windows by the downstairs lounge. No support posts on the walls: walls stay clean for the owner's own art. The BAYSIDE graffiti piece fills the left wall by the exit.
+- Seats sit in the store corner under the loft with the rim walls and showcases, so that corner reads as the shop where you buy parts.
 - Drive part models are slimmed hard and cel-shaded in plain colours (their textures are ignored). Licences per part in garage-demo/ASSETS.md.
 - Ideas only, not built yet: barber chair that changes your driver's haircut, dyno bay, photo spot to pose your car, record player in the lounge.
 
