@@ -183,7 +183,7 @@ r.setAnimationLoop(now => { const dt = Math.min(.05, (now - last)/1000); last = 
 addEventListener('resize', () => { fov(); r.setSize(innerWidth, innerHeight); });
 
 // later: your car drops onto the lift. garage.dropCar('cars/tetsu.glb')
-window.garage = {scene, spots:G.spots, go:id => go(G.spots.find(s => s.id === id)), dropCar(url){ loader.load(url, g => { const b = new T.Box3().setFromObject(g.scene), s = 4.5/Math.max(...b.getSize(new T.Vector3()).toArray());
+window.garage = {walk:G.walk, scene, spots:G.spots, go:id => go(G.spots.find(s => s.id === id)), dropCar(url){ loader.load(url, g => { const b = new T.Box3().setFromObject(g.scene), s = 4.5/Math.max(...b.getSize(new T.Vector3()).toArray());
   g.scene.scale.setScalar(s); const b2 = new T.Box3().setFromObject(g.scene), c = b2.getCenter(new T.Vector3()); g.scene.position.set(-c.x, -b2.min.y, -c.z); G.carSlot.clear(); G.carSlot.add(g.scene); }); }};
 </script>
 </body>

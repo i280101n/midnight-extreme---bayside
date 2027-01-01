@@ -8,7 +8,8 @@ export function arena({T,B,G,C,put,toon,glow,FL,signAt}) {
     const end=Math.max(-99,Math.min(-69,z));
     const r=Math.hypot(x+47,z-end);
     if(r<4 || r>10) return 0;
-    const bank=.065*(r-4)*Math.min(1,Math.abs(z-end)/5);
+    const entry=z>-69 ? ease(Math.min(1,Math.abs(x+47)/5)) : 1;
+    const bank=entry*.065*(r-4)*Math.min(1,Math.abs(z-end)/5);
     return .04+(upper-.04)*ease((-69-end)/30)+bank;
   };
   // Deform short slabs at their four corners. The collision grid handles
