@@ -43,9 +43,9 @@ export function buildGarage(THREE, opt){
   const C = {floor:0x1b1a27, wall:0x3a3468, wallHi:0x4a4380, steel:0x17161f, steel2:0x2b2938, black:0x0c0c12, red:0xb3202e, red2:0x7d1520, blue:0x1d4fb8, yellow:0xe8b42c,
     wood:0x6b4a33, leather:0x3a3448, cream:0xd9cfb8, pot:0x3a2f2a, leaf:0x2f7a3a, leaf2:0x4f9a3c, purple:0x9a4dff, neon:0xb06cff, cool:0xdfe8ff, warm:0xffb46a, glass:0x9fb4ff};
   // ---- the site and the building, from the owner's sketches (Jan 1): an L of shops on two floors ------------
-  // Building 48 m wide by 80 m long (about 160 by 260 ft). Floors are 6 m (20 ft) each, walls 12.5 m, and the
+  // Building 48 m wide by 91 m long (about 160 by 300 ft, leaving the pier room for the kart arena). Floors are 6 m (20 ft) each, walls 12.5 m, and the
   // arched skylight roof peaks near 20 m (about 65 ft). x runs left (the bay) to right, z from the back (-40) to the front (+40).
-  const W = 24, D = 40, ZF = 40, LEN = ZF + D, ZC = (ZF - D)/2, H = 12.5, FL = 6, CEIL = 12;
+  const W = 24, D = 40, ZF = 51.4, LEN = ZF + D, ZC = (ZF - D)/2, H = 12.5, FL = 6, CEIL = 12;
   const TZ = -28, CX = 10, WK = 2.4;            // the back strip's glass fronts, the side column's glass fronts, walkway depth
   const SD = {z:1, w:16, h:9}, FD = {x:-1, w:19, h:9.6}; // side bay door onto the meet (left wall), front door onto the lot
   const PS = {x:-1, z:-18, w:7, d:7.6, h:.4}; // the photo stage where the two arms of the L meet
@@ -78,13 +78,13 @@ export function buildGarage(THREE, opt){
     const n = Math.max(2, Math.round(w/step)); for (let i = 0; i <= n; i++) fx(c - w/2 + i*w/n, cy - h/2, .09, h); for (const y of [cy - h/2, cy + h/2 - .09, cy + h*.1]) fx(c, y, w + .09, .09);
     const g = new T.Mesh(new T.PlaneGeometry(w, h), glassM); if (face === 'back') g.position.set(c, cy, -D + .03); else { g.position.set(face === 'left' ? -W + .03 : W - .03, cy, c); g.rotation.y = Math.PI/2; } scene.add(g); }
   windowFrame('back', -4, FL + 3.4, 26, 4.2);                       // the salon and barbershop look out the back
-  for (const [z, w] of [[-26, 24], [0, 20], [26, 24]]) windowFrame('right', z, FL + 3.2, w, 4.4); // clothing, crew HQ, racing HQ
-  for (const [z, w] of [[-26, 24], [0, 20], [26, 24]]) windowFrame('right', z, 3.2, w, 3.6);      // tuning, bodyworks, dealership, high windows
+  for (const [z, w] of [[-26, 24], [0, 20], [31.7, 34]]) windowFrame('right', z, FL + 3.2, w, 4.4); // clothing, crew HQ, racing HQ
+  for (const [z, w] of [[-26, 24], [0, 20], [31.7, 34]]) windowFrame('right', z, 3.2, w, 3.6);      // tuning, bodyworks, dealership, high windows
   windowFrame('back', -10.2, 4.1, 7.4, 2.4); windowFrame('back', 7.4, 4.3, 4.2, 2);  // parts and kart rooms look out the back too
   // the left side faces the meet and the bay: glass at the top of the stair and all down the carport behind the racks
-  windowFrame('left', -34, FL + 3.2, 11, 4.4); windowFrame('left', 27, 6.2, 24, 10.6, 2);
+  windowFrame('left', -35, FL + 3.2, 9, 4.4); windowFrame('left', (14 + ZF)/2, 6.2, ZF - 16, 10.6, 2);
   panelWall('back', -W, W, wins.back); panelWall('right', -D, ZF, wins.right);
-  panelWall('left', -D, ZF, [[SD.z, SD.h/2, SD.w, SD.h], ...wins.left]); panelWall('front', -W, W, [[FD.x, FD.h/2, FD.w, FD.h]]);
+  const deckDoor = [-28.2, FL + 1.5, 2.6, 3]; panelWall('left', -D, ZF, [[SD.z, SD.h/2, SD.w, SD.h], deckDoor, ...wins.left]); panelWall('front', -W, W, [[FD.x, FD.h/2, FD.w, FD.h]]);
   B(0, 0, -D + .02, 2*W, .25, .06, C.black); B(-W + .02, 0, ZC, .06, .25, LEN, C.black); B(W - .02, 0, ZC, .06, .25, LEN, C.black); B(0, 0, ZF - .02, 2*W, .25, .06, C.black);
 
   // ---- arched roof: a steel barrel vault with a band of skylights down the middle, so moon and stars come in --
@@ -137,7 +137,7 @@ export function buildGarage(THREE, opt){
   for (const z of [-12, 12]) B((CX + W)/2, 0, z, W - CX, CEIL, .2, 0x2a2440);
   // ceiling lights in every room
   for (const x of [-20, -13, -6, 1, 7]) { G(x, FL - .42, -34, .16, .05, 9, 0xfff1dc); if (x > -18) G(x, CEIL - .08, -34, .16, .05, 9, 0xfff1dc); }
-  for (const z of [-34, -24, -16, -6, 4, 16, 26, 34]) for (const x of [14, 20]) { G(x, FL - .42, z, .16, .05, 6, 0xfff1dc); G(x, CEIL - .08, z, .16, .05, 6, 0xfff1dc); }
+  for (const z of [-34, -24, -16, -6, 4, 16, 26, 36, 46]) for (const x of [14, 20]) { G(x, FL - .42, z, .16, .05, 6, 0xfff1dc); G(x, CEIL - .08, z, .16, .05, 6, 0xfff1dc); }
 
   // ---- glass fronts facing the shop floor, with a door into every room -------------------------------------
   // front(axis, a0, a1, y0, y1, gaps): axis 'z' runs along x at z = TZ; axis 'x' runs along z at x = CX. gaps = [[centre, width, height]]
@@ -165,11 +165,11 @@ export function buildGarage(THREE, opt){
   signAt(2, FL - 1.05, TZ + WK + .1, 0, 5, 'BAYSIDE KARTS', 'KART BUILD · TUNING · TRACK ACCESS', '#ffd23f');
   signAt(CX - WK - .1, FL - 1.05, -20, -Math.PI/2, 5, 'BAYSIDE TUNING', 'ENGINE · ECU · PERFORMANCE PARTS', '#ff3f6c');
   signAt(CX - WK - .1, FL - 1.05, -3, -Math.PI/2, 5, '369 CUSTOMS', 'BODYWORKS · AERO · WIDEBODY · WRAPS · PAINT', '#b06cff');
-  signAt(CX - WK - .1, FL - 1.05, 26, -Math.PI/2, 5, 'BAYSIDE MOTORS', 'BUY · SELL · SPECIAL CARS', '#f2f0ff');
+  signAt(CX - WK - .1, FL - 1.05, 30, -Math.PI/2, 5, 'BAYSIDE MOTORS', 'BUY · SELL · SPECIAL CARS', '#f2f0ff');
   signAt(-4, CEIL + 1.05, TZ + .12, 0, 7, '369 SALON · BARBERSHOP', 'CUTS · FADES · COLOR · BEAUTY', '#ff3f6c');
   signAt(CX - .12, CEIL + 1.05, -20, -Math.PI/2, 7, '369 APPAREL', 'CLOTHING · CREW GEAR · MERCH', '#b06cff');
   signAt(CX - .12, CEIL + 1.05, 0, -Math.PI/2, 7, '369 CREW HQ', 'CREW · RANK · EVENTS · ONLINE', '#4ff0d0');
-  signAt(CX - .12, CEIL + 1.05, 26, -Math.PI/2, 7, 'RACING HQ', 'EVENTS · LEAGUE · WORLD LADDER', '#ffd23f');
+  signAt(CX - .12, CEIL + 1.05, 31, -Math.PI/2, 7, 'RACING HQ', 'EVENTS · LEAGUE · WORLD LADDER', '#ffd23f');
   for (const [x, z, ry] of [[-4, TZ + .08, 0], [CX - .08, -20, 0], [CX - .08, 0, 0], [CX - .08, 26, 0]]) for (const s of [-2.6, 2.6]) { if (ry === 0 && z === TZ + .08) B(x + s, CEIL + .3, z, .08, .2, .08, C.black); }
 
   // ---- the red stair up the left wall to the walkway -----------------------------------------------------
@@ -289,12 +289,13 @@ export function buildGarage(THREE, opt){
   // ---- Bayside Motors (side column, front): showroom with three cars, a desk, a brochure stand, a turntable
   Cy(17, .08, 20, 3, .16, C.black, 'y', 40); const dring = new T.Mesh(new T.TorusGeometry(2.98, .03, 6, 64), glow(C.cool)); dring.rotation.x = Math.PI/2; dring.position.set(17, .17, 20); scene.add(dring);
   B(17, .01, 30, 7, .02, 5.2, 0x2b2938); B(17, .01, 36.6, 7, .02, 5, 0x2b2938); poolAt(17, 20, 3.4, 0xdfe8ff, .12); poolAt(17, 30, 3, 0xdfe8ff, .1); poolAt(17, 36.6, 3, 0xdfe8ff, .1);
-  const dealerSlots = [[17, .2, 20, -.6], [17, .02, 30, -1.1], [17, .02, 36.6, -1.9]].map(([x, y, z, r]) => { const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = r; scene.add(g); return g; });
+  B(17, .01, 45, 7, .02, 5, 0x2b2938); poolAt(17, 45, 3, 0xdfe8ff, .1);
+  const dealerSlots = [[17, .2, 20, -.6], [17, .02, 30, -1.1], [17, .02, 36.6, -1.9], [17, .02, 45, -1.2]].map(([x, y, z, r]) => { const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = r; scene.add(g); return g; });
   B(22.6, 0, 14.6, 1, 1, 2.6, 0xe8e4f0); B(22.6, 1, 14.6, 1.1, .05, 2.7, C.black); for (const dz of [-.7, .7]){ Cy(21.6, .25, 14.6 + dz, .25, .5, C.black); B(21.4, .5, 14.6 + dz, .12, .6, .5, C.black); }
   B(23.5, 1.6, 14.6, .06, 1.2, 2, 0x16131f); B(12, 0, 16, .5, 1.3, .3, C.black); for (let i = 0; i < 3; i++) B(12.02, .6 + i*.22, 16, .52, .16, .28, [C.red, C.cream, C.blue][i]);
 
   // ---- multi-tier carport (front left): four tiers of car storage like the Garage Storage panel -------------
-  const CP = {x0:-W, x1:-12, z0:14, z1:ZF, tiers:[0, 3.1, 6.2, 9.3], n:9}, portSlots = [];
+  const CP = {x0:-W, x1:-12, z0:14, z1:ZF, tiers:[0, 3.1, 6.2, 9.3], n:13}, portSlots = [];
   { const cw = (CP.z1 - CP.z0)/CP.n, cx = (CP.x0 + CP.x1)/2 + .2;
     for (let i = 0; i <= CP.n; i++){ const z = CP.z0 + i*cw; for (const x of [CP.x0 + .4, CP.x1 - .3]) B(x, 0, z, .3, CP.tiers[3] + 2.6, .3, C.steel2); }
     CP.tiers.forEach((y, t) => { if (t) { B(cx, y - .16, (CP.z0 + CP.z1)/2, CP.x1 - CP.x0 - .3, .16, CP.z1 - CP.z0, C.steel); G(CP.x1 - .1, y - .14, (CP.z0 + CP.z1)/2, .05, .06, CP.z1 - CP.z0 - .2, C.yellow); }
@@ -443,12 +444,26 @@ export function buildGarage(THREE, opt){
   plane(W - .12, Y + 2.8, 27, 9, 4.5, worldMap, -Math.PI/2); B(W - .08, Y + .5, 27, .06, 4.7, 9.2, C.black);
   B(17, Y, 27, 5, .76, 2, 0x2b2938); B(17, Y + .76, 27, 5.2, .05, 2.2, C.black); for (const s of [-1, 1]) for (let i = 0; i < 4; i++){ const x = 15.2 + i*1.2, z = 27 + s*1.5; Cy(x, Y + .25, z, .26, .5, C.black); B(x, Y + .5, z + s*.2, .5, .6, .1, C.black); }
   for (let j = 0; j < 3; j++){ B(12, Y + .6 + j*.9, 36, .5, .05, 6, C.wood); for (let i = 0; i < 5; i++){ const z = 33.6 + i*1.2; Cy(12, Y + .84 + j*.9, z, .07, .3, 0xe8b42c); Cy(12, Y + 1.08 + j*.9, z, .14, .16, 0xe8b42c, 'y', 12); } }
-  for (const z of [16, 19]){ B(22.8, Y, z, 1.4, .76, .8, 0x2b2938); B(22.8, Y + .8, z, .06, .5, .8, 0x16131f); G(22.74, Y + .85, z, .02, .4, .7, 0x4ff0d0); Cy(21.8, Y + .25, z, .26, .5, C.black); }
+  for (const z of [16, 19, 40, 43, 46]){ B(22.8, Y, z, 1.4, .76, .8, 0x2b2938); B(22.8, Y + .8, z, .06, .5, .8, 0x16131f); G(22.74, Y + .85, z, .02, .4, .7, 0x4ff0d0); Cy(21.8, Y + .25, z, .26, .5, C.black); }
+
+  // ---- the bay deck: out the door at the top of the stair, a deck over the meet strip looking at the bridge
+  { const x0 = -33, x1 = -W, z0 = -40, z1 = -14, cx = (x0 + x1)/2, cz = (z0 + z1)/2;
+    B(cx, FL - .3, cz, x1 - x0, .3, z1 - z0, C.steel2); B(cx, FL, cz, x1 - x0, .04, z1 - z0, 0x5a3e2c); for (let i = 0; i < 18; i++) B(cx, FL + .041, z0 + .7 + i*1.45, x1 - x0 - .1, .005, .04, 0x3a2418);
+    for (const z of [z0 + .5, (z0 + z1)/2, z1 - .5]) { B(x0 + .4, 0, z, .35, FL - .3, .35, C.steel); B(cx, FL - .7, z, x1 - x0, .4, .3, C.steel); }
+    for (let z = z0 + .3; z <= z1; z += 1.5) B(x0 + .1, FL, z, .06, 1.05, .06, C.black); for (let x = x0 + .1; x < x1; x += 1.5) { B(x, FL, z0 + .1, .06, 1.05, .06, C.black); B(x, FL, z1 - .1, .06, 1.05, .06, C.black); }
+    B(x0 + .1, FL + 1.05, cz, .1, .07, z1 - z0, C.black); B(cx, FL + 1.05, z0 + .1, x1 - x0, .07, .1, C.black); B(cx, FL + 1.05, z1 - .1, x1 - x0, .07, .1, C.black);
+    const dg = new T.Mesh(new T.PlaneGeometry(z1 - z0, .95), railM); dg.position.set(x0 + .1, FL + .5, cz); dg.rotation.y = Math.PI/2; scene.add(dg);
+    for (let i = 0; i < 26; i++){ const z = z0 + .5 + i*(z1 - z0 - 1)/25, y = FL + 3 - Math.sin(i/25*Math.PI)*.5; Sp(x0 + .3, y, z, .07, glow(i % 3 ? 0xffd9a0 : 0xff9ad0)); } for (const z of [z0 + .3, z1 - .3]) B(x0 + .3, FL, z, .08, 3.1, .08, C.black);
+    for (const z of [-37, -33.5, -21, -18]){ B(x0 + 2.6, FL, z, 1.8, .3, .8, 0x3a3448); put(new T.BoxGeometry(.7, .08, .78), toon(0x3a3448), x0 + 3.55, FL + .5, z, 0, 0, .7); for (const s of [-.36, .36]) B(x0 + 2.6, FL, z + s, 1.7, .12, .06, C.black); }
+    Cy(x0 + 3.2, FL + .35, -25, .8, .06, C.wood); Cy(x0 + 3.2, FL + .18, -25, .06, .35, C.black); for (const dz of [-1.3, 1.3]){ Cy(x0 + 3.2, FL + .22, -25 + dz, .3, .44, C.black); }
+    plant(x1 - 1, FL, z0 + 1, 1.2); plant(x1 - 1, FL, z1 - 1, 1.2); plant(x0 + 1, FL, -28, .9);
+    const deckSign = tex(512, 128, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.font = 'italic 900 70px sans-serif'; q.textAlign = 'center'; q.fillStyle = '#4ff0d0'; q.fillText('BAY DECK', w/2, h*.72); });
+    plane(-W + .05, FL + 3.4, deckDoor[0], 2.4, .6, deckSign, Math.PI/2); plane(-W - .45, FL + 3.4, deckDoor[0], 2.4, .6, deckSign, -Math.PI/2); }
 
   // =============================== OUTSIDE ===================================================================
   // site (from the owner's plan): the bay along the left edge, the car meet strip on the water beside the building,
   // the building in the top right corner, the parking lot in front, the pier entrance at the bottom, the kart arena gate at the top
-  const S = {x0:-66, x1:34, z0:-52, z1:96, pier:-66}; // pier edge at x = -66
+  const S = {x0:-66, x1:34, z0:-52, z1:ZF + 56, pier:-66}; // pier edge at x = -66
   const apronTex = tex(512, 512, (q, w, h) => { q.fillStyle = '#34304a'; q.fillRect(0, 0, w, h); for (let i = 0; i < 3000; i++){ q.fillStyle = i % 2 ? 'rgba(255,255,255,.03)' : 'rgba(0,0,0,.08)'; q.fillRect(Math.random()*w, Math.random()*h, 2 + Math.random()*5, 2); }
     q.strokeStyle = 'rgba(0,0,0,.3)'; q.lineWidth = 2; for (let i = 0; i <= 2; i++){ q.beginPath(); q.moveTo(i*w/2, 0); q.lineTo(i*w/2, h); q.stroke(); q.beginPath(); q.moveTo(0, i*h/2); q.lineTo(w, i*h/2); q.stroke(); } });
   apronTex.wrapS = apronTex.wrapT = T.RepeatWrapping; apronTex.repeat.set(5, 10);
@@ -461,11 +476,11 @@ export function buildGarage(THREE, opt){
   for (let z = S.z0 + 3; z < S.z1; z += 7){ Cy(S.x0 + 1.1, .3, z, .22, .6, C.black, 'y', 12); Cy(S.x0 + 1.1, .62, z, .28, .08, C.black, 'y', 12); }
   // the meet strip: angled stalls facing the bridge, lamps, a gantry sign
   const meetSlots = [];
-  for (let i = 0; i < 12; i++){ const z = -36 + i*7, x = S.x0 + 8; put(new T.BoxGeometry(6.4, .012, .14), glow(0xf0eef5, .8), x, .006, z - 3.5, -.35);
+  for (let i = 0; i < 14; i++){ const z = -36 + i*7, x = S.x0 + 8; put(new T.BoxGeometry(6.4, .012, .14), glow(0xf0eef5, .8), x, .006, z - 3.5, -.35);
     const cs = new T.Group(); cs.position.set(x, .02, z); cs.rotation.y = -Math.PI/2 - .35; cs.name = 'meetSlot'; scene.add(cs); meetSlots.push(cs); }
-  for (let i = 0; i < 10; i++){ const z = -30 + i*8; for (const x of [-46, S.x0 + 2.4]){ B(x, 0, z, .18, 7, .18, C.steel); B(x, 7, z, 1.6, .16, .4, C.steel); G(x, 6.95, z, 1.4, .05, .3, 0xfff1dc); poolAt(x, z, 4.4, 0xffd9a0, .07); } }
+  for (let i = 0; i < 12; i++){ const z = -30 + i*8; for (const x of [-46, S.x0 + 2.4]){ B(x, 0, z, .18, 7, .18, C.steel); B(x, 7, z, 1.6, .16, .4, C.steel); G(x, 6.95, z, 1.4, .05, .3, 0xfff1dc); poolAt(x, z, 4.4, 0xffd9a0, .07); } }
   const meetSign = tex(1024, 256, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.strokeStyle = '#4ff0d0'; q.lineWidth = 8; q.strokeRect(10, 10, w - 20, h - 20); q.textAlign = 'center'; q.font = 'italic 900 120px sans-serif'; q.fillStyle = '#f2f0ff'; q.fillText('BAYSIDE MEET', w/2, h*.58); q.font = '800 40px sans-serif'; q.fillStyle = '#4ff0d0'; q.fillText('PIER 30 · CAR MEET · EVENTS · RIVALS', w/2, h*.86); });
-  for (const z of [-14, 46]){ for (const x of [S.x0 + 1.6, -W - 2.4]) B(x, 0, z, .4, 9, .4, C.steel2); B((S.x0 - W - .8)/2, 9, z, -W - S.x0 + 1, .6, .5, C.steel2); plane((S.x0 - W - .8)/2, 10.6, z + (z > 0 ? -.28 : .28), 16, 4, meetSign, z > 0 ? Math.PI : 0); }
+  for (const z of [-14, ZF + 6]){ for (const x of [S.x0 + 1.6, -W - 2.4]) B(x, 0, z, .4, 9, .4, C.steel2); B((S.x0 - W - .8)/2, 9, z, -W - S.x0 + 1, .6, .5, C.steel2); plane((S.x0 - W - .8)/2, 10.6, z + (z > 0 ? -.28 : .28), 16, 4, meetSign, z > 0 ? Math.PI : 0); }
   // the Bay Bridge across the water with the city behind it: one big painted panorama, far out
   const bridge = tex(2048, 512, (q, w, h) => { q.clearRect(0, 0, w, h); const hv = h*.86, dk = hv - h*.1; let sd = 11; const R = () => (sd = (sd*16807) % 2147483647)/2147483647;
     // the city on the far shore, right of the bridge, with a pyramid tower
@@ -547,6 +562,7 @@ export function buildGarage(THREE, opt){
     {id:'pool', name:'Pool table', line:'Rack them up. Games come later.', cam:[13.4, FL + 2.1, 6.2], at:[pt.x, FL + .7, pt.z], box:[pt.x - 1.4, FL, pt.z - .8, pt.x + 1.4, FL + 1.1, pt.z + .8]},
     {id:'arcade', name:'Arcade and gachapon', line:'One coin, one capsule. Prizes come later.', cam:[19.6, FL + 1.6, 8.4], at:[23.2, FL + 1.1, 8.4], box:[22.6, FL, 6, 24, FL + 2, 11]},
     {id:'racing', name:'Racing HQ', line:'Events, the league and the world ladder. Racing comes later.', cam:[11.2, FL + 2.1, 17], at:[23, FL + 2.4, 28], box:[CX - .2, FL, 12, CX + .2, CEIL, ZF]},
+    {id:'deck', name:'Bay deck', line:'Out the door at the top of the stairs. The whole bay and the bridge from up here.', cam:[-25.2, FL + 2.1, -15.4], at:[-140, 6, -14], box:[-W - .3, FL, deckDoor[0] - 1.3, -W + .3, FL + 3, deckDoor[0] + 1.3]},
     {id:'meet', name:'Bayside Meet · Pier 30', line:'The side door opens onto the water. Crews roll in here at night.', cam:[-21, 2.3, -2], at:[-66, 3, 8], box:[-W - .4, 0, SD.z - SD.w/2, -W + .4, SD.h, SD.z + SD.w/2]},
     {id:'bridge', name:'The Bay Bridge', line:'The bridge from the edge of the pier.', cam:[-60, 1.8, 14], at:[-250, 16, 18], box:[S.x0, -.1, -40, -W - 1, .6, S.z1 - 4]},
     {id:'lot', name:'Queue lot', line:'Cars waiting on work line up out front.', cam:[16, 4.6, ZF + 40], at:[FD.x, 7, ZF - 4], box:[-W, -.1, ZF + 4, S.x1, .6, S.z1 - 6]},
@@ -630,6 +646,7 @@ export const CARS = [
   {f:'car_r33_lm', name:'Skyline R33 LM', len:4.68, color:0x2a8a7a, at:['dealer', 1]},
   {f:'car_rx7_fd_duckwing', name:'RX-7 FD', len:4.3, color:0xe8b020, at:['dealer', 2]},
   {f:'car_r34_gtr', name:'Skyline R34 GT-R', len:4.6, color:0xf2f0f5, at:['stage', 0]},
+  {f:'car_mr2_w20', name:'MR2 SW20', len:4.17, color:0xe8b020, at:['dealer', 3]},
   {f:'car_e46_pandem', name:'Pandem E46 M3', len:4.55, color:0xc41f2e, at:['floor', 0]},
   {f:'car_civic_ek9', name:'Civic Type R EK9', len:4.18, color:0xf2f2f0, at:['floor', 1]},
   {f:'car_r32_gtr', name:'Skyline R32 GT-R', len:4.55, color:0x4a4a58, at:['port', 0]},
