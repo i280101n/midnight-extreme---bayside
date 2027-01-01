@@ -463,7 +463,7 @@ export function buildGarage(THREE, opt){
   // =============================== OUTSIDE ===================================================================
   // site (from the owner's plan): the bay along the left edge, the car meet strip on the water beside the building,
   // the building in the top right corner, the parking lot in front, the pier entrance at the bottom, the kart arena gate at the top
-  const S = {x0:-66, x1:34, z0:-52, z1:ZF + 56, pier:-66}; // pier edge at x = -66
+  const S = {x0:-66, x1:48, z0:-52, z1:ZF + 56, pier:-66}; // pier edges at x = -66 (the meet side) and x = 48 (the dock side) // pier edge at x = -66
   const apronTex = tex(512, 512, (q, w, h) => { q.fillStyle = '#34304a'; q.fillRect(0, 0, w, h); for (let i = 0; i < 3000; i++){ q.fillStyle = i % 2 ? 'rgba(255,255,255,.03)' : 'rgba(0,0,0,.08)'; q.fillRect(Math.random()*w, Math.random()*h, 2 + Math.random()*5, 2); }
     q.strokeStyle = 'rgba(0,0,0,.3)'; q.lineWidth = 2; for (let i = 0; i <= 2; i++){ q.beginPath(); q.moveTo(i*w/2, 0); q.lineTo(i*w/2, h); q.stroke(); q.beginPath(); q.moveTo(0, i*h/2); q.lineTo(w, i*h/2); q.stroke(); } });
   apronTex.wrapS = apronTex.wrapT = T.RepeatWrapping; apronTex.repeat.set(5, 10);
@@ -554,9 +554,38 @@ export function buildGarage(THREE, opt){
   const nTex = tex(512, 512, (q, w, h) => { q.fillStyle = '#231f40'; q.fillRect(0, 0, w, h); let sd = 3; const R = () => (sd = (sd*16807) % 2147483647)/2147483647; for (let y = 20; y < h - 20; y += 44) for (let x = 16; x < w - 20; x += 40) if (R() < .55){ q.fillStyle = R() < .7 ? '#ffcf8a' : '#8fd3ff'; q.globalAlpha = .55 + R()*.4; q.fillRect(x, y, 22, 26); } q.globalAlpha = 1; });
   nTex.wrapS = nTex.wrapT = T.RepeatWrapping;
   const neighbour = (x, y, z, w, h, d, face, fx, fz, fw, fh, ry) => { B(x, y, z, w, h, d, 0x1c1834); const t = nTex.clone(); t.needsUpdate = true; t.repeat.set(fw/12, fh/12); plane(fx, y + h/2, fz, fw, fh, t, ry, true); };
-  neighbour((S.x0 + S.x1)/2 + 14, 0, S.z0 - 12, S.x1 - S.x0 - 26, 24, 24, 'z', (S.x0 + S.x1)/2 + 14, S.z0, S.x1 - S.x0 - 28, 23, 0);
-  neighbour(S.x1 + 12, 0, (S.z0 + S.z1)/2, 24, 30, S.z1 - S.z0 + 20, 'x', S.x1 - .05, (S.z0 + S.z1)/2, S.z1 - S.z0, 29, -Math.PI/2);
-  B(S.x1 - 1, 0, (ZF + S.z1)/2, .4, 2.2, S.z1 - ZF, C.steel2);
+  neighbour(-5, 0, S.z0 - 12, 58, 24, 24, 'z', -5, S.z0, 56, 23, 0);
+  // ---- the dock side (right): Bayside Motors' outdoor showroom, then the import and export dock with a car carrier ship
+  { const wr = new T.Mesh(new T.PlaneGeometry(520, 700), new T.MeshToonMaterial({map:waterTex, color:0xffffff, gradientMap:grad})); wr.rotation.x = -Math.PI/2; wr.position.set(S.x1 + 260, -1.4, 40); scene.add(wr);
+    B(S.x1 + .3, -1.6, (S.z0 + S.z1)/2, .6, 1.6, S.z1 - S.z0, 0x2a2650);
+    for (let z = S.z0 + 3; z < S.z1; z += 7){ Cy(S.x1 - 1.1, .3, z, .22, .6, C.black, 'y', 12); Cy(S.x1 - 1.1, .62, z, .28, .08, C.black, 'y', 12); }
+    for (let z = 10; z <= S.z1; z += 2.4) B(S.x1 - .35, 0, z, .07, 1.1, .07, C.steel); B(S.x1 - .35, 1.05, (10 + S.z1)/2, .07, .06, S.z1 - 10, C.steel); }
+  // outdoor showroom beside the dealership: raised pads, flags, lights
+  const outSlots = [];
+  { for (const [i, z] of [[0, 18], [1, 27], [2, 36], [3, 45]].map(([i, z]) => [i, z])){ const x = 36; B(x, 0, z, 6.4, .18, 4.2, 0x3a3652); G(x, .17, z - 2.1, 6.4, .03, .05, C.cool); G(x, .17, z + 2.1, 6.4, .03, .05, C.cool);
+      const g = new T.Group(); g.position.set(x, .2, z); g.rotation.y = -Math.PI/2 + (i % 2 ? .35 : -.35); scene.add(g); outSlots.push(g); poolAt(x, z, 3.4, 0xdfe8ff, .1); }
+    for (const z of [13, 22.5, 31.5, 40.5, 49.5]){ B(42.6, 0, z, .1, 6, .1, C.steel); const fl = tex(64, 256, (q, w, h) => { q.fillStyle = z % 2 ? '#e0283c' : '#16131f'; q.fillRect(0, 0, w, h); q.fillStyle = '#f2f0ff'; q.font = 'italic 900 40px sans-serif'; q.save(); q.translate(w*.62, h/2); q.rotate(-Math.PI/2); q.textAlign = 'center'; q.fillText('369', 0, 0); q.restore(); });
+      plane(42.9, 4.6, z, .5, 2.2, fl, -Math.PI/2); plane(42.9, 4.6, z, .5, 2.2, fl, Math.PI/2); }
+    const os = tex(1024, 256, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.strokeStyle = '#f2f0ff'; q.lineWidth = 8; q.strokeRect(10, 10, w - 20, h - 20); q.textAlign = 'center'; q.font = 'italic 900 110px sans-serif'; q.fillStyle = '#f2f0ff'; q.fillText('BAYSIDE MOTORS', w/2, h*.58); q.font = '800 40px sans-serif'; q.fillStyle = '#4ff0d0'; q.fillText('OUTDOOR SHOWROOM · IMPORTS ARRIVE DAILY', w/2, h*.86); });
+    for (const x of [29, 43]) B(x, 0, 11.4, .3, 6.4, .3, C.steel2); B(36, 6.4, 11.4, 14.4, .4, .4, C.steel2); plane(36, 7.9, 11.62, 11, 2.75, os, 0); plane(36, 7.9, 11.18, 11, 2.75, os, Math.PI); }
+  // import and export dock: a roll-on roll-off car carrier at the quay, its ramp down, a gantry crane, container stacks, import cars lined up
+  const dockSlots = [];
+  { const sx = S.x1 + 9, sz = -20, L = 70, Bm = 15;
+    B(sx, -1.4, sz, Bm, 7.4, L, 0x1a1a2a); B(sx, -1.4, sz, Bm + .1, 1.6, L + .1, 0xb3202e); B(sx, 6, sz, Bm - .6, 9, L - 10, 0xe8e4f0);
+    B(sx, 15, sz + L/2 - 10, Bm - 1, 5, 8, 0xf2f0ff); for (let i = 0; i < 6; i++) G(sx - Bm/2 + .4, 16.2, sz + L/2 - 13 + i*1.2, .05, .8, .8, 0xffd9a0); Cy(sx, 21.5, sz + L/2 - 8, .9, 4, C.red);
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 24; i++) G(sx - Bm/2 + .28, 7 + j*2, sz - L/2 + 6 + i*2.4, .04, .5, 1.2, 0x2a2458);
+    const hull = tex(1024, 128, (q, w, h) => { q.clearRect(0, 0, w, h); q.font = 'italic 900 90px sans-serif'; q.textAlign = 'center'; q.fillStyle = '#f2f0ff'; q.fillText('BAYSIDE MARU', w/2, h*.78); });
+    { const m = plane(sx - Bm/2 - .06, 4.2, sz - 10, 30, 3.75, hull, -Math.PI/2); m.material.transparent = true; }
+    put(new T.BoxGeometry(14, .25, 6), toon(C.steel2), S.x1 - 4, 2.2, sz + 8, 0, 0, -.32); for (const s of [-1, 1]) B(S.x1 - 4, 0, sz + 8 + s*2.9, 13.4, .1, .12, C.yellow);
+    for (const z of [-46, -34]){ for (const x of [S.x1 - 3, S.x1 + 3]) B(x, 0, z, .8, 22, .8, 0xe8b42c); B(S.x1, 22, z, 7, 1, 1, 0xe8b42c); }
+    B(S.x1, 22.6, -40, 3, 1.6, 14, 0xe8b42c); B(S.x1 - 14, 23, -40, 40, 1.2, 1.4, 0xe8b42c); Cy(S.x1 - 8, 17, -40, .04, 11, C.steel); B(S.x1 - 8, 10.8, -40, 6.2, .4, 2.6, C.steel2);
+    const cc = [0x8a3030, 0x2a5a7a, 0xc08a30, 0x3a6a4a, 0x5a4a7a, 0xb3202e, 0x1d4fb8];
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) for (let k = 0; k < 1 + (i*7 + r) % 3; k++){ const x = 28 + r*2.7, z = -48 + i*6.3; B(x, k*2.6, z, 2.44, 2.59, 6.06, cc[(i + r + k) % cc.length]); for (let t = 0; t < 7; t++) B(x - 1.23, k*2.6 + .2, z - 2.6 + t*.86, .02, 2.2, .06, 0x17161f); }
+    for (let i = 0; i < 6; i++){ const z = -16 + i*4; G(32, .006, z - 2, 6, .01, .12, 0xf0eef5, .8); const g = new T.Group(); g.position.set(32, .02, z); g.rotation.y = Math.PI/2; scene.add(g); dockSlots.push(g); B(35.4, 0, z, .3, .9, .3, C.yellow); }
+    const ie = tex(1024, 256, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.strokeStyle = '#ffd23f'; q.lineWidth = 8; q.strokeRect(10, 10, w - 20, h - 20); q.textAlign = 'center'; q.font = 'italic 900 110px sans-serif'; q.fillStyle = '#f2f0ff'; q.fillText('IMPORT · EXPORT', w/2, h*.58); q.font = '800 40px sans-serif'; q.fillStyle = '#ffd23f'; q.fillText('BAYSIDE MOTORS · PIER 30 DOCK', w/2, h*.86); });
+    for (const z of [-22, 10]) B(30, 0, z, .3, 6, .3, C.steel2); B(30, 6, -6, .4, .4, 32.4, C.steel2); plane(30.22, 7.6, -6, 12, 3, ie, Math.PI/2); plane(29.78, 7.6, -6, 12, 3, ie, -Math.PI/2);
+    B(38, 0, -28, 2.2, 1.6, 1.2, 0xe8b42c); B(38, 1.6, -28.3, 2, .08, .9, C.black); for (const s of [-.6, .6]) B(38 + s, 0, -27.2, .08, 2.6, .08, C.steel);
+    for (const [x, z] of [[38, -12], [38, 2], [42, -30]]){ B(x, 0, z, .18, 8, .18, C.steel); B(x, 8, z, 1.6, .16, .4, C.steel); G(x, 7.95, z, 1.4, .05, .3, 0xfff1dc); poolAt(x, z, 5, 0xffd9a0, .08); } }
   // the alley walls behind and beside the building, so nothing shows the void
   B((-W + S.x1)/2, 0, S.z0 + .3, S.x1 + W, 4, .4, 0x2a2650);
 
@@ -599,6 +628,8 @@ export function buildGarage(THREE, opt){
     {id:'bridge', name:'The Bay Bridge', line:'The bridge from the edge of the pier.', cam:[-60, 1.8, 14], at:[-250, 16, 18], box:[S.x0, -.1, -40, -W - 1, .6, S.z1 - 4]},
     {id:'lot', name:'Queue lot', line:'Cars waiting on work line up out front.', cam:[16, 4.6, ZF + 40], at:[FD.x, 7, ZF - 4], box:[-W, -.1, ZF + 4, S.x1, .6, S.z1 - 6]},
     {id:'restaurant', name:'Bayside Kitchen', line:'Up on the deck over the lot, through the Racing HQ door. Crab boil, tacos and the city skyline.', cam:[-7.2, FL + 1.7, ZF + 8.6], at:[16, FL + 1.6, ZF + 2.6], box:[-8, 0, ZF + .4, 30, FL + 4.5, ZF + 9.4]},
+    {id:'outdoor', name:'Outdoor showroom', line:'Bayside Motors out in the open, beside the showroom. Buying comes later.', cam:[27, 3.2, 30.5], at:[38, 1, 24], box:[32.6, 0, 15.6, 39.4, 1.2, 47.4]},
+    {id:'dock', name:'Import and export dock', line:'The car carrier brings the imports in here for Bayside Motors.', cam:[27.6, 4.4, 8.6], at:[50, 6, -24], box:[26, 0, -52, S.x1 + 17, 20, 8]},
     {id:'pier', name:'Pier entrance', line:'The way in off the street. Driving in comes later.', cam:[-20, 3.2, 74], at:[-32, 5, S.z1 - 2], box:[-45, 0, S.z1 - 3, -19, 10, S.z1 - 1]},
     {id:'kartgate', name:'Kart arena gate', line:'The way to the kart arena. The arena gets built later.', cam:[-44, 2.6, -32], at:[-44, 4, S.z0 + 1], box:[-58, 0, S.z0, -30, 9, S.z0 + 2]},
     {id:'door', name:'Shop door', line:'The whole shop, end to end. Driving in comes later.', cam:[FD.x + 3, 5, ZF - 1.6], at:[0, 4.6, -20], box:[FD.x - FD.w/2, 0, ZF - .4, FD.x + FD.w/2, FD.h, ZF + .2]}
@@ -635,7 +666,7 @@ export function buildGarage(THREE, opt){
   const pets = {cat:{...cat, name:"Orchid's cat", line:'A white Maine Coon with one blue eye and one gold. Runs the shop from the Crew HQ couch.', stops:[[20, Y + .54, -10.7, 14], [17, Y, -5, 4], [13.6, Y, 0, 5], [19.8, Y, -1, 3], [21.2, Y + .54, -10.7, 10], [14.2, Y, -8, 4]], speed:.55},
     dog:{...dog, name:"Tetsu's dog", line:'A white Doberman with icy blue eyes. Guards the lot, best friends with the cat.', stops:[[6, 0, ZF + 8, 6], [20, 0, ZF + 20, 5], [-10, 0, ZF + 30, 6], [-18, 0, ZF + 8, 4], [2, 0, ZF + 34, 5]], speed:1.1, door:[FD.x, 0, ZF - 1], visitAt:[-21, 0, -15.4]}};
   for (const [k, list] of Object.entries(showSlots)) for (const sl of list) slots[k].push({...sl, i:slots[k].length, face:[0, 0, 1]});
-  const carAt = {lift:carSlots, lot:lotSlots, meet:meetSlots, port:portSlots, dealer:dealerSlots, floor:floorSlots, booth:[boothSlot], stage:[stageSlot]};
+  const carAt = {lift:carSlots, lot:lotSlots, meet:meetSlots, port:portSlots, dealer:dealerSlots, floor:floorSlots, booth:[boothSlot], stage:[stageSlot], out:outSlots, dock:dockSlots};
   return {scene, spots, slots, carSlot, carSlots, lotSlots, baySlots:portSlots, carAt, pets, lift, toon, grad, NICE, ink, clamp};
 }
 
@@ -680,6 +711,14 @@ export const CARS = [
   {f:'car_rx7_fd_duckwing', name:'RX-7 FD', len:4.3, color:0xe8b020, at:['dealer', 2]},
   {f:'car_r34_gtr', name:'Skyline R34 GT-R', len:4.6, color:0xf2f0f5, at:['stage', 0]},
   {f:'car_mr2_w20', name:'MR2 SW20', len:4.17, color:0xe8b020, at:['dealer', 3]},
+  {f:'car_rx7_fd_duckwing', name:'RX-7 FD', len:4.3, color:0xf2f0f5, at:['out', 0]},
+  {f:'car_r32_gtr', name:'Skyline R32 GT-R', len:4.55, color:0x2d5cff, at:['out', 1]},
+  {f:'car_993_rs', name:'911 Carrera RS 993', len:4.25, color:0xc41f2e, at:['out', 2]},
+  {f:'car_e30_pandem', name:'Pandem E30', len:4.36, color:0x16161c, at:['out', 3]},
+  {f:'car_r34_gtr', name:'Skyline R34 GT-R', len:4.6, color:0x9aa8c0, at:['dock', 0]},
+  {f:'car_civic_ek9', name:'Civic Type R EK9', len:4.18, color:0xf2f2f0, at:['dock', 1]},
+  {f:'car_s13_rocket_bunny', name:'Rocket Bunny S13', len:4.55, color:0xe8b020, at:['dock', 3]},
+  {f:'car_rx7_fc3s', name:'RX-7 FC3S', len:4.33, color:0x16161c, at:['dock', 4]},
   {f:'car_e46_pandem', name:'Pandem E46 M3', len:4.55, color:0xc41f2e, at:['floor', 0]},
   {f:'car_civic_ek9', name:'Civic Type R EK9', len:4.18, color:0xf2f2f0, at:['floor', 1]},
   {f:'car_r32_gtr', name:'Skyline R32 GT-R', len:4.55, color:0x4a4a58, at:['port', 0]},

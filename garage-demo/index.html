@@ -64,7 +64,7 @@ for (const [kind, names] of Object.entries(PARTS)){ G.slots[kind].forEach((slot,
 // ---- the cars: parked on the lifts, in the crew bays and out in the lot --------------------------------
 const cars = [];
 for (const c of CARS){ todo++; const [k, i] = c.at, slot = k === 'hero' ? G.carSlot : (G.carAt || {})[k] ? G.carAt[k][i] : k === 'lift' ? G.carSlots[i] : k === 'bay' ? G.baySlots[i] : G.lotSlots[i]; if (!slot){ todo--; continue; }
-  loader.load('cars/' + c.f + '.glb', g => { const w = placeCar(T, g.scene, slot, G.toon, {...c, line:'Parked at the shop. Tuning it comes with the car work.'}, mergeGeometries, phone && ['port', 'lot', 'meet'].includes(k) ? null : G.ink); cars.push(w); tick(); }, undefined, e => { console.warn('car not loaded', c.f, e); tick(); }); }
+  loader.load('cars/' + c.f + '.glb', g => { const w = placeCar(T, g.scene, slot, G.toon, {...c, line:'Parked at the shop. Tuning it comes with the car work.'}, mergeGeometries, phone && ['port', 'lot', 'meet', 'out', 'dock'].includes(k) ? null : G.ink); cars.push(w); tick(); }, undefined, e => { console.warn('car not loaded', c.f, e); tick(); }); }
 
 // picking a part up: it comes forward off the wall and turns slowly
 let held = null;
