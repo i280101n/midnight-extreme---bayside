@@ -33,11 +33,11 @@ let pr = Math.min(devicePixelRatio, phone ? 1.5 : 2); r.setPixelRatio(pr); r.set
 r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.35;
 document.body.prepend(r.domElement);
 const G = buildGarage(T, {canvas:(w, h) => Object.assign(document.createElement('canvas'), {width:w, height:h}), mergeGeometries});
-const scene = G.scene, cam = new T.PerspectiveCamera(52, innerWidth/innerHeight, .08, 200);
+const scene = G.scene, cam = new T.PerspectiveCamera(52, innerWidth/innerHeight, .08, 700);
 const fov = () => { const a = innerWidth/innerHeight; cam.fov = a < .8 ? 74 : a < 1.2 ? 64 : 52; cam.aspect = a; cam.updateProjectionMatrix(); };
 fov();
 const ctl = new OrbitControls(cam, r.domElement); ctl.enableDamping = true; ctl.dampingFactor = .09; ctl.enablePan = false; ctl.rotateSpeed = .55; ctl.zoomSpeed = .8;
-ctl.minDistance = .8; ctl.maxDistance = 40; ctl.maxPolarAngle = 1.62;
+ctl.minDistance = .8; ctl.maxDistance = 70; ctl.maxPolarAngle = 1.62;
 
 // ---- moving between places: the room is the menu --------------------------------------------------------
 const tag = document.getElementById('tag'), say = (b, s) => { tag.innerHTML = `<b>${b}</b><span>${s}</span>`; };
@@ -63,8 +63,8 @@ for (const [kind, names] of Object.entries(PARTS)){ G.slots[kind].forEach((slot,
 
 // ---- the cars: parked on the lifts, in the crew bays and out in the lot --------------------------------
 const cars = [];
-for (const c of CARS){ todo++; const [k, i] = c.at, slot = k === 'hero' ? G.carSlot : k === 'lift' ? G.carSlots[i] : k === 'bay' ? G.baySlots[i] : G.lotSlots[i];
-  loader.load('cars/' + c.f + '.glb', g => { const w = placeCar(T, g.scene, slot, G.toon, {...c, line:'Parked at the shop. Tuning it comes with the car work.'}, mergeGeometries, G.ink); cars.push(w); tick(); }, undefined, e => { console.warn('car not loaded', c.f, e); tick(); }); }
+for (const c of CARS){ todo++; const [k, i] = c.at, slot = k === 'hero' ? G.carSlot : (G.carAt || {})[k] ? G.carAt[k][i] : k === 'lift' ? G.carSlots[i] : k === 'bay' ? G.baySlots[i] : G.lotSlots[i]; if (!slot){ todo--; continue; }
+  loader.load('cars/' + c.f + '.glb', g => { const w = placeCar(T, g.scene, slot, G.toon, {...c, line:'Parked at the shop. Tuning it comes with the car work.'}, mergeGeometries, phone && ['port', 'lot', 'meet'].includes(k) ? null : G.ink); cars.push(w); tick(); }, undefined, e => { console.warn('car not loaded', c.f, e); tick(); }); }
 
 // picking a part up: it comes forward off the wall and turns slowly
 let held = null;
@@ -97,7 +97,7 @@ function petTick(dt, t){ const c = P.cat, d = P.dog;
   else { c.inner.scale.y += (1 - c.inner.scale.y)*Math.min(1, dt*3); const s = c.stops[c.i]; if (moveTo(c, s, dt)){ c.wait = s[3]*(.7 + Math.random()*.6); c.i = (c.i + 1 + (Math.random() < .3 ? 1 : 0)) % c.stops.length; } legs(c, c.wait <= 0, t); }
   // the dog: roams the lot; every so often trots in through the door to the cat, sits beside them, then goes back out
   d.visit -= dt; let tgt;
-  if (d.mode === 'in'){ const cp = c.g.position; tgt = [cp.x + .9, 0, cp.z + .6]; if (Math.hypot(d.g.position.x - tgt[0], d.g.position.z - tgt[2]) < .2){ d.stay = (d.stay || 8) - dt; legs(d, false); d.legs[3].rotation.x = 0; d.inner.children[11].rotation.z = Math.sin(t*14)*.6; if (d.stay <= 0){ d.mode = 'out'; d.stay = 8; } return; } }
+  if (d.mode === 'in'){ const cp = c.g.position; tgt = d.visitAt || [cp.x + .9, 0, cp.z + .6]; if (Math.hypot(d.g.position.x - tgt[0], d.g.position.z - tgt[2]) < .2){ d.stay = (d.stay || 8) - dt; legs(d, false); d.legs[3].rotation.x = 0; d.inner.children[11].rotation.z = Math.sin(t*14)*.6; if (d.stay <= 0){ d.mode = 'out'; d.stay = 8; } return; } }
   if (d.mode === 'in' || d.mode === 'door-in'){ if (d.mode === 'door-in'){ tgt = d.door; if (Math.hypot(d.g.position.x - tgt[0], d.g.position.z - tgt[2]) < .3) d.mode = 'in'; } moveTo(d, tgt, dt); legs(d, true, t); return; }
   if (d.mode === 'out'){ if (moveTo(d, d.door, dt)){ d.mode = null; d.visit = 25 + Math.random()*20; } legs(d, true, t); return; }
   if (d.visit <= 0 && d.g.position.z > G.pets.dog.door[2]){ d.mode = 'door-in'; return; }
