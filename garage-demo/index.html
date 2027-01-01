@@ -11,12 +11,16 @@
     background:rgba(12,9,26,.62);border:1px solid rgba(176,108,255,.55);border-radius:12px;padding:8px 14px;pointer-events:none;transition:opacity .4s}
   #tag b{display:block;font-size:17px;letter-spacing:.04em}#tag span{font-size:13px;color:#cfc8ee}
   #load{position:fixed;inset:0;display:grid;place-items:center;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:#cfc8ee;pointer-events:none;transition:opacity .6s}
+  #mode{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;background:rgba(12,9,26,.72);color:#f2f0ff;border:1px solid rgba(176,108,255,.7);border-radius:22px;padding:10px 16px;font:600 14px system-ui,sans-serif;letter-spacing:.04em}
+  #joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(176,108,255,.6);background:rgba(12,9,26,.25);pointer-events:none;display:none}
+  #joy i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(176,108,255,.55)}
   #foot{position:fixed;left:10px;bottom:calc(8px + env(safe-area-inset-bottom));font-size:10px;color:rgba(220,214,255,.45);pointer-events:none}
 </style>
 </head>
 <body>
 <div id="load">Opening the shop…</div>
 <div id="tag"><b>Bayside Tuning</b><span>Your shop. Tap a corner to walk over.</span></div>
+<button id="mode">Walk</button><div id="joy"><i></i></div>
 <div id="foot">Private test · 3D parts by their Sketchfab authors, listed in ASSETS.md</div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
@@ -64,7 +68,7 @@ for (const [kind, names] of Object.entries(PARTS)){ G.slots[kind].forEach((slot,
 // ---- the cars: parked on the lifts, in the crew bays and out in the lot --------------------------------
 const cars = [];
 for (const c of CARS){ todo++; const [k, i] = c.at, slot = k === 'hero' ? G.carSlot : (G.carAt || {})[k] ? G.carAt[k][i] : k === 'lift' ? G.carSlots[i] : k === 'bay' ? G.baySlots[i] : G.lotSlots[i]; if (!slot){ todo--; continue; }
-  loader.load('cars/' + c.f + '.glb', g => { const w = placeCar(T, g.scene, slot, G.toon, {...c, line:'Parked at the shop. Tuning it comes with the car work.'}, mergeGeometries, phone && ['port', 'lot', 'meet', 'out', 'dock', 'wash'].includes(k) ? null : G.ink); cars.push(w); tick(); }, undefined, e => { console.warn('car not loaded', c.f, e); tick(); }); }
+  loader.load('cars/' + c.f + '.glb', g => { const w = placeCar(T, g.scene, slot, G.toon, {...c, line:'Parked at the shop. Tuning it comes with the car work.'}, mergeGeometries, phone && ['port', 'lot', 'meet', 'out', 'dock', 'wash'].includes(k) ? null : G.ink); cars.push(w); w.updateMatrixWorld(true); const cb = new T.Box3().setFromObject(w); cb.expandByScalar(-.08); G.walk.addBox(cb); tick(); }, undefined, e => { console.warn('car not loaded', c.f, e); tick(); }); }
 
 // picking a part up: it comes forward off the wall and turns slowly
 let held = null;
@@ -82,8 +86,34 @@ r.domElement.addEventListener('pointerup', e => { if (!down) return; const moved
   const pp = ray.intersectObjects([G.pets.cat.g, G.pets.dog.g], true)[0];
   const cp = ray.intersectObjects(cars, true)[0]; if (cp && cp.distance < 14){ let w = cp.object; while (w.parent && !w.userData.car) w = w.parent; say(w.userData.car, w.userData.line); return; } if (pp){ const p = G.pets[pp.object.userData.pet]; say(p.name, p.line); return; }
   const hp = ray.intersectObjects(near, true)[0]; if (hp){ let w = hp.object; while (w.parent && !w.userData.kind) w = w.parent; pick(w); return; }
-  const hs = ray.intersectObjects(hits, false)[0]; if (hs && hs.object.userData.spot !== here){ drop(); go(hs.object.userData.spot); return; }
+  const hs = ray.intersectObjects(hits, false)[0]; if (walking){ if (hs) say(hs.object.userData.spot.name, hs.object.userData.spot.line); return; } if (hs && hs.object.userData.spot !== here){ drop(); go(hs.object.userData.spot); return; }
   if (!hs && here.id !== 'shop'){ drop(); go(G.spots[0]); } });
+
+// ---- walk mode: left thumb moves, right thumb looks; WASD and a mouse drag on a computer ----------------------
+let walking = false, yaw = 0, pitch = 0, feet = 0, vy = 0; const pos = new T.Vector3(), mv = {x:0, y:0}, keys = {}, joyEl = document.getElementById('joy'), knob = joyEl.firstChild, modeBtn = document.getElementById('mode');
+const touches = new Map();
+function setWalk(on){ walking = on; modeBtn.textContent = on ? 'View' : 'Walk'; ctl.enabled = !on; fly = null; drop();
+  if (on){ const W = G.walk; let [x, , z, a] = W.start; const c = cam.position; if (c.y < 8 && !W.blocked(c.x, c.z, W.floorAt(c.x, c.z, 0))){ x = c.x; z = c.z; const d = new T.Vector3(); cam.getWorldDirection(d); a = Math.atan2(-d.x, -d.z); }
+    pos.set(x, 0, z); feet = W.floorAt(x, z, c.y < 8 ? Math.max(0, c.y - 1.6) : 0); yaw = a; pitch = 0; vy = 0; cam.fov = innerWidth/innerHeight < .8 ? 78 : 70; cam.updateProjectionMatrix(); say('Walk mode', phone ? 'Left thumb to walk, right thumb to look. Ramps take you upstairs.' : 'WASD or arrows to walk, drag to look. Shift to run.'); }
+  else { fov(); const d = new T.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)); ctl.target.copy(cam.position).addScaledVector(d, 4); ctl.update(); say(here.name, here.line); } }
+modeBtn.addEventListener('click', e => { e.stopPropagation(); setWalk(!walking); });
+r.domElement.addEventListener('pointerdown', e => { if (!walking) return; const left = e.pointerType !== 'mouse' && e.clientX < innerWidth*.45;
+  touches.set(e.pointerId, {x:e.clientX, y:e.clientY, lx:e.clientX, ly:e.clientY, joy:left}); if (left){ joyEl.style.display = 'block'; joyEl.style.left = e.clientX + 'px'; joyEl.style.top = e.clientY + 'px'; } });
+r.domElement.addEventListener('pointermove', e => { if (!walking) return; const t = touches.get(e.pointerId); if (!t) return;
+  if (t.joy){ let dx = e.clientX - t.x, dy = e.clientY - t.y; const m = Math.hypot(dx, dy), k = m > 50 ? 50/m : 1; dx *= k; dy *= k; mv.x = dx/50; mv.y = dy/50; knob.style.transform = `translate(${dx}px,${dy}px)`; }
+  else { const s = e.pointerType === 'mouse' ? .0045 : .006; yaw -= (e.clientX - t.lx)*s; pitch = Math.max(-1.2, Math.min(1.2, pitch - (e.clientY - t.ly)*s)); t.lx = e.clientX; t.ly = e.clientY; } });
+const lift_ = e => { const t = touches.get(e.pointerId); if (!t) return; if (t.joy){ mv.x = mv.y = 0; joyEl.style.display = 'none'; knob.style.transform = ''; } touches.delete(e.pointerId); };
+r.domElement.addEventListener('pointerup', lift_); r.domElement.addEventListener('pointercancel', lift_);
+addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyF') setWalk(!walking); }); addEventListener('keyup', e => { keys[e.code] = false; });
+function walkTick(dt){ const W = G.walk; let fx = -mv.y, sx = mv.x;
+  if (keys.KeyW || keys.ArrowUp) fx += 1; if (keys.KeyS || keys.ArrowDown) fx -= 1; if (keys.KeyD) sx += 1; if (keys.KeyA) sx -= 1; if (keys.ArrowLeft) yaw += dt*1.8; if (keys.ArrowRight) yaw -= dt*1.8;
+  const m = Math.hypot(fx, sx); if (m > 1){ fx /= m; sx /= m; } const sp = (keys.ShiftLeft || keys.ShiftRight ? 7 : 3.6)*dt;
+  const dx = (-Math.sin(yaw)*fx + Math.cos(yaw)*sx)*sp, dz = (-Math.cos(yaw)*fx - Math.sin(yaw)*sx)*sp; const [bx0, bx1, bz0, bz1] = W.bounds;
+  // slide along walls: try x and z on their own
+  for (const [ax, az] of [[dx, 0], [0, dz]]){ if (!ax && !az) continue; const nx = Math.max(bx0, Math.min(bx1, pos.x + ax)), nz = Math.max(bz0, Math.min(bz1, pos.z + az)); const fl = W.floorAt(nx, nz, feet);
+    if (!W.blocked(nx, nz, Math.max(feet, fl))){ pos.x = nx; pos.z = nz; } }
+  const fl = W.floorAt(pos.x, pos.z, feet); if (fl >= feet - .02){ feet += (fl - feet)*Math.min(1, dt*14); vy = 0; } else { vy -= 22*dt; feet = Math.max(fl, feet + vy*dt); if (feet === fl) vy = 0; }
+  const bob = m > .05 ? Math.sin(performance.now()/140)*.025 : 0; cam.position.set(pos.x, feet + 1.62 + bob, pos.z); cam.rotation.set(pitch, yaw, 0, 'YXZ'); }
 
 // ---- the shop pets: Orchid's cat wanders and naps, Tetsu's dog roams the lot and comes in now and then to see the cat ----
 const P = G.pets; for (const k of ['cat', 'dog']){ const p = P[k]; p.i = 0; p.wait = 2 + Math.random()*3; p.walk = 0; p.g.traverse(o => o.userData.pet = k); }
@@ -111,7 +141,7 @@ r.setAnimationLoop(now => { const dt = Math.min(.05, (now - last)/1000); last = 
   if (held){ const h = held.userData.home, f = new T.Vector3(...(held.userData.face || [0, 0, 1])); held.position.lerp(h.clone().addScaledVector(f, .45).add(new T.Vector3(0, .08, 0)), .12); held.rotation.y += dt*.8; }
   petTick(dt, now/1000);
   for (const w of parts) if (w.userData.spin && w !== held) w.rotation.y += dt*.5; // the turntable wheel
-  ctl.update(); clampCam(); r.render(scene, cam);
+  if (walking) walkTick(dt); else { ctl.update(); clampCam(); } r.render(scene, cam);
   // if the phone struggles, render a little softer instead of stuttering
   if (dt > .04){ if (++slow > 40 && pr > 1){ pr = Math.max(1, pr - .25); r.setPixelRatio(pr); slow = 0; } } else slow = Math.max(0, slow - 1); });
 addEventListener('resize', () => { fov(); r.setSize(innerWidth, innerHeight); });

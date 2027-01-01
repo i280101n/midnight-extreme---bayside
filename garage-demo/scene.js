@@ -32,7 +32,10 @@ export function buildGarage(THREE, opt){
   const glowM = {}; const glow = (c, op = 1) => { const k = c + '/' + op; return glowM[k] || (glowM[k] = new T.MeshBasicMaterial({color:c, transparent:op < 1, opacity:op, fog:false})); };
   // static boxes are merged per material, so the whole room is a handful of draw calls
   const bins = new Map(), emissive = [];
-  function put(geo, mat, x, y, z, ry = 0, rx = 0, rz = 0){ geo.rotateX(rx); geo.rotateZ(rz); geo.rotateY(ry); geo.translate(x, y, z); if (!bins.has(mat)) bins.set(mat, []); bins.get(mat).push(geo); if (mat.isMeshBasicMaterial) emissive.push([geo, mat]); }
+  // every solid piece also becomes a box the walker bumps into (slanted pieces like ramps are handled on their own)
+  const cols = [], ra = a => Math.abs(Math.sin(2*a)) < 1e-4;
+  function put(geo, mat, x, y, z, ry = 0, rx = 0, rz = 0){ geo.rotateX(rx); geo.rotateZ(rz); geo.rotateY(ry); geo.translate(x, y, z);
+    if (!mat.isMeshBasicMaterial && geo.type !== 'ShapeGeometry' && geo.type !== 'PlaneGeometry' && ra(rx) && ra(rz) && !(mat.color && [0x2f7a3a, 0x4f9a3c].includes(mat.color.getHex()))){ geo.computeBoundingBox(); cols.push(geo.boundingBox.clone()); } if (!bins.has(mat)) bins.set(mat, []); bins.get(mat).push(geo); if (mat.isMeshBasicMaterial) emissive.push([geo, mat]); }
   const B = (x, y, z, w, h, d, c, ry = 0) => put(new T.BoxGeometry(w, h, d), typeof c === 'object' ? c : toon(c), x, y + h/2, z, ry);      // y = bottom
   const G = (x, y, z, w, h, d, c, op) => put(new T.BoxGeometry(w, h, d), glow(c, op), x, y + h/2, z);
   const Cy = (x, y, z, r, h, c, axis = 'y', seg = 20) => { const g = new T.CylinderGeometry(r, r, h, seg); put(g, typeof c === 'object' ? c : toon(c), x, y, z, 0, axis === 'z' ? Math.PI/2 : 0, axis === 'x' ? Math.PI/2 : 0); };
@@ -240,6 +243,9 @@ export function buildGarage(THREE, opt){
     const n = 24; for (let i = 0; i <= n; i++){ const t = i/n, z = RP.zLow - t*L; B(RP.x0 + .05, t*FL, z, .06, 1.05, .06, C.black); }
     put(new T.BoxGeometry(.08, .07, len), toon(C.black), RP.x0 + .05, FL/2 + 1.08, (RP.zLow + RP.zTop)/2, 0, ang);
     const rg = new T.Mesh(new T.PlaneGeometry(len, .95), railM); rg.position.set(RP.x0 + .05, FL/2 + .5, (RP.zLow + RP.zTop)/2); rg.rotation.set(0, Math.PI/2, 0); rg.rotateX(0); rg.rotation.z = 0; rg.rotation.x = ang; scene.add(rg);
+    for (let i = 0; i <= n; i++){ const t = i/n, z = RP.zLow - t*L; B(RP.x1 - .05, t*FL, z, .06, 1.05, .06, C.black); }
+    put(new T.BoxGeometry(.08, .07, len), toon(C.black), RP.x1 - .05, FL/2 + 1.08, (RP.zLow + RP.zTop)/2, 0, ang);
+    const rg2 = new T.Mesh(new T.PlaneGeometry(len, .95), railM); rg2.position.set(RP.x1 - .05, FL/2 + .5, (RP.zLow + RP.zTop)/2); rg2.rotation.set(ang, Math.PI/2, 0, 'YXZ'); scene.add(rg2);
     B(RP.x0 + .05, FL, (RP.zTop + RP.land)/2, .06, 1.05, RP.zTop - RP.land, C.black); B(RP.x0 + .05, FL + 1.05, (RP.zTop + RP.land)/2, .1, .07, RP.zTop - RP.land, C.black);
     const rs = tex(512, 128, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.font = 'italic 900 64px sans-serif'; q.textAlign = 'center'; q.fillStyle = '#ffd23f'; q.fillText('RAMP · UPSTAIRS ▲', w/2, h*.7); });
     plane(cx, 3.4, RP.zLow + 1.2, 3.2, .8, rs, 0); for (const sx of [-1.5, 1.5]) B(cx + sx, 0, RP.zLow + 1.2, .1, 3.8, .1, C.steel); }
@@ -249,7 +255,7 @@ export function buildGarage(THREE, opt){
   function plant(x, y, z, s = 1, kind = 0){ Cy(x, y + .25*s, z, .26*s, .5*s, kind ? 0xd9d2c4 : C.pot, 'y', 14);
     for (let i = 0; i < 9; i++){ const a = i*2.4, t = i/9, g = leafGeo.clone(); g.scale(.22*s, (.8 + t*.6)*s, .07*s); g.rotateZ(Math.cos(a)*(.5 + t*.5)); g.rotateX(Math.sin(a)*(.5 + t*.5)); put(g, toon(i % 2 ? C.leaf : C.leaf2), x + Math.cos(a)*.18*s, y + (.75 + t*.55)*s, z + Math.sin(a)*.18*s); } }
   function vine(x, y, z, len){ for (let i = 0; i < len*6; i++){ const g = leafGeo.clone(); g.scale(.12, .07, .1); put(g, toon(i % 3 ? C.leaf2 : C.leaf), x + Math.sin(i*1.7)*.08, y - i*.16, z + Math.cos(i*1.3)*.05); } }
-  for (const [x, y, z, s] of [[-19.6, 0, -24.4, 1.4], [6.6, 0, -24.4, 1.2], [-23, 0, 11.6, 1.6], [7, 0, 38.6, 1.4], [-10.6, 0, 38.6, 1.4], [-17, FL, -27, 1], [8.4, FL, 38.8, 1.1], [8.4, FL, -10, 1], [-12.6, FL, -39, 1.2], [23, FL, -39, 1.1], [23, FL, 11, 1.2], [23, FL, 38.8, 1.2], [11, 0, 38.8, 1.2]]) plant(x, y, z, s);
+  for (const [x, y, z, s] of [[-19.6, 0, -24.4, 1.4], [6.6, 0, -24.4, 1.2], [-23, 0, 11.6, 1.6], [7, 0, 38.6, 1.4], [-10.6, 0, 38.6, 1.4], [-17, FL, -27.6, .9], [9.62, FL, 38.8, 1], [9.62, FL, -10, .9], [-12.6, FL, -39, 1.2], [23, FL, -39, 1.1], [23, FL, 11, 1.2], [23, FL, 38.8, 1.2], [11, 0, 38.8, 1.2]]) plant(x, y, z, s);
   for (const x of [-15, -11, -6, -1.5, 4]) vine(x, FL - .2, TZ + WK + .04, 1 + (Math.abs(x)*7 % 3)*.5); for (const z of [-15, -2, 9, 21, 33]) vine(CX - WK - .04, FL - .2, z, 1.2 + (Math.abs(z)*3 % 3)*.4);
 
   // =============================== FLOOR ONE =================================================================
@@ -336,7 +342,7 @@ export function buildGarage(THREE, opt){
   const rw = W - .1; B(rw - .05, 0, -35.2, .1, 4.2, 5.6, 0x4a4470);
   const steerSpots = [[rw - .4, 1.35, -37.2], [rw - .4, 1.35, -35.8], [rw - .4, 1.35, -34.4], [rw - .4, 1.35, -33]];
   // an engine hoist and a dyno-style roller plate by the door (stand-ins)
-  crane(11.9, -31.2, Math.PI/2);
+  crane(11.9, -26.9, Math.PI/2);
   // tuning shop fit-out: a power unit on each lift, a tyre changer and a wheel balancer, a workbench with a vise,
   // an air compressor, hose reels on the wall, oil drains, a parts washer and drop lights over the bays
   for (const L of lifts){ const px = L.x - 2.2, pz = L.z + .45; RB(px, 0, pz, .42, 1.1, .34, 0x1d4fb8, .04); RB(px, 1.1, pz, .34, .3, .3, 0x9aa0ad, .06); B(px, .7, pz + .175, .2, .12, .01, C.yellow);
@@ -346,7 +352,7 @@ export function buildGarage(THREE, opt){
   { const x = 11.7, z = -38.4; RB(x, 0, z, .9, .7, .9, C.red, .05); Cy(x, .8, z, .42, .16, C.steel2, 'y', 20); Cy(x, 1.0, z, .06, .3, C.steel, 'y', 8); B(x + .4, .7, z - .3, .1, 1.3, .1, C.red); put(new T.BoxGeometry(.6, .08, .08), toon(C.red), x + .15, 1.95, z - .3, 0, 0, .2); tyre(x, 1.12, z, .33, .24, 'y');
     const bx = 11.6, bz = -35.6; RB(bx, 0, bz, .8, .9, .7, C.steel2, .05); Cy(bx, 1.05, bz + .2, .05, .5, 0x9aa0ad, 'z', 10); tyre(bx + .45, 1.05, bz + .2, .33, .24, 'x'); B(bx, .9, bz - .2, .6, .3, .12, C.black); put(new T.BoxGeometry(.5, .22, .01), glow(0x4ff0d0, .9), bx, 1.05, bz - .14, 0, -.2);
     const sh = new T.Mesh(new T.CylinderGeometry(.42, .42, .5, 20, 1, true, 0, Math.PI), new T.MeshToonMaterial({color:C.red, gradientMap:grad, side:T.DoubleSide})); sh.position.set(bx + .45, 1.25, bz + .2); sh.rotation.z = Math.PI/2; scene.add(sh); }
-  { const x = 10.9, z0 = -26.4, z1 = -20.2; RB(x + .05, 0, (z0 + z1)/2, .8, .9, z1 - z0, C.steel2, .03); RB(x + .05, .9, (z0 + z1)/2, .86, .07, z1 - z0 + .1, C.wood, .02);
+  { const x = 10.9, z0 = -34.4, z1 = -28.6; RB(x + .05, 0, (z0 + z1)/2, .8, .9, z1 - z0, C.steel2, .03); RB(x + .05, .9, (z0 + z1)/2, .86, .07, z1 - z0 + .1, C.wood, .02);
     for (let i = 0; i < 4; i++){ B(x + .46, .2 + i*.18, z0 + .6 + i*1.5, .01, .12, 1.2, C.black); B(x + .47, .26 + i*.18, z0 + .6 + i*1.5, .02, .025, .5, 0xc9ccd6); }
     B(x + .1, .97, z0 + .7, .22, .16, .3, 0x2a52c8); B(x + .1, 1.13, z0 + .7, .3, .06, .12, 0x9aa0ad); Cy(x + .28, 1.1, z0 + .7, .012, .34, 0x9aa0ad, 'x', 6);
     B(x - .3, .97, z0 + 2.6, .3, .28, .22, C.red); B(x + .1, .97, z0 + 3.8, .5, .05, .36, C.black); Cy(x - .1, 1.0, z1 - .8, .08, .14, C.yellow, 'y', 10); }
@@ -605,7 +611,7 @@ export function buildGarage(THREE, opt){
   { const y = FL, x0 = -8, x1 = 30, z0 = ZF + .4, z1 = ZF + 9.4, cx = (x0 + x1)/2, cz = (z0 + z1)/2;
     B(cx, y - .4, cz, x1 - x0, .4, z1 - z0, C.steel2); B(cx, y, cz, x1 - x0, .04, z1 - z0, 0x5a3e2c);
     for (const x of [x0 + .4, -1, 6, 13, 20, x1 - .4]) for (const z of [z0 + .4, z1 - .4]) B(x, 0, z, .45, y - .4, .45, C.steel2);
-    for (let x = x0 + .2; x <= x1; x += 1.5) B(x, y, z1 - .1, .06, 1.05, .06, C.black); B(cx, y + 1.05, z1 - .1, x1 - x0, .07, .1, C.black); for (let z = z0; z <= z1; z += 1.5) B(x0 + .1, y, z, .06, 1.05, .06, C.black); B(x0 + .1, y + 1.05, cz, .1, .07, z1 - z0, C.black);
+    for (let x = x0 + .2; x <= x1; x += 1.5) B(x, y, z1 - .1, .06, 1.05, .06, C.black); B(cx, y + 1.05, z1 - .1, x1 - x0, .07, .1, C.black); for (let z = ZF + 4.2; z <= z1; z += 1.3) B(x0 + .1, y, z, .06, 1.05, .06, C.black); B(x0 + .1, y + 1.05, (ZF + 4.2 + z1)/2, .1, .07, z1 - ZF - 4.2, C.black); // open where the outside ramp arrives
     const g1 = new T.Mesh(new T.PlaneGeometry(x1 - x0, .95), railM); g1.position.set(cx, y + .5, z1 - .1); scene.add(g1);
     // the dining room: glass box on the right half, kitchen pass, bar; open tables on the left half
     const rx0 = 11, rx1 = x1 - .3, rz0 = z0 + .2, rz1 = z1 - 1.6; B((rx0 + rx1)/2, y + 4.2, (rz0 + rz1)/2, rx1 - rx0 + .6, .3, rz1 - rz0 + .6, C.steel2); G((rx0 + rx1)/2, y + 4.15, rz1 + .28, rx1 - rx0, .05, .05, C.warm);
@@ -792,8 +798,23 @@ export function buildGarage(THREE, opt){
   const pets = {cat:{...cat, name:"Orchid's cat", line:'A white Maine Coon with one blue eye and one gold. Runs the shop from the Crew HQ couch.', stops:[[20, Y + .54, -10.7, 14], [17, Y, -5, 4], [13.6, Y, 0, 5], [19.8, Y, -1, 3], [21.2, Y + .54, -10.7, 10], [14.2, Y, -8, 4]], speed:.55},
     dog:{...dog, name:"Tetsu's dog", line:'A white Doberman with icy blue eyes. Guards the lot, best friends with the cat.', stops:[[6, 0, ZF + 8, 6], [20, 0, ZF + 20, 5], [-10, 0, ZF + 30, 6], [-18, 0, ZF + 8, 4], [2, 0, ZF + 34, 5]], speed:1.1, door:[FD.x, 0, ZF - 1], visitAt:[-21, 0, -15.4]}};
   for (const [k, list] of Object.entries(showSlots)) for (const sl of list) slots[k].push({...sl, i:slots[k].length, face:[0, 0, 1]});
+  // ---- walking: boxes in a grid, the ramps as slopes, glass as thin walls ---------------------------------
+  scene.updateMatrixWorld(true); scene.traverse(o => { if (o.isMesh && o.material === glassM){ const b = new T.Box3().setFromObject(o); b.expandByScalar(.05); cols.push(b); } });
+  for (const b of [[RP.x0 - .06, 0, RP.zTop, RP.x0 + .08, FL + 1.1, RP.zLow], [RP.x1 - .08, 0, RP.zTop, RP.x1 + .06, FL + 1.1, RP.zLow], [-44, 0, ZF + 3.9, -8, FL + 1.1, ZF + 4.06]]) cols.push(new T.Box3(new T.Vector3(b[0], b[1], b[2]), new T.Vector3(b[3], b[4], b[5])));
+  const ramps = [{x0:RP.x0, x1:RP.x1, z0:RP.zTop, z1:RP.zLow, y:(x, z) => FL*(RP.zLow - z)/(RP.zLow - RP.zTop)}, {x0:-44, x1:-8, z0:ZF + .6, z1:ZF + 4, y:(x, z) => FL*(x + 44)/36}];
+  const CELL = 2, grid = new Map(), gkey = (i, j) => i*4096 + j;
+  const addCol = b => { if (b.isEmpty() || b.max.x - b.min.x > 400) return; for (let i = Math.floor(b.min.x/CELL); i <= Math.floor(b.max.x/CELL); i++) for (let j = Math.floor(b.min.z/CELL); j <= Math.floor(b.max.z/CELL); j++){ const k = gkey(i, j); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(b); } };
+  cols.forEach(addCol);
+  const gnear = (x, z) => grid.get(gkey(Math.floor(x/CELL), Math.floor(z/CELL))) || [];
+  const STEP = .45, HEAD = 1.75;
+  const walk = { _cols:cols, start:[FD.x, 0, ZF - 4, Math.PI], bounds:[S.x0 + .6, S.x1 - .6, S.z0 + .6, S.z1 - .6], addBox:addCol,
+    floorAt(x, z, feet){ let best = 0; for (const b of gnear(x, z)) if (x >= b.min.x && x <= b.max.x && z >= b.min.z && z <= b.max.z && b.max.y <= feet + STEP && b.max.y > best) best = b.max.y;
+      for (const r of ramps) if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1){ const y = r.y(x, z); if (y <= feet + STEP && y > best) best = y; } return best; },
+    blocked(x, z, feet, rad = .28){ const seen = new Set(); for (const dx of [-rad, rad]) for (const dz of [-rad, rad]) for (const b of gnear(x + dx, z + dz)){ if (seen.has(b)) continue; seen.add(b);
+        if (b.min.y < feet + HEAD && b.max.y > feet + STEP && x + rad > b.min.x && x - rad < b.max.x && z + rad > b.min.z && z - rad < b.max.z) return true; }
+      for (const r of ramps) if (x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1){ const y = r.y(x, z); if (y > feet + STEP && y - .4 < feet + HEAD) return true; } return false; } };
   const carAt = {lift:carSlots, lot:lotSlots, meet:meetSlots, port:portSlots, dealer:dealerSlots, floor:floorSlots, booth:[boothSlot], stage:[stageSlot], out:outSlots, dock:dockSlots, wash:washSlots};
-  return {scene, spots, slots, carSlot, carSlots, lotSlots, baySlots:portSlots, carAt, pets, lift, toon, grad, NICE, ink, clamp};
+  return {scene, spots, slots, carSlot, carSlots, lotSlots, baySlots:portSlots, carAt, pets, lift, toon, grad, NICE, ink, clamp, walk};
 }
 
 // Put a loaded part into a display slot: scale it to fit, face it outward, plain cel colours, ink outline.
