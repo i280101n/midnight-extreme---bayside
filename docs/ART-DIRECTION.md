@@ -47,5 +47,16 @@ The brief for the look and feel of the game, written from the owner's own words 
 - Ideas only, not built yet: barber chair that changes your driver's haircut, dyno bay, photo spot to pose your car, record player in the lounge.
 
 ## Later
-- Regional shops from the Bayside template, each its own world, by size: Bayside (smallest) < Marin (anime / Initial D Japanese) < East Bay (muscle cars, '60s to '80s diner, checkered floors) < Silicon Valley (biggest: high-end exotics, marble floors, heritage feel).
+- The 369 Motorsport hangar on Pier 30 is the flagship: the main big shop (Jan 1 call). The bases in the other regions are regular garages like the concept photos (Japanese mountain garage in Marin, East Bay diner garage, European heritage garage in Silicon Valley), each with its own reason to visit. This replaces the Dec 31 size order, where Bayside was the smallest.
+
+## 369 hangar on Pier 30 (Jan 1, from the owner's sketches and site plan)
+
+- Aircraft-hangar build, not a plain warehouse: about 160 x 300 ft, two 20 ft floors, arched skylight roof about 65 ft up, exposed trusses, huge doors. Purple ribbed metal inside and out.
+- An L of shops on both floors. Floor one: Bayside Parts + Bayside Karts along the back; Bayside Tuning (lifts and the dyno), 369 Customs / Bodyworks (the white hero car under the hexagon light, paint booth) and Bayside Motors down the side; a four-tier carport in the front corner; open middle. Floor two: salon + barbershop along the back; 369 Apparel, 369 Crew HQ and Racing HQ down the side; walkway along the front of every room.
+- The raised drive-on photo stage sits where the two arms of the L meet. It's a social spot, not a podium.
+- No stairs anywhere: drive-up ramps, so cars and karts can reach every part of the place and kart courses can run through it later.
+- Windows on every side so each room has a view: the bay and Bay Bridge on the meet side, the SF skyline toward the Embarcadero.
+- Site: the Bayside Meet strip on the water along the long side, through the side bay door; a second-floor bay deck; the open-air queue lot out front with the Bayside Kitchen restaurant on a deck over it and the 369 Wash and Detail underneath; the dealership's outdoor showroom and the import and export dock with a car carrier ship on the far side; the Pier 30 gate off the Embarcadero; the kart arena gate at the back (the arena is built separately later).
+- Rule: everything has a reason to be there. Keep the detail compact, so it feels like a place you could live in, and the layout has to flow the way a real place would.
+- No crew figures yet; everyone gets a role once the structure is done.
 - Yerba Buena high-rise: home base for every crew. Family-friendly comfy zone, high-end floor-to-ceiling living units, a mini theme park (separate from the Vallejo / Richmond one), rooftop hangout with a view of all the bridges.
