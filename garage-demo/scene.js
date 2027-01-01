@@ -70,7 +70,8 @@ export function buildGarage(THREE, opt){
       else if (face === 'left') B(-W - .2, Y[j], m, .4, hh, L, col); else B(W + .2, Y[j], m, .4, hh, L, col);
       // corrugated purple sheet on the inside face, like the concept's warehouse walls (uv in metres, so the ribs stay one size)
       const g = new T.PlaneGeometry(L, hh), uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k)*L/2.4, uv.getY(k)*hh/2.4);
-      const cy = Y[j] + hh/2; if (face === 'back') put(g, ribM, m, cy, -D + .015); else if (face === 'front') put(g, ribM, m, cy, ZF - .015, Math.PI); else if (face === 'left') put(g, ribM, -W + .015, cy, m, Math.PI/2); else put(g, ribM, W - .015, cy, m, -Math.PI/2); } }
+      const o = g.clone(), cy = Y[j] + hh/2; if (face === 'back') put(g, ribM, m, cy, -D + .015); else if (face === 'front') put(g, ribM, m, cy, ZF - .015, Math.PI); else if (face === 'left') put(g, ribM, -W + .015, cy, m, Math.PI/2); else put(g, ribM, W - .015, cy, m, -Math.PI/2);
+      if (face === 'back') put(o, ribM, m, cy, -D - .415, Math.PI); else if (face === 'front') put(o, ribM, m, cy, ZF + .415); else if (face === 'left') put(o, ribM, -W - .415, cy, m, -Math.PI/2); else put(o, ribM, W + .415, cy, m, Math.PI/2); } }
   // window strips: frame and mullions in the wall plane; 'real' glass looks out at the neighbours' lit walls
   const glassM = new T.MeshBasicMaterial({color:C.glass, transparent:true, opacity:.07, depthWrite:false, side:T.DoubleSide});
   const wins = {back:[], right:[], left:[], front:[]};
