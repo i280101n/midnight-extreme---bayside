@@ -88,5 +88,12 @@ export function arena({T,B,G,C,put,toon,glow,FL,signAt}) {
     for(const x of [-60,-52]) B(x,FL,z,.14,3,.14,C.black);
     G(-56,FL+2.95,z,8,.06,.1,0xffc787);
   }
+  // The east ramp meets the roof flush. Close the edges along the descent.
+  for (const x of [-33.6,-28.4]) B(x,upper,-81,.13,FL-upper,30,C.steel2);
+  for (const x of [-54,-50,-46]) {
+    B(x,FL+.12,-59,.93,.18,1.62,0x7a3cff);
+    B(x,FL+.3,-59.4,.5,.46,.19,C.black);
+    for (const dx of [-.54,.54]) for(const dz of [-.53,.53]) B(x+dx,FL,-59+dz,.19,.32,.34,C.black);
+  }
   return surface;
 }

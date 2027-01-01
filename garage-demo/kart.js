@@ -22,9 +22,11 @@ export function createKart(T,scene,world){
   part(new T.BoxGeometry(1.12,.13,.14),purple,0,.21,-.78);
   part(new T.BoxGeometry(.34,.22,.47),gold,0,.29,-.55);
   part(new T.TorusGeometry(.145,.019,6,20),dark,0,.53,-.44).rotation.x=-.45;
-  const wheel=new T.CylinderGeometry(.16,.16,.2,12);
+  const wheels=new T.InstancedMesh(new T.CylinderGeometry(.16,.16,.2,12),dark,4);
+  body.add(wheels);
+  let i=0;
   for(const x of [-.51,.51]) for(const z of [-.54,.54])
-    part(wheel,dark,x,.16,z).rotation.z=Math.PI/2;
+    wheels.setMatrixAt(i++,new T.Matrix4().makeRotationZ(Math.PI/2).setPosition(x,.16,z));
   let speed,heading,travel,y;
   const pos=body.position;
   function start(){
@@ -35,9 +37,9 @@ export function createKart(T,scene,world){
   }
   function tick(dt,gas,steer,drift,cam){
     const [left,right,back,front]=world.bounds;
-    speed+=dt*(gas*(gas*speed<0?13:7)-speed*(gas?.55:1.9));
+    speed+=dt*(gas*(gas*speed<0?13:7)-speed*(gas ? .55 : 1.9));
     speed=Math.max(-4,Math.min(12,speed));
-    heading-=steer*Math.sign(speed)*Math.min(2.3,Math.abs(speed)*.49)*dt;
+    heading-=steer*Math.sign(speed)*Math.min(2.3,Math.abs(speed)*.66)*dt;
     travel+=(heading-travel)*(1-Math.exp(-dt*(drift?3:13)));
     const steps=Math.max(1,Math.ceil(Math.abs(speed)*dt/.12));
     const step=speed*dt/steps;
@@ -54,8 +56,8 @@ export function createKart(T,scene,world){
     const s=Math.sin(heading),c=Math.cos(heading);
     const pitch=Math.abs(dx)+Math.abs(dz)<.35?-Math.atan((dx*s+dz*c)/.6):0;
     body.rotation.set(pitch,heading,0,'YXZ');
-    cam.position.set(pos.x,y+.93,pos.z);
-    cam.rotation.set(pitch-.17,heading,0,'YXZ');
+    cam.position.set(pos.x,y+.85,pos.z);
+    cam.rotation.set(pitch-.24,heading,0,'YXZ');
   }
   return {start,tick,body};
 }

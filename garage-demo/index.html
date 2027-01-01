@@ -97,9 +97,16 @@ let walking = false, yaw = 0, pitch = 0, feet = 0, vy = 0, air = false, wantJump
 jumpBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); wantJump = !driving; }); const pos = new T.Vector3(), mv = {x:0, y:0}, keys = {}, joyEl = document.getElementById('joy'), knob = joyEl.firstChild, modeBtn = document.getElementById('mode');
 const touches = new Map();
 const kart=createKart(T,scene,G.walk), drive=document.getElementById('drive');
+// Bound mobile draw cost while driving. Keep all physics proxies active.
+const center=new T.Vector3();
+function kartDetail(on){
+  if(!phone)return;
+  for(const item of parts) item.visible=!on || item.getWorldPosition(center).distanceToSquared(cam.position)<24**2;
+  for(const item of cars) item.visible=!on || item.getWorldPosition(center).distanceToSquared(cam.position)<55**2;
+}
 let driving=false, slide=false;
 function setWalk(on){
-  driving=slide=kart.body.visible=false;
+  driving=slide=kart.body.visible=false; kartDetail(false);
   drive.textContent='Kart'; jumpBtn.textContent='JUMP';
   touches.clear(); mv.x=mv.y=0; joyEl.style.display='none';
  walking = on; modeBtn.textContent = on ? 'View' : 'Walk'; jumpBtn.style.display = on ? 'block' : 'none'; air = false; ctl.enabled = !on; fly = null; drop();
@@ -169,6 +176,7 @@ r.setAnimationLoop(now => { const dt = Math.min(.05, (now - last)/1000); last = 
     const gas=axis(-mv.y+Number(!!(keys.KeyW||keys.ArrowUp))-Number(!!(keys.KeyS||keys.ArrowDown)));
     const steer=axis(mv.x+Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft)));
     kart.tick(dt,gas,steer,slide||keys.Space,cam);
+    kartDetail(true);
   } else if (walking) walkTick(dt); else { ctl.update(); clampCam(); } r.render(scene, cam);
   // if the phone struggles, render a little softer instead of stuttering
   if (dt > .04){ if (++slow > 40 && pr > 1){ pr = Math.max(1, pr - .25); r.setPixelRatio(pr); slow = 0; } } else slow = Math.max(0, slow - 1); });
