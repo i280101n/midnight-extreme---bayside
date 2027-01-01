@@ -1,3 +1,4 @@
+import {arena} from "./arena.js";
 // 369 Motorsport warehouse on Pier 30: the player's home base, built to the owner's floor sketches and concept art.
 // The room is the menu: tap the wheel wall, the brake case, the seat wall, the engine stands,
 // the lift or the loft, and the camera walks there. No menu bar.
@@ -34,8 +35,8 @@ export function buildGarage(THREE, opt){
   const bins = new Map(), emissive = [];
   // every solid piece also becomes a box the walker bumps into (slanted pieces like ramps are handled on their own)
   const cols = [], ra = a => Math.abs(Math.sin(2*a)) < 1e-4;
-  function put(geo, mat, x, y, z, ry = 0, rx = 0, rz = 0){ geo.rotateX(rx); geo.rotateZ(rz); geo.rotateY(ry); geo.translate(x, y, z);
-    if (!mat.isMeshBasicMaterial && geo.type !== 'ShapeGeometry' && geo.type !== 'PlaneGeometry' && ra(rx) && ra(rz) && !(mat.color && [0x2f7a3a, 0x4f9a3c].includes(mat.color.getHex()))){ geo.computeBoundingBox(); cols.push(geo.boundingBox.clone()); } if (!bins.has(mat)) bins.set(mat, []); bins.get(mat).push(geo); if (mat.isMeshBasicMaterial) emissive.push([geo, mat]); }
+  function put(geo, mat, x, y, z, ry = 0, rx = 0, rz = 0, solid = true){ geo.rotateX(rx); geo.rotateZ(rz); geo.rotateY(ry); geo.translate(x, y, z);
+    if (solid && !mat.isMeshBasicMaterial && geo.type !== 'ShapeGeometry' && geo.type !== 'PlaneGeometry' && ra(rx) && ra(rz) && !(mat.color && [0x2f7a3a, 0x4f9a3c].includes(mat.color.getHex()))){ geo.computeBoundingBox(); cols.push(geo.boundingBox.clone()); } if (!bins.has(mat)) bins.set(mat, []); bins.get(mat).push(geo); if (mat.isMeshBasicMaterial) emissive.push([geo, mat]); }
   const B = (x, y, z, w, h, d, c, ry = 0) => put(new T.BoxGeometry(w, h, d), typeof c === 'object' ? c : toon(c), x, y + h/2, z, ry);      // y = bottom
   const G = (x, y, z, w, h, d, c, op) => put(new T.BoxGeometry(w, h, d), glow(c, op), x, y + h/2, z);
   const Cy = (x, y, z, r, h, c, axis = 'y', seg = 20) => { const g = new T.CylinderGeometry(r, r, h, seg); put(g, typeof c === 'object' ? c : toon(c), x, y, z, 0, axis === 'z' ? Math.PI/2 : 0, axis === 'x' ? Math.PI/2 : 0); };
@@ -664,9 +665,8 @@ export function buildGarage(THREE, opt){
   for (const x of [-44, -20]) B(x, 0, S.z1 - 2, .8, 8, .8, C.steel2); B(-32, 8, S.z1 - 2, 25, 1, .8, C.steel2); plane(-32, 9.6, S.z1 - 1.5, 14, 3.5, pierSign, 0); plane(-32, 9.6, S.z1 - 2.5, 14, 3.5, pierSign, Math.PI);
   B(-16, 0, S.z1 - 4, 2.4, 2.6, 2, 0x3a3468); G(-14.78, 1.4, S.z1 - 4, .04, .8, 1.4, 0xffd9a0); B(-27, .9, S.z1 - 2, 9, .12, .12, C.red); B(-22.4, 0, S.z1 - 2, .4, 1.1, .4, C.yellow);
   // the kart arena gate at the top of the meet strip (the arena itself comes later)
-  const kartGate = tex(1024, 256, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); for (let i = 0; i < 32; i++) for (let j = 0; j < 2; j++){ q.fillStyle = (i + j) % 2 ? '#0b0912' : '#f2f0ff'; q.fillRect(i*32, j*24 + 10, 32, 24); } q.textAlign = 'center'; q.font = 'italic 900 100px sans-serif'; q.fillStyle = '#ffd23f'; q.fillText('KART ARENA', w/2, h*.7); q.font = '800 36px sans-serif'; q.fillStyle = '#ece8ff'; q.fillText('BAYSIDE KARTS · OPENING SOON', w/2, h*.92); });
+  const kartGate = tex(1024, 256, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); for (let i = 0; i < 32; i++) for (let j = 0; j < 2; j++){ q.fillStyle = (i + j) % 2 ? '#0b0912' : '#f2f0ff'; q.fillRect(i*32, j*24 + 10, 32, 24); } q.textAlign = 'center'; q.font = 'italic 900 100px sans-serif'; q.fillStyle = '#ffd23f'; q.fillText('KART ARENA', w/2, h*.7); q.font = '800 36px sans-serif'; q.fillStyle = '#ece8ff'; q.fillText('BAYSIDE KARTS', w/2, h*.92); });
   for (const x of [-60, -38]) B(x, 0, S.z0 + 1, .8, 7, .8, C.steel2); B(-49, 7, S.z0 + 1, 23, .8, .8, C.steel2); plane(-49, 8.8, S.z0 + 1.5, 14, 3.5, kartGate, 0);
-  for (let x = -59.2; x < -38.6; x += .45) B(x, 0, S.z0 + 1, .05, 4.2, .05, C.steel); B(-49, 4.1, S.z0 + 1, 21.6, .08, .08, C.steel); B(-49, 2.1, S.z0 + 1, 21.6, .06, .06, C.steel);
   // the kart skyway: off the bay deck on the second floor, an elevated lane runs to the arena's top-floor gate
   { const x0 = -33.2, x1 = -28.8, zA = -40, zB = S.z0 - 2, cx = (x0 + x1)/2, cz = (zA + zB)/2;
     B(cx, FL - .35, cz, x1 - x0, .35, zA - zB, C.steel2); B(cx, FL, cz, x1 - x0 - .1, .03, zA - zB, 0x3a3652); for (const sx of [x0 + .12, x1 - .12]) G(sx, FL + .03, cz, .08, .02, zA - zB, C.yellow);
@@ -674,15 +674,15 @@ export function buildGarage(THREE, opt){
     for (const x of [x0 + .05, x1 - .05]){ for (let z = zA; z >= zB; z -= 1.5) B(x, FL, z, .06, 1.05, .06, C.black); B(x, FL + 1.05, cz, .08, .07, zA - zB, C.black); const g = new T.Mesh(new T.PlaneGeometry(zA - zB, .95), railM); g.position.set(x, FL + .5, cz); g.rotation.y = Math.PI/2; scene.add(g); }
     for (let i = 0; i < 16; i++) Sp(cx, FL + 3 - Math.sin(i/15*Math.PI)*.4, zA - .5 - i*(zA - zB - 1)/15, .07, glow(i % 3 ? 0xffd9a0 : 0x4ff0d0));
     for (const x of [x0 - .4, x1 + .4]) B(x, 0, zB, .6, FL + 5.5, .6, C.steel2); B(cx, FL + 4.4, zB, x1 - x0 + 1.4, .8, .7, C.steel2);
-    const up = tex(1024, 256, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); for (let i = 0; i < 32; i++){ q.fillStyle = i % 2 ? '#0b0912' : '#f2f0ff'; q.fillRect(i*32, 10, 32, 24); } q.textAlign = 'center'; q.font = 'italic 900 96px sans-serif'; q.fillStyle = '#4ff0d0'; q.fillText('ARENA · TOP FLOOR', w/2, h*.7); q.font = '800 36px sans-serif'; q.fillStyle = '#ece8ff'; q.fillText('KART SKYWAY FROM THE BAY DECK · OPENING SOON', w/2, h*.92); });
-    plane(cx, FL + 5.6, zB + .4, 8, 2, up, 0); for (let x = x0 + .2; x < x1; x += .4) B(x, FL, zB, .05, 3.2, .05, C.steel);
+    const up = tex(1024, 256, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); for (let i = 0; i < 32; i++){ q.fillStyle = i % 2 ? '#0b0912' : '#f2f0ff'; q.fillRect(i*32, 10, 32, 24); } q.textAlign = 'center'; q.font = 'italic 900 96px sans-serif'; q.fillStyle = '#4ff0d0'; q.fillText('ARENA · TOP FLOOR', w/2, h*.7); q.font = '800 36px sans-serif'; q.fillStyle = '#ece8ff'; q.fillText('KART SKYWAY FROM THE BAY DECK', w/2, h*.92); });
+    plane(cx, FL + 5.6, zB + .4, 8, 2, up, 0);
     const sk = tex(512, 128, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.font = 'italic 900 60px sans-serif'; q.textAlign = 'center'; q.fillStyle = '#ffd23f'; q.fillText('KART SKYWAY ▲', w/2, h*.7); });
     plane(cx, FL + 2.6, zA - .3, 3, .75, sk, Math.PI); }
   // neighbours close the site: a tall shed behind the building, a block along the right, a low wall between the lot and the meet's top
   const nTex = tex(512, 512, (q, w, h) => { q.fillStyle = '#231f40'; q.fillRect(0, 0, w, h); let sd = 3; const R = () => (sd = (sd*16807) % 2147483647)/2147483647; for (let y = 20; y < h - 20; y += 44) for (let x = 16; x < w - 20; x += 40) if (R() < .55){ q.fillStyle = R() < .7 ? '#ffcf8a' : '#8fd3ff'; q.globalAlpha = .55 + R()*.4; q.fillRect(x, y, 22, 26); } q.globalAlpha = 1; });
   nTex.wrapS = nTex.wrapT = T.RepeatWrapping;
   const neighbour = (x, y, z, w, h, d, face, fx, fz, fw, fh, ry) => { B(x, y, z, w, h, d, 0x1c1834); const t = nTex.clone(); t.needsUpdate = true; t.repeat.set(fw/12, fh/12); plane(fx, y + h/2, fz, fw, fh, t, ry, true); };
-  neighbour(-5, 0, S.z0 - 12, 58, 24, 24, 'z', -5, S.z0, 56, 23, 0);
+  neighbour(0, 0, S.z0 - 12, 48, 24, 24, "z", 0, S.z0, 46, 23, 0);
   // ---- the dock side (right): Bayside Motors' outdoor showroom, then the import and export dock with a car carrier ship
   { const wr = new T.Mesh(new T.PlaneGeometry(520, 700), new T.MeshToonMaterial({map:waterTex, color:0xffffff, gradientMap:grad})); wr.rotation.x = -Math.PI/2; wr.position.set(S.x1 + 260, -1.4, 40); scene.add(wr);
     B(S.x1 + .3, -1.6, (S.z0 + S.z1)/2, .6, 1.6, S.z1 - S.z0, 0x2a2650);
@@ -717,6 +717,7 @@ export function buildGarage(THREE, opt){
   // the alley walls behind and beside the building, so nothing shows the void
   B((-W + S.x1)/2, 0, S.z0 + .3, S.x1 + W, 4, .4, 0x2a2650);
 
+  const track = arena({T,B,G,C,put,toon,glow,FL,signAt});
   // ---- neon accents, merge, lights ---------------------------------------------------------------------------
   const ink = makeInk(T); for (const [mat, geos] of bins){ const g = mergeGeometries(geos.map(g => g.index ? g.toNonIndexed() : g)); const m = new T.Mesh(g, mat); scene.add(m); if (mat.isMeshToonMaterial){ const o = new T.Mesh(g, ink); o.renderOrder = -1; scene.add(o); } }
   scene.add(new T.HemisphereLight(0xb49cff, 0x4a2a50, 1.9)); scene.add(new T.AmbientLight(0x4a3468, 1.1));
@@ -733,7 +734,7 @@ export function buildGarage(THREE, opt){
     {id:'seats', name:'Seats', line:'Bucket seats on their plinths. Fitting them waits for your car.', cam:[-19, 1.9, -31.2], at:[-19, .8, -34], box:[-21.3, 0, -34.7, -16.7, 1.7, -33.3]},
     {id:'nardi', name:'Nardi wall', line:'Classic Nardi wheels across from the rims. Fitting them waits for your car.', cam:[-11.6, 1.9, -35.6], at:[-7.4, 1.9, -35.6], box:[nw.x - .7, .9, nw.z0, nw.x, 3, nw.z1]},
     {id:'showcase', name:'Showcases', line:'The wheel of the week turns on the stand. New parts sit in the case.', cam:[-11.4, 1.7, -31.4], at:[-12, 1.1, -36.4], box:[tt.x - 1, 0, tt.z - 1, tt.x + 1, 2.4, tt.z + 1]},
-    {id:'karts', name:'Bayside Karts', line:'The crew karts and their lift. The arena comes later.', cam:[4.4, 2.1, -30.4], at:[1, .6, -35], box:[-7.2, 0, TZ - .4, CX, FL - .4, TZ + .2]},
+    {id:'karts', name:'Bayside Karts', line:'The crew karts and their lift. Take the skyway to the roof.', cam:[4.4, 2.1, -30.4], at:[1, .6, -35], box:[-7.2, 0, TZ - .4, CX, FL - .4, TZ + .2]},
     {id:'tuning', name:'Bayside Tuning', line:'Three lifts and the dyno, where everyone works on their cars.', cam:[11.6, 2.8, -13.6], at:[16, 1.4, -27], box:[CX - .2, 0, TZ, CX + .2, FL - .4, -12]},
     {id:'engines', name:'Engines', line:'2JZ, supercharged LS and a V8 on stands. Swaps come with the car.', cam:[18.2, 2.2, -22], at:[21.4, .9, -25], box:[20.6, 0, -29.6, 22.2, 2, -20.4]},
     {id:'steering', name:'Steering wheels', line:'Wheels on the wall. Fitting them waits for your car.', cam:[19.6, 1.7, -34], at:[23.8, 1.4, -35.2], box:[rw - .6, .8, -37.8, rw, 1.9, -32.4]},
@@ -743,7 +744,7 @@ export function buildGarage(THREE, opt){
     {id:'stage', name:'Photo stage', line:'Roll your car up on the stage and take pictures. Photo mode comes later.', cam:[5.6, 2.4, -9.6], at:[-1, 1.2, -18], box:[PS.x - PS.w/2, 0, PS.z - PS.d/2, PS.x + PS.w/2, 1.2, PS.z + PS.d/2]},
     {id:'dyno', name:'Dyno bay', line:'Rollers, fan and the power screen. Pulls come with the car work.', cam:[11.4, 2.5, -12.8], at:[16, .8, -18], box:[12.8, 0, -19.8, 18.4, 2.2, -13]},
     {id:'carport', name:'Garage storage', line:'Four tiers of car slots. Your collection parks here.', cam:[-4.4, 4.6, 23], at:[-18, 5, 27], box:[CP.x1 - .4, 0, CP.z0, CP.x1 + .3, 12, CP.z1]},
-    {id:'ramp', name:'Drive-up ramp', line:'No stairs: cars and karts drive straight up to the second floor. Kart courses come later.', cam:[-1.2, 2.6, 49], at:[6, 3.4, 10], box:[RP.x0, 0, RP.zTop, RP.x1, FL, RP.zLow]},
+    {id:'ramp', name:'Drive-up ramp', line:'No stairs: cars and karts drive straight up to the second floor. Follow the rail to the bay deck.', cam:[-1.2, 2.6, 49], at:[6, 3.4, 10], box:[RP.x0, 0, RP.zTop, RP.x1, FL, RP.zLow]},
     {id:'loft', name:'Upstairs walkway', line:'The walkway runs past every shop up here, and the ramp comes up at the middle. Tap a door.', cam:[8.8, FL + 1.8, -24], at:[8.6, FL + 1.2, 16]},
     {id:'salon', name:'369 Salon · Barbershop', line:'Four barber chairs and two salon chairs. Fresh cuts come later.', cam:[-6, FL + 1.8, -29.4], at:[-9, FL + 1.1, -39], box:[-18, FL, TZ - .2, CX, CEIL, TZ + .2]},
     {id:'barber', name:'Barber chairs', line:'The mirrors, the chairs, the pole. Cuts come later.', cam:[-10.4, FL + 1.7, -33], at:[-10.4, FL + 1.3, -39.6]},
@@ -761,8 +762,8 @@ export function buildGarage(THREE, opt){
     {id:'dock', name:'Import and export dock', line:'The car carrier brings the imports in here for Bayside Motors.', cam:[27.6, 4.4, 8.6], at:[50, 6, -24], box:[26, 0, -52, S.x1 + 17, 20, 8]},
     {id:'wash', name:'369 Wash · Detail', line:'Under the restaurant: foam, clay and wax while you eat upstairs. Then roll it to the photo stage.', cam:[10.2, 2.4, ZF + 13.6], at:[18.4, 1, ZF + 4.6], box:[12.4, 0, ZF + .8, 24.4, 3.4, ZF + 9]},
     {id:'pier', name:'Pier entrance', line:'The way in off the street. Driving in comes later.', cam:[-20, 3.2, 74], at:[-32, 5, S.z1 - 2], box:[-45, 0, S.z1 - 3, -19, 10, S.z1 - 1]},
-    {id:'kartgate', name:'Kart arena gate', line:'The way to the kart arena. The arena gets built later.', cam:[-46, 2.6, -32], at:[-44, 5, S.z0 + 1], box:[-60, 0, S.z0, -38, 9, S.z0 + 2]},
-    {id:'skyway', name:'Kart skyway', line:'Off the bay deck, an elevated lane to the arena\'s top floor. Opens when the arena is built.', cam:[-31, FL + 2, -36.5], at:[-31, FL + 2.4, S.z0 - 2], box:[-33.2, FL - .4, S.z0 - 2, -28.8, FL + 1, -40]},
+    {id:'kartgate', name:'Kart arena gate', line:'The way to the kart arena. Enter at ground level.', cam:[-46, 2.6, -32], at:[-44, 5, S.z0 + 1], box:[-60, 0, S.z0, -38, 9, S.z0 + 2]},
+    {id:'skyway', name:'Kart skyway', line:'Off the bay deck, an elevated lane to the arena\'s top floor. Follow the yellow lane.', cam:[-31, FL + 2, -36.5], at:[-31, FL + 2.4, S.z0 - 2], box:[-33.2, FL - .4, S.z0 - 2, -28.8, FL + 1, -40]},
     {id:'door', name:'Shop door', line:'The whole shop, end to end. Driving in comes later.', cam:[FD.x + 3, 5, ZF - 1.6], at:[0, 4.6, -20], box:[FD.x - FD.w/2, 0, ZF - .4, FD.x + FD.w/2, FD.h, ZF + .2]}
   ];
   const slots = {wheels:wheelSpots.map((w, i) => ({...w, i, size:.62})), brakes:brakeSpots.map((p, i) => ({p, i, face:[0, 0, 1], size:.55})),
@@ -806,10 +807,10 @@ export function buildGarage(THREE, opt){
   cols.forEach(addCol);
   const gnear = (x, z) => grid.get(gkey(Math.floor(x/CELL), Math.floor(z/CELL))) || [];
   const STEP = .45, HEAD = 1.8;
-  const walk = { _cols:cols, start:[FD.x, 0, ZF - 4, Math.PI], bounds:[S.x0 + .6, S.x1 - .6, S.z0 + .6, S.z1 - .6], addBox:addCol,
-    floorAt(x, z, feet){ let best = 0; for (const b of gnear(x, z)) if (x >= b.min.x && x <= b.max.x && z >= b.min.z && z <= b.max.z && b.max.y <= feet + STEP && b.max.y > best) best = b.max.y;
+  const walk = { _cols:cols, start:[FD.x, 0, ZF - 4, Math.PI], bounds:[S.x0 + .6, S.x1 - .6, -109.4, S.z1 - .6], addBox:addCol,
+    floorAt(x, z, feet){ const road = z < -54 ? track(x,z) : 0; let best = road <= feet + STEP ? road : 0; for (const b of gnear(x, z)) if (x >= b.min.x && x <= b.max.x && z >= b.min.z && z <= b.max.z && b.max.y <= feet + STEP && b.max.y > best) best = b.max.y;
       for (const r of ramps) if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1){ const y = r.y(x, z); if (y <= feet + STEP && y > best) best = y; } return best; },
-    blocked(x, z, feet, rad = .28){ const seen = new Set(); for (const dx of [-rad, rad]) for (const dz of [-rad, rad]) for (const b of gnear(x + dx, z + dz)){ if (seen.has(b)) continue; seen.add(b);
+    blocked(x, z, feet, rad = .28){ if (z < -52 && (x < -65 + rad || x > -27 - rad || z < -110 + rad)) return true; const seen = new Set(); for (const dx of [-rad, rad]) for (const dz of [-rad, rad]) for (const b of gnear(x + dx, z + dz)){ if (seen.has(b)) continue; seen.add(b);
         if (b.min.y < feet + HEAD && b.max.y > feet + STEP && x + rad > b.min.x && x - rad < b.max.x && z + rad > b.min.z && z - rad < b.max.z) return true; }
       for (const r of ramps) if (x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1){ const y = r.y(x, z); if (y > feet + STEP && y - .4 < feet + HEAD) return true; } return false; } };
   const carAt = {lift:carSlots, lot:lotSlots, meet:meetSlots, port:portSlots, dealer:dealerSlots, floor:floorSlots, booth:[boothSlot], stage:[stageSlot], out:outSlots, dock:dockSlots, wash:washSlots};
