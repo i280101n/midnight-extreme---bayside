@@ -129,7 +129,7 @@ export function buildGarage(THREE, opt){
   const rail = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(x1 - x0, z1 - z0) - Math.PI/2, n = Math.round(L/1.5);
     for (let i = 0; i <= n; i++) B(x0 + (x1 - x0)*i/n, FL, z0 + (z1 - z0)*i/n, .06, 1.05, .06, C.black);
     put(new T.BoxGeometry(L, .07, .1), toon(C.black), (x0 + x1)/2, FL + 1.08, (z0 + z1)/2, ry); const g = new T.Mesh(new T.PlaneGeometry(L, .95), railM); g.position.set((x0 + x1)/2, FL + .5, (z0 + z1)/2); g.rotation.y = ry; scene.add(g); };
-  rail(-21.3, TZ + WK - .1, CX - WK - .1, TZ + WK - .1); rail(CX - WK - .1, TZ + WK - .1, CX - WK - .1, ZF - .3);
+  rail(-23.8, TZ + WK - .1, CX - WK - .1, TZ + WK - .1); rail(CX - WK - .1, TZ + WK - .1, CX - WK - .1, -1); rail(CX - WK - .1, 3, CX - WK - .1, ZF - .3);
   // rooms' roof slabs upstairs, lit strips under their edges
   B((-18 + CX)/2, CEIL, (-D + TZ)/2 + .1, CX + 18, .3, TZ + D + .2, C.steel2); B((CX + W)/2, CEIL, ZC, W - CX, .3, LEN, C.steel2);
   G((-18 + CX)/2, CEIL - .05, TZ + .16, CX + 18 - .4, .05, .05, C.warm); G(CX - .16, CEIL - .05, (TZ + ZF)/2, .05, .05, ZF - TZ - .4, C.warm);
@@ -173,12 +173,22 @@ export function buildGarage(THREE, opt){
   signAt(CX - .12, CEIL + 1.05, 31, -Math.PI/2, 7, 'RACING HQ', 'EVENTS · LEAGUE · WORLD LADDER', '#ffd23f');
   for (const [x, z, ry] of [[-4, TZ + .08, 0], [CX - .08, -20, 0], [CX - .08, 0, 0], [CX - .08, 26, 0]]) for (const s of [-2.6, 2.6]) { if (ry === 0 && z === TZ + .08) B(x + s, CEIL + .3, z, .08, .2, .08, C.black); }
 
-  // ---- the red stair up the left wall to the walkway -----------------------------------------------------
-  { const sx = -22.5, n = 30, rise = FL/n, run = .3, top = TZ + WK;
-    for (let i = 0; i < n; i++){ const y = i*rise, z = top + (n - i)*run - run/2; B(sx, y, z, 1.8, rise, run, i % 5 === 4 ? C.red2 : C.red); B(sx, y + rise, z + run/2 - .03, 1.8, .02, .05, C.yellow); }
-    const L = Math.hypot(n*run, FL), a = Math.atan2(FL, n*run); put(new T.BoxGeometry(.07, .07, L), toon(C.black), sx + .95, FL/2 + 1, top + n*run/2, 0, a);
-    for (let k = 0; k <= 6; k++){ const z = top + n*run - k*n*run/6, y = k*FL/6; B(sx + .95, y, z, .05, 1, .05, C.black); }
-    B(sx, 0, top + 3, 1.8, FL - 2.4, .14, 0x1a1828); }
+  // ---- no stairs: one long drive-up ramp beside the side column, so cars and karts reach the upper floor --------
+  // 3.4 m wide, rising 6 m over 42 m (about 8 degrees), with a flat landing that joins the walkway
+  const RP = {x0:4.2, x1:7.6, zLow:45, zTop:3, land:-1};
+  { const L = RP.zLow - RP.zTop, ang = Math.atan2(FL, L), len = Math.hypot(FL, L), cx = (RP.x0 + RP.x1)/2;
+    put(new T.BoxGeometry(RP.x1 - RP.x0, .35, len), toon(C.steel2), cx, FL/2 - .17, (RP.zLow + RP.zTop)/2, 0, ang);
+    put(new T.BoxGeometry(RP.x1 - RP.x0 - .1, .03, len), toon(0x3a3652), cx, FL/2 + .01, (RP.zLow + RP.zTop)/2, 0, ang);
+    for (const sx of [RP.x0 + .12, RP.x1 - .12]) put(new T.BoxGeometry(.08, .02, len), glow(C.yellow), sx, FL/2 + .03, (RP.zLow + RP.zTop)/2, 0, ang);
+    for (let i = 1; i < 12; i++){ const t = i/12, z = RP.zLow - t*L, y = t*FL; put(new T.BoxGeometry(1.2, .012, .3), glow(0xf0eef5, .8), cx, y + .04, z, 0, ang); if (i % 2 === 0) B(RP.x0 + .3, 0, z, .3, Math.max(.1, y - .35), .3, C.steel); }
+    B(cx, FL - .35, (RP.zTop + RP.land)/2, RP.x1 - RP.x0, .35, RP.zTop - RP.land, C.steel2); B(cx, FL, (RP.zTop + RP.land)/2, RP.x1 - RP.x0, .04, RP.zTop - RP.land, 0x34304a);
+    // the ramp's open side gets a rail that climbs with it
+    const n = 24; for (let i = 0; i <= n; i++){ const t = i/n, z = RP.zLow - t*L; B(RP.x0 + .05, t*FL, z, .06, 1.05, .06, C.black); }
+    put(new T.BoxGeometry(.08, .07, len), toon(C.black), RP.x0 + .05, FL/2 + 1.08, (RP.zLow + RP.zTop)/2, 0, ang);
+    const rg = new T.Mesh(new T.PlaneGeometry(len, .95), railM); rg.position.set(RP.x0 + .05, FL/2 + .5, (RP.zLow + RP.zTop)/2); rg.rotation.set(0, Math.PI/2, 0); rg.rotateX(0); rg.rotation.z = 0; rg.rotation.x = ang; scene.add(rg);
+    B(RP.x0 + .05, FL, (RP.zTop + RP.land)/2, .06, 1.05, RP.zTop - RP.land, C.black); B(RP.x0 + .05, FL + 1.05, (RP.zTop + RP.land)/2, .1, .07, RP.zTop - RP.land, C.black);
+    const rs = tex(512, 128, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.font = 'italic 900 64px sans-serif'; q.textAlign = 'center'; q.fillStyle = '#ffd23f'; q.fillText('RAMP · UPSTAIRS ▲', w/2, h*.7); });
+    plane(cx, 3.4, RP.zLow + 1.2, 3.2, .8, rs, 0); for (const sx of [-1.5, 1.5]) B(cx + sx, 0, RP.zLow + 1.2, .1, 3.8, .1, C.steel); }
 
   // ---- plants -----------------------------------------------------------------------------------------------
   const leafGeo = new T.SphereGeometry(.5, 7, 5);
@@ -312,8 +322,8 @@ export function buildGarage(THREE, opt){
   // ---- the open middle: a drive lane from the front door, floor parking like the concept, red tool carts ---
   for (let z = ZF - 3; z > PS.z + PS.d/2 + 3; z -= 3.6) for (const sx of [-1, 1]) put(new T.BoxGeometry(1.6, .012, .34), glow(z > 20 ? C.yellow : 0xf0eef5, .85), FD.x + sx*.66, .012, z, sx*.6);
   for (const x of [FD.x - 3.2, FD.x + 3.2]) G(x, .006, (ZF + PS.z + PS.d/2 + 3)/2, .1, .01, ZF - PS.z - PS.d/2 - 4, 0xf0eef5, .5);
-  const floorSlots = [[-8.6, 24, .35], [5.4, 28, -.3], [-8.6, -6, .2]].map(([x, z, r]) => { const g = new T.Group(); g.position.set(x, .02, z); g.rotation.y = r; scene.add(g); poolAt(x, z, 2.6, 0x9fb4ff, .06); return g; });
-  for (const [x, z] of [[-4.6, 20.5], [3, 31], [-4.2, -9.4], [5.6, -14]]){ B(x, 0, z, .9, .9, .55, C.red); B(x, .9, z, .95, .05, .6, C.steel); for (let j = 0; j < 3; j++) B(x, .2 + j*.22, z + .28, .82, .02, .02, 0xc9ccd6); }
+  const floorSlots = [[-8.6, 24, .35], [-.4, 30, -.3], [-8.6, -6, .2]].map(([x, z, r]) => { const g = new T.Group(); g.position.set(x, .02, z); g.rotation.y = r; scene.add(g); poolAt(x, z, 2.6, 0x9fb4ff, .06); return g; });
+  for (const [x, z] of [[-4.6, 20.5], [-3.6, 34], [-4.2, -9.4], [2.6, -12]]){ B(x, 0, z, .9, .9, .55, C.red); B(x, .9, z, .95, .05, .6, C.steel); for (let j = 0; j < 3; j++) B(x, .2 + j*.22, z + .28, .82, .02, .02, 0xc9ccd6); }
   // the photo stage where the two arms of the L meet: a raised drive-on deck with ramps, a lit edge, a light truss and a backdrop
   { B(PS.x, 0, PS.z, PS.w, PS.h, PS.d, C.black); B(PS.x, PS.h, PS.z, PS.w - .2, .03, PS.d - .2, 0x3a3652);
     for (const s of [-1, 1]) put(new T.BoxGeometry(PS.w - 1.4, .06, 2.4), toon(0x2b2938), PS.x, PS.h/2, PS.z + s*(PS.d/2 + 1.15), 0, s*.165);
@@ -529,6 +539,12 @@ export function buildGarage(THREE, opt){
     const food = tex(1024, 256, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.strokeStyle = '#ff7a2f'; q.lineWidth = 8; q.strokeRect(10, 10, w - 20, h - 20); q.textAlign = 'center'; q.font = 'italic 900 110px sans-serif'; q.fillStyle = '#f2f0ff'; q.fillText('BAYSIDE KITCHEN', w/2, h*.58); q.font = '800 40px sans-serif'; q.fillStyle = '#ff7a2f'; q.fillText('CRAB BOIL · TACOS · PIER 30', w/2, h*.86); });
     plane((rx0 + rx1)/2, y + 5.3, rz1 + .35, 9, 2.25, food, 0); B((rx0 + rx1)/2, y + 4.15, rz1 + .3, 9.2, 2.35, .06, C.black);
     plant(x0 + .8, y, z1 - .8, 1.2); plant(rx0 - .8, y, z1 - .8, 1.1); }
+  // outside drive-up ramp from the meet strip to the restaurant deck, along the front of the hangar
+  { const x0 = -44, x1 = -8, z0 = ZF + .6, z1 = ZF + 4, L = x1 - x0, ang = Math.atan2(FL, L), len = Math.hypot(FL, L), cz = (z0 + z1)/2;
+    put(new T.BoxGeometry(len, .35, z1 - z0), toon(C.steel2), (x0 + x1)/2, FL/2 - .17, cz, 0, 0, ang); put(new T.BoxGeometry(len, .03, z1 - z0 - .1), toon(0x3a3652), (x0 + x1)/2, FL/2 + .01, cz, 0, 0, ang);
+    for (const sz of [z0 + .12, z1 - .12]) put(new T.BoxGeometry(len, .02, .08), glow(C.yellow), (x0 + x1)/2, FL/2 + .03, sz, 0, 0, ang);
+    for (let i = 1; i < 10; i++){ const t = i/10, x = x0 + t*L, y = t*FL; B(x, 0, z1 - .2, .3, Math.max(.1, y - .35), .3, C.steel); B(x, y, z1 - .05, .06, 1.05, .06, C.black); }
+    put(new T.BoxGeometry(len, .07, .08), toon(C.black), (x0 + x1)/2, FL/2 + 1.08, z1 - .05, 0, 0, ang); }
   // wash and detail bay under the restaurant: eat upstairs while the car gets washed, then roll it to the photo stage
   const washSlots = [];
   { for (const [i, x] of [[0, 15.2], [1, 21.6]]){ const z = ZF + 4.9;
@@ -631,7 +647,8 @@ export function buildGarage(THREE, opt){
     {id:'stage', name:'Photo stage', line:'Roll your car up on the stage and take pictures. Photo mode comes later.', cam:[5.6, 2.4, -9.6], at:[-1, 1.2, -18], box:[PS.x - PS.w/2, 0, PS.z - PS.d/2, PS.x + PS.w/2, 1.2, PS.z + PS.d/2]},
     {id:'dyno', name:'Dyno bay', line:'Rollers, fan and the power screen. Pulls come with the car work.', cam:[11.6, 2.2, -11.4], at:[15.6, 1, -17], box:[12.8, 0, -19.8, 18.4, 2.2, -13]},
     {id:'carport', name:'Garage storage', line:'Four tiers of car slots. Your collection parks here.', cam:[-4.4, 4.6, 23], at:[-18, 5, 27], box:[CP.x1 - .4, 0, CP.z0, CP.x1 + .3, 12, CP.z1]},
-    {id:'loft', name:'Upstairs walkway', line:'The rail runs past every shop up here. Tap a door.', cam:[-3, FL + 1.7, -23.8], at:[7, FL + 1.6, -4]},
+    {id:'ramp', name:'Drive-up ramp', line:'No stairs: cars and karts drive straight up to the second floor. Kart courses come later.', cam:[-1.2, 2.6, 49], at:[6, 3.4, 10], box:[RP.x0, 0, RP.zTop, RP.x1, FL, RP.zLow]},
+    {id:'loft', name:'Upstairs walkway', line:'The walkway runs past every shop up here, and the ramp comes up at the middle. Tap a door.', cam:[8.8, FL + 1.8, -24], at:[8.6, FL + 1.2, 16]},
     {id:'salon', name:'369 Salon · Barbershop', line:'Four barber chairs and two salon chairs. Fresh cuts come later.', cam:[-6, FL + 1.8, -29.4], at:[-9, FL + 1.1, -39], box:[-18, FL, TZ - .2, CX, CEIL, TZ + .2]},
     {id:'barber', name:'Barber chairs', line:'The mirrors, the chairs, the pole. Cuts come later.', cam:[-10.4, FL + 1.7, -33], at:[-10.4, FL + 1.3, -39.6]},
     {id:'apparel', name:'369 Apparel', line:'Jackets, hoodies, tees and caps. Wearing it comes later.', cam:[11.4, FL + 1.9, -17], at:[19, FL + 1.2, -32], box:[CX - .2, FL, TZ, CX + .2, CEIL, -12]},
