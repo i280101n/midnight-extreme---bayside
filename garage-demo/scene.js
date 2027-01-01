@@ -84,7 +84,7 @@ export function buildGarage(THREE, opt){
   // the left side faces the meet and the bay: glass at the top of the stair and all down the carport behind the racks
   windowFrame('left', -35, FL + 3.2, 9, 4.4); windowFrame('left', (14 + ZF)/2, 6.2, ZF - 16, 10.6, 2);
   panelWall('back', -W, W, wins.back); panelWall('right', -D, ZF, wins.right);
-  const deckDoor = [-28.2, FL + 1.5, 2.6, 3]; panelWall('left', -D, ZF, [[SD.z, SD.h/2, SD.w, SD.h], deckDoor, ...wins.left]); panelWall('front', -W, W, [[FD.x, FD.h/2, FD.w, FD.h]]);
+  const deckDoor = [-28.2, FL + 1.5, 2.6, 3]; panelWall('left', -D, ZF, [[SD.z, SD.h/2, SD.w, SD.h], deckDoor, ...wins.left]); const restDoor = [17, FL + 1.5, 2.6, 3]; panelWall('front', -W, W, [[FD.x, FD.h/2, FD.w, FD.h], restDoor]);
   B(0, 0, -D + .02, 2*W, .25, .06, C.black); B(-W + .02, 0, ZC, .06, .25, LEN, C.black); B(W - .02, 0, ZC, .06, .25, LEN, C.black); B(0, 0, ZF - .02, 2*W, .25, .06, C.black);
 
   // ---- arched roof: a steel barrel vault with a band of skylights down the middle, so moon and stars come in --
@@ -510,6 +510,38 @@ export function buildGarage(THREE, opt){
   for (const [x, z] of [[-22, ZF + 18.5], [4, ZF + 18.5], [30, ZF + 18.5], [-22, ZF + 38], [30, ZF + 38]]){ B(x, 0, z, .18, 7, .18, C.steel); B(x, 7, z, 1.6, .16, .4, C.steel); G(x, 6.95, z, 1.4, .05, .3, 0xfff1dc); poolAt(x, z, 4.4, 0xffd9a0, .08); }
   const lotSign = tex(512, 256, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.font = 'italic 900 100px sans-serif'; q.textAlign = 'center'; q.fillStyle = '#ffd23f'; q.fillText('QUEUE', w/2, h*.48); q.font = '800 42px sans-serif'; q.fillStyle = '#ece8ff'; q.fillText('WAITING ON WORK · 369', w/2, h*.78); });
   B(12, 0, ZF + 4, .14, 3.4, .14, C.steel); plane(12, 3.9, ZF + 4.08, 2.6, 1.3, lotSign, 0); plane(12, 3.9, ZF + 3.92, 2.6, 1.3, lotSign, Math.PI);
+  // the restaurant up on the deck level, out over the open-air lot (cars park under it), door from Racing HQ
+  { const y = FL, x0 = -8, x1 = 30, z0 = ZF + .4, z1 = ZF + 9.4, cx = (x0 + x1)/2, cz = (z0 + z1)/2;
+    B(cx, y - .4, cz, x1 - x0, .4, z1 - z0, C.steel2); B(cx, y, cz, x1 - x0, .04, z1 - z0, 0x5a3e2c);
+    for (const x of [x0 + .4, -1, 6, 13, 20, x1 - .4]) for (const z of [z0 + .4, z1 - .4]) B(x, 0, z, .45, y - .4, .45, C.steel2);
+    for (let x = x0 + .2; x <= x1; x += 1.5) B(x, y, z1 - .1, .06, 1.05, .06, C.black); B(cx, y + 1.05, z1 - .1, x1 - x0, .07, .1, C.black); for (let z = z0; z <= z1; z += 1.5) B(x0 + .1, y, z, .06, 1.05, .06, C.black); B(x0 + .1, y + 1.05, cz, .1, .07, z1 - z0, C.black);
+    const g1 = new T.Mesh(new T.PlaneGeometry(x1 - x0, .95), railM); g1.position.set(cx, y + .5, z1 - .1); scene.add(g1);
+    // the dining room: glass box on the right half, kitchen pass, bar; open tables on the left half
+    const rx0 = 11, rx1 = x1 - .3, rz0 = z0 + .2, rz1 = z1 - 1.6; B((rx0 + rx1)/2, y + 4.2, (rz0 + rz1)/2, rx1 - rx0 + .6, .3, rz1 - rz0 + .6, C.steel2); G((rx0 + rx1)/2, y + 4.15, rz1 + .28, rx1 - rx0, .05, .05, C.warm);
+    for (let x = rx0; x <= rx1; x += 1.6) B(x, y, rz1, .09, 4.2, .12, C.black); for (let z = rz0; z <= rz1; z += 1.6) { B(rx0, y, z, .12, 4.2, .09, C.black); } B((rx0 + rx1)/2, y + 2.6, rz1, rx1 - rx0, .06, .1, C.black);
+    const gf = new T.Mesh(new T.PlaneGeometry(rx1 - rx0, 4.2), glassM); gf.position.set((rx0 + rx1)/2, y + 2.1, rz1); scene.add(gf); const gs = new T.Mesh(new T.PlaneGeometry(rz1 - rz0, 4.2), glassM); gs.position.set(rx0, y + 2.1, (rz0 + rz1)/2); gs.rotation.y = Math.PI/2; scene.add(gs);
+    B(rx1 - 4, y, rz0 + .5, 7, 1.1, .8, 0x3a2418); B(rx1 - 4, y + 1.1, rz0 + .5, 7.1, .06, .9, 0xe8e4f0); for (let i = 0; i < 5; i++){ Cy(rx1 - 7 + i*1.5, y + .38, rz0 + 1.4, .04, .76, 0xc9ccd6); Cy(rx1 - 7 + i*1.5, y + .78, rz0 + 1.4, .22, .07, C.red); }
+    for (const [tx, tz] of [[13, ZF + 4.6], [16, ZF + 4.6], [19, ZF + 4.6], [14.5, ZF + 6.6], [17.5, ZF + 6.6], [-5, ZF + 3], [-1.5, ZF + 3], [2, ZF + 3], [5.5, ZF + 3], [-3.2, ZF + 6.6], [.3, ZF + 6.6], [3.8, ZF + 6.6], [7.3, ZF + 6.6]]){
+      Cy(tx, y + .37, tz, .06, .74, C.black); Cy(tx, y + .75, tz, .55, .05, tx < 10 ? 0x2a52c8 : 0xe8e4f0); for (const a of [0, Math.PI]) { Cy(tx + Math.cos(a)*.85, y + .24, tz + Math.sin(a)*.85, .22, .48, C.red); } }
+    for (const x of [-6, -.5, 5]){ Cy(x, y + 1.4, ZF + 4.8, .04, 2.8, C.steel); put(new T.ConeGeometry(1.8, .7, 10, 1, true), toon(x === -.5 ? C.red : 0xf0eef5), x, y + 2.9, ZF + 4.8); }
+    for (let i = 0; i < 24; i++){ const x = x0 + .6 + i*(rx0 - x0 - .6)/23; Sp(x, y + 3.1 - Math.sin(i/23*Math.PI)*.4, z1 - .3, .07, glow(i % 3 ? 0xffd9a0 : 0xff9ad0)); }
+    const food = tex(1024, 256, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.strokeStyle = '#ff7a2f'; q.lineWidth = 8; q.strokeRect(10, 10, w - 20, h - 20); q.textAlign = 'center'; q.font = 'italic 900 110px sans-serif'; q.fillStyle = '#f2f0ff'; q.fillText('BAYSIDE KITCHEN', w/2, h*.58); q.font = '800 40px sans-serif'; q.fillStyle = '#ff7a2f'; q.fillText('CRAB BOIL · TACOS · PIER 30', w/2, h*.86); });
+    plane((rx0 + rx1)/2, y + 5.3, rz1 + .35, 9, 2.25, food, 0); B((rx0 + rx1)/2, y + 4.15, rz1 + .3, 9.2, 2.35, .06, C.black);
+    plant(x0 + .8, y, z1 - .8, 1.2); plant(rx0 - .8, y, z1 - .8, 1.1); }
+  // the city side: the Embarcadero past the pier gate, and the San Francisco skyline beyond it
+  { const road = new T.Mesh(new T.PlaneGeometry(420, 26), new T.MeshToonMaterial({color:0x2e2a44, gradientMap:grad})); road.rotation.x = -Math.PI/2; road.position.set(-20, -.03, S.z1 + 13); scene.add(road);
+    const land = new T.Mesh(new T.PlaneGeometry(420, 80), new T.MeshToonMaterial({color:0x1c1834, gradientMap:grad})); land.rotation.x = -Math.PI/2; land.position.set(-20, -.04, S.z1 + 66); scene.add(land);
+    for (let x = -200; x < 180; x += 6) G(x, .0, S.z1 + 13, 3, .01, .16, 0xffd23f, .9); for (const z of [S.z1 + 1.5, S.z1 + 24.5]) G(-20, 0, z, 420, .01, .14, 0xf0eef5, .7);
+    for (let x = -120; x < 120; x += 16){ B(x, 0, S.z1 + 26, .16, 7, .16, C.steel); B(x, 7, S.z1 + 25.4, .4, .14, 1.4, C.steel); G(x, 6.95, S.z1 + 25.2, .3, .05, 1, 0xfff1dc); Cy(x + 8, 3.5, S.z1 + 28, .16, 7, 0x3a2f2a); for (let k = 0; k < 7; k++) put(new T.SphereGeometry(.5, 6, 4).scale(2.4, .22, .5), toon(C.leaf), x + 8 + Math.cos(k)*.9, 7.1, S.z1 + 28 + Math.sin(k)*.9, k*.9, 0, -.4); }
+    const st = tex(512, 128, (q, w, h) => { q.fillStyle = '#1f6a3a'; q.fillRect(0, 0, w, h); q.strokeStyle = '#f2f0ff'; q.lineWidth = 6; q.strokeRect(6, 6, w - 12, h - 12); q.font = '800 56px sans-serif'; q.textAlign = 'center'; q.fillStyle = '#f2f0ff'; q.fillText('THE EMBARCADERO', w/2, h*.66); });
+    B(-48, 0, S.z1 + 1.4, .14, 3.6, .14, C.steel); plane(-48, 3.9, S.z1 + 1.3, 2.6, .65, st, Math.PI); plane(-48, 3.9, S.z1 + 1.5, 2.6, .65, st, 0);
+    const city = tex(2048, 512, (q, w, h) => { q.clearRect(0, 0, w, h); const hv = h*.94; let sd = 21; const R = () => (sd = (sd*16807) % 2147483647)/2147483647;
+      for (const [far, col, win] of [[1, '#2a2458', '#c9b8ff'], [0, '#15122e', '#ffcf8a']]) for (let x = 0; x < w;){ const bw = 20 + R()*50, bh = (far ? 80 : 40) + R()*R()*(far ? 300 : 180); q.fillStyle = col; q.fillRect(x, hv - bh, bw, bh + 10);
+        for (let yy = hv - bh + 8; yy < hv - 6; yy += 10) for (let xx = x + 4; xx < x + bw - 4; xx += 7) if (R() < .38){ q.fillStyle = R() < .75 ? win : '#8fd3ff'; q.fillRect(xx, yy, 3, 4); } x += bw + (far ? 1 : 8) + R()*12; }
+      q.fillStyle = '#242058'; q.beginPath(); q.moveTo(w*.42 - 26, hv); q.lineTo(w*.42, hv - 330); q.lineTo(w*.42 + 26, hv); q.fill(); q.fillStyle = '#ff3355'; q.fillRect(w*.42 - 2, hv - 338, 4, 7);
+      q.fillStyle = '#2c2866'; q.beginPath(); q.moveTo(w*.55 - 34, hv); q.lineTo(w*.55 - 30, hv - 380); q.quadraticCurveTo(w*.55, hv - 430, w*.55 + 30, hv - 380); q.lineTo(w*.55 + 34, hv); q.fill(); for (let yy = hv - 370; yy < hv; yy += 14){ q.fillStyle = '#c9b8ff'; q.fillRect(w*.55 - 28, yy, 56, 2); }
+      q.fillStyle = '#1e1a48'; q.fillRect(w*.3, hv - 150, 18, 150); q.beginPath(); q.arc(w*.3 + 9, hv - 150, 14, 0, 7); q.fill(); });
+    const m = plane(-16, 34, S.z1 + 105, 460, 115, city, Math.PI); m.material.transparent = true; m.material.alphaTest = .01; }
   // the pier entrance at the bottom: a gate arch, a booth, a barrier arm
   const pierSign = tex(1024, 256, (q, w, h) => { q.fillStyle = '#16131f'; q.fillRect(0, 0, w, h); q.strokeStyle = '#ff3f6c'; q.lineWidth = 8; q.strokeRect(10, 10, w - 20, h - 20); q.textAlign = 'center'; q.font = 'italic 900 130px sans-serif'; q.fillStyle = '#f2f0ff'; q.fillText('PIER 30', w/2, h*.6); q.font = '800 40px sans-serif'; q.fillStyle = '#ff3f6c'; q.fillText('BAYSIDE · 369 MOTORSPORT · MEET', w/2, h*.88); });
   for (const x of [-44, -20]) B(x, 0, S.z1 - 2, .8, 8, .8, C.steel2); B(-32, 8, S.z1 - 2, 25, 1, .8, C.steel2); plane(-32, 9.6, S.z1 - 1.5, 14, 3.5, pierSign, 0); plane(-32, 9.6, S.z1 - 2.5, 14, 3.5, pierSign, Math.PI);
@@ -566,6 +598,7 @@ export function buildGarage(THREE, opt){
     {id:'meet', name:'Bayside Meet · Pier 30', line:'The side door opens onto the water. Crews roll in here at night.', cam:[-21, 2.3, -2], at:[-66, 3, 8], box:[-W - .4, 0, SD.z - SD.w/2, -W + .4, SD.h, SD.z + SD.w/2]},
     {id:'bridge', name:'The Bay Bridge', line:'The bridge from the edge of the pier.', cam:[-60, 1.8, 14], at:[-250, 16, 18], box:[S.x0, -.1, -40, -W - 1, .6, S.z1 - 4]},
     {id:'lot', name:'Queue lot', line:'Cars waiting on work line up out front.', cam:[16, 4.6, ZF + 40], at:[FD.x, 7, ZF - 4], box:[-W, -.1, ZF + 4, S.x1, .6, S.z1 - 6]},
+    {id:'restaurant', name:'Bayside Kitchen', line:'Up on the deck over the lot, through the Racing HQ door. Crab boil, tacos and the city skyline.', cam:[-7.2, FL + 1.7, ZF + 8.6], at:[16, FL + 1.6, ZF + 2.6], box:[-8, 0, ZF + .4, 30, FL + 4.5, ZF + 9.4]},
     {id:'pier', name:'Pier entrance', line:'The way in off the street. Driving in comes later.', cam:[-20, 3.2, 74], at:[-32, 5, S.z1 - 2], box:[-45, 0, S.z1 - 3, -19, 10, S.z1 - 1]},
     {id:'kartgate', name:'Kart arena gate', line:'The way to the kart arena. The arena gets built later.', cam:[-44, 2.6, -32], at:[-44, 4, S.z0 + 1], box:[-58, 0, S.z0, -30, 9, S.z0 + 2]},
     {id:'door', name:'Shop door', line:'The whole shop, end to end. Driving in comes later.', cam:[FD.x + 3, 5, ZF - 1.6], at:[0, 4.6, -20], box:[FD.x - FD.w/2, 0, ZF - .4, FD.x + FD.w/2, FD.h, ZF + .2]}
