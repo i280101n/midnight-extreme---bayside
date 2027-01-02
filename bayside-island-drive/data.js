@@ -1,22 +1,23 @@
 // Midnight Extreme: all balance numbers live here.
+// V2.1 (Jan 2): cars that have a real model show that model's real name, so the name on screen matches the car. Private test only.
 const CARS = [
-  {id:'sable', name:'Sable 24', note:'The Bayside fastback. A torquey 2.4 with no turbo yet. Build it before you swap it.', price:0, hp:205, kg:1200, cda:.65, mu:1.33, brk:1.06, drive:'FR', launch:.75, paint:'#eceaf0'},
+  {id:'sable', name:'Nissan Sileighty (S13)', note:'The Bayside fastback. A torquey 2.4 with no turbo yet. Build it before you swap it.', price:0, hp:205, kg:1200, cda:.65, mu:1.33, brk:1.06, drive:'FR', launch:.75, paint:'#eceaf0'},
   // Zero-cost demo entries use the normal garage ownership and tuning flow.
   {id:'fox50', name:'Mustang LX 5.0 · Fox Body', note:'American muscle · Civilian notchback. Short wheelbase, rear drive and a 5.0 V8.', price:0, hp:225, kg:1370, cda:.73, mu:1.34, brk:1.08, drive:'FR', launch:.78, paint:'#b81e32'},
   {id:'chevelle72', name:'1972 Chevelle SS', note:'American muscle · Big-block 454 V8, twin exhausts and four round taillights.', price:0, hp:270, kg:1710, cda:.8, mu:1.31, brk:1.04, drive:'FR', launch:.8, paint:'#2157a5'},
-  {id:'thistle', name:'Thistle R2', note:'Orchid runs one. Twin-rotor coupe that lives near redline and grips like it means it.', price:24000, hp:280, kg:1240, cda:.62, mu:1.45, brk:1.16, drive:'FR', launch:.8, paint:'#b8557a'},
-  {id:'boulder', name:'Boulder 396', note:'Nim’s kind of car. Old iron. A big V8, a long hood and no patience for corners.', price:44000, hp:410, kg:1720, cda:.76, mu:1.36, brk:1.08, drive:'FR', launch:.88, paint:'#3a2068'},
-  {id:'kestrel', name:'Kestrel 18', note:'Light rear-drive hatch. Slides easy, forgives a lot.', price:2500, hp:205, kg:1190, cda:0.66, mu:1.32, brk:1.05, drive:'FR', launch:0.72, paint:'#2877e7',},
-  {id:'tanuki', name:'Tanuki 16', note:'Boxy little two-door. Under a ton and always sideways.', price:4000, hp:170, kg:940, cda:0.67, mu:1.33, brk:1.05, drive:'FR', launch:0.74, paint:'#efe6d2',},
+  {id:'thistle', name:'Mazda RX-7 FC3S', note:'Orchid runs one. Twin-rotor coupe that lives near redline and grips like it means it.', price:24000, hp:280, kg:1240, cda:.62, mu:1.45, brk:1.16, drive:'FR', launch:.8, paint:'#b8557a'},
+  {id:'boulder', name:'Chevrolet Chevelle SS 454', note:'Nim’s kind of car. Old iron. A big V8, a long hood and no patience for corners.', price:44000, hp:410, kg:1720, cda:.76, mu:1.36, brk:1.08, drive:'FR', launch:.88, paint:'#3a2068'},
+  {id:'kestrel', name:'Nissan 180SX (S13) Rocket Bunny', note:'Light rear-drive hatch. Slides easy, forgives a lot.', price:2500, hp:205, kg:1190, cda:0.66, mu:1.32, brk:1.05, drive:'FR', launch:0.72, paint:'#2877e7',},
+  {id:'tanuki', name:'Honda Civic Type R (EK9)', note:'Boxy little two-door. Under a ton and always sideways.', price:4000, hp:170, kg:940, cda:0.67, mu:1.33, brk:1.05, drive:'FR', launch:0.74, paint:'#efe6d2',},
   {id:'pepper', name:'Pepper Hatch', note:'Front-drive pocket hatch. Pulls itself out of corners.', price:6000, hp:195, kg:1070, cda:0.64, mu:1.36, brk:1.08, drive:'FF', launch:0.7, paint:'#258889',},
   {id:'sparrow', name:'Sparrow S', note:'Tiny soft-top. Low power, pure balance.', price:7000, hp:190, kg:990, cda:0.6, mu:1.4, brk:1.1, drive:'FR', launch:0.76, paint:'#1d8a5a',},
   {id:'marlow', name:'Marlow Spyder', note:'Mid-engine roadster. Modest power, beautiful in the bends.', price:9000, hp:215, kg:1230, cda:0.62, mu:1.47, brk:1.18, drive:'MR', launch:0.84, paint:'#c9ced2',},
   {id:'otter', name:'Otter Wagon', note:'Turbo family wagon with grip at every corner. Nobody sees it coming.', price:12000, hp:265, kg:1470, cda:0.74, mu:1.38, brk:1.1, drive:'AWD', launch:0.96, paint:'#2a3a5c',},
-  {id:'lantern', name:'Lantern 20', note:'Turbo street coupe. The drift school favorite.', price:13500, hp:255, kg:1260, cda:0.65, mu:1.4, brk:1.12, drive:'FR', launch:0.8, paint:'#d8d3ee',},
-  {id:'dorado', name:'Dorado RS', note:'Turbo straight six with all-wheel grip. Launches hard.', price:15000, hp:280, kg:1420, cda:0.72, mu:1.38, brk:1.12, drive:'AWD', launch:0.95, paint:'#3f4a68',},
+  {id:'lantern', name:'BMW M3 (E46) Pandem', note:'Turbo street coupe. The drift school favorite.', price:13500, hp:255, kg:1260, cda:0.65, mu:1.4, brk:1.12, drive:'FR', launch:0.8, paint:'#d8d3ee',},
+  {id:'dorado', name:'Nissan Skyline GT-R (R32)', note:'Turbo straight six with all-wheel grip. Launches hard.', price:15000, hp:280, kg:1420, cda:0.72, mu:1.38, brk:1.12, drive:'AWD', launch:0.95, paint:'#3f4a68',},
   {id:'magpie', name:'Magpie Type 4', note:'Front-drive scalpel. Screams to redline.', price:18000, hp:245, kg:1100, cda:0.6, mu:1.45, brk:1.16, drive:'FF', launch:0.74, paint:'#f4f4f0',},
-  {id:'granite', name:'Granite 4', note:'Gravel-bred sedan with a big scoop and bigger torque.', price:22000, hp:305, kg:1400, cda:0.73, mu:1.43, brk:1.16, drive:'AWD', launch:1.0, paint:'#1f3fb0',},
-  {id:'koi', name:'Koi 13', note:'Curvy featherweight with a sky-high redline.', price:27000, hp:300, kg:1240, cda:0.57, mu:1.47, brk:1.18, drive:'FR', launch:0.78, paint:'#f59a18',},
+  {id:'granite', name:'Nissan Skyline GT-R (R34)', note:'Gravel-bred sedan with a big scoop and bigger torque.', price:22000, hp:305, kg:1400, cda:0.73, mu:1.43, brk:1.16, drive:'AWD', launch:1.0, paint:'#1f3fb0',},
+  {id:'koi', name:'Mazda RX-7 FD3S', note:'Curvy featherweight with a sky-high redline.', price:27000, hp:300, kg:1240, cda:0.57, mu:1.47, brk:1.18, drive:'FR', launch:0.78, paint:'#f59a18',},
   {id:'mako', name:'Mako R', note:'Low, balanced and happiest near redline.', price:30000, hp:310, kg:1240, cda:0.6, mu:1.46, brk:1.15, drive:'MR', launch:0.8, paint:'#c8102e',},
   {id:'regent', name:'Regent 45', note:'Big slammed luxury sedan. V8, no apologies.', price:34000, hp:345, kg:1700, cda:0.7, mu:1.42, brk:1.16, drive:'FR', launch:0.86, paint:'#101216',},
   {id:'heron', name:'Heron Six', note:'Long hood, short tail, six cylinders. Classic grand tourer shape.', price:40000, hp:345, kg:1420, cda:0.64, mu:1.47, brk:1.18, drive:'FR', launch:0.82, paint:'#8b1e2d',},
@@ -27,7 +28,7 @@ const CARS = [
   {id:'kaiju', name:'Kaiju X', note:'Modern monster. Heavy, computerised and absurdly fast.', price:105000, hp:520, kg:1680, cda:0.66, mu:1.6, brk:1.32, drive:'AWD', launch:1.05, paint:'#5c636b',},
   {id:'tempest', name:'Tempest V', note:'Mid-engine wedge. The loop is barely long enough.', price:150000, hp:560, kg:1390, cda:0.62, mu:1.62, brk:1.35, drive:'MR', launch:0.88, paint:'#f2b705',},
   {id:'button', name:'Button 64', note:'Kei coupe with a tiny turbo behind the seats. Laughably small, hard to catch in a bend.', price:3000, hp:125, kg:730, cda:.54, mu:1.4, brk:1.12, drive:'MR', launch:.84, paint:'#e85a9b',},
-  {id:'adler', name:'Adler 30', note:'Imported German two-door. Square shoulders, straight six, perfect manners.', price:16000, hp:250, kg:1270, cda:.68, mu:1.43, brk:1.18, drive:'FR', launch:.78, paint:'#651c30',},
+  {id:'adler', name:'BMW M3 (E36)', note:'Imported German two-door. Square shoulders, straight six, perfect manners.', price:16000, hp:250, kg:1270, cda:.68, mu:1.43, brk:1.18, drive:'FR', launch:.78, paint:'#651c30',},
   {id:'strasse', name:'Strasse Six', note:'Imported autobahn sedan. Heavy, calm and very quick above 200.', price:38000, hp:350, kg:1650, cda:.65, mu:1.46, brk:1.22, drive:'FR', launch:.84, paint:'#20304a',},
   {id:'falke', name:'Falke RR', note:'Imported coupe with the engine hung out back. Huge traction. Lift mid-corner and it bites.', price:52000, hp:380, kg:1340, cda:.6, mu:1.53, brk:1.3, drive:'RR', launch:1.02, paint:'#f2b705',}
 ].sort((a,b) => a.price - b.price);

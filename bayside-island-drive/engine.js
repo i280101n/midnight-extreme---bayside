@@ -516,17 +516,19 @@ function buildTruck(){const m=new Mesh(),w=1.2,k=[.015,.015,.018];m.box(-w,.75,-
 function inkCar(mesh){const d=mesh.d,nv=d.length/12,ids=new Map(),P=[],vn=[],idx=new Int32Array(nv),lines=new Mesh(),hull=new Mesh();
   for(let i=0;i<nv;i++){const o=i*12,k=Math.round(d[o]*400)+','+Math.round(d[o+1]*400)+','+Math.round(d[o+2]*400);let j=ids.get(k);if(j===undefined){j=P.length;ids.set(k,j);P.push([d[o],d[o+1],d[o+2]]);vn.push([0,0,0])}idx[i]=j}
   const E=new Map(),paint=m=>m===5||m===11;
-  for(let t=0;t+2<nv;t+=3){const I=[idx[t],idx[t+1],idx[t+2]];if(I[0]===I[1]||I[1]===I[2]||I[0]===I[2])continue;const c=V.cross(V.sub(P[I[1]],P[I[0]]),V.sub(P[I[2]],P[I[0]])),L=Math.hypot(...c);if(L<1e-8)continue;
+  for(let t=0;t+2<nv;t+=3){if(Math.round(d[t*12+9])===14)continue;const I=[idx[t],idx[t+1],idx[t+2]];if(I[0]===I[1]||I[1]===I[2]||I[0]===I[2])continue;const c=V.cross(V.sub(P[I[1]],P[I[0]]),V.sub(P[I[2]],P[I[0]])),L=Math.hypot(...c);if(L<1e-8)continue;
     let n=V.mul(c,1/L);const o=t*12,s=[d[o+3]+d[o+15]+d[o+27],d[o+4]+d[o+16]+d[o+28],d[o+5]+d[o+17]+d[o+29]];if(V.dot(n,s)<0)n=V.mul(n,-1);const m=Math.round(d[o+9]);
     for(let k=0;k<3;k++){vn[I[k]]=V.add(vn[I[k]],V.mul(n,L));const a=I[k],b=I[(k+1)%3],key=a<b?a*1e6+b:b*1e6+a;let e=E.get(key);if(!e)E.set(key,e=[]);e.push([n,m])}}
   const up=P.map((_,i)=>i),root=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i},keep=[];
-  for(const[key,f]of E){if(!f.some(q=>paint(q[1])))continue;const a=Math.floor(key/1e6),b=key%1e6,n0=f[0][0];
+  // V2.1: around a wheel arch the model draws its own clean lip line, so edges on the lip are left out here
+  const arch=mesh.arch||[],onLip=i=>arch.some(A=>P[i][0]*A.s>0&&Math.abs(Math.hypot(P[i][1]-A.cy,P[i][2]-A.z0)-A.R)<.07);
+  for(const[key,f]of E){if(!f.some(q=>paint(q[1])))continue;const a=Math.floor(key/1e6),b=key%1e6,n0=f[0][0];if(arch.length&&onLip(a)&&onLip(b))continue;
     if(f.length>1&&!f.some(q=>paint(q[1])!==paint(f[0][1]))&&!f.some(q=>V.dot(q[0],n0)<.82))continue;keep.push([a,b,f]);up[root(a)]=root(b)}
   const len={};for(const[a,b]of keep){const k=root(a);len[k]=(len[k]||0)+Math.hypot(...V.sub(P[a],P[b]))}
   const K=[.012,.008,.025];
   for(const[a,b,f]of keep){if(len[root(a)]<.3)continue;const n=V.norm(f.reduce((q,x)=>V.add(q,x[0]),[0,0,0])),dir=V.norm(V.sub(P[b],P[a])),s=V.norm(V.cross(dir,n)),q=V.mul(s,-1);if(!isFinite(s[0]))continue;
     for(const[p,e]of[[a,s],[b,s],[b,q],[a,s],[b,q],[a,q]])lines.v(P[p],e,K,14)}
-  for(let i=0;i<nv;i++){const n=V.norm(vn[idx[i]]),o=i*12;hull.v([d[o],d[o+1],d[o+2]],isFinite(n[0])?n:[0,1,0],K,14)}
+  for(let i=0;i<nv;i++){if(Math.round(d[i*12+9])===14)continue;const n=V.norm(vn[idx[i]]),o=i*12;hull.v([d[o],d[o+1],d[o+2]],isFinite(n[0])?n:[0,1,0],K,14)}
   return{lines,hull}}
 
 // ---------- renderer ----------
@@ -536,12 +538,15 @@ class Renderer {
     const fs=`precision highp float;varying vec3 W,N,C,O;varying float T;varying vec2 U;uniform vec3 eye,fog,tint,HP,HD,fwd;uniform float ink;uniform sampler2D tex;uniform float lamp,cs,brake,hl,tun,fd,time,tod,wet,show;
     float h1(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}
     // Broad value groups retain the atlas paint hue and leave lamps unquantized.
+    // V2.1 (Jan 2): true cel paint. Three flat tones plus a small lit cap, with crisp steps, like Auto Modellista:
+    // a cool shadow, the body colour, and a warm lit side. No smooth gradient left over, no gloss.
     vec3 celLight(vec3 light){
-      float y=dot(light,vec3(.25,.65,.10));
-      float band=.13+.24*smoothstep(.23,.26,y)+.33*smoothstep(.49,.53,y)
-                  +.47*smoothstep(.89,.94,y)+.38*smoothstep(1.42,1.5,y);
-      vec3 grade=mix(vec3(.54,.58,1.16),vec3(1.08,.96,.93),smoothstep(.26,.77,y));
-      return mix(light,grade*band,.72);
+      float y=dot(light,vec3(.25,.65,.10)),w=.012;
+      float s1=smoothstep(.27-w,.27+w,y),s2=smoothstep(.62-w,.62+w,y),s3=smoothstep(1.2-w,1.2+w,y);
+      float band=mix(mix(mix(.36,.66,s1),.92,s2),1.1,s3);
+      vec3 grade=mix(mix(vec3(.62,.64,1.12),vec3(1.,.98,1.02),s1),vec3(1.06,.98,.92),s2);
+      vec3 hue=light/max(y,.001);hue=mix(vec3(1.),hue/max(max(hue.x,max(hue.y,hue.z)),.001),.25);
+      return grade*hue*band;
     }
     // Manga shading: inked strokes in the half shadow, thin where the light ends and thicker toward the dark side.
     // They are fixed to the car, and the spacing doubles with distance so they never turn to noise.

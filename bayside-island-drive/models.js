@@ -120,9 +120,23 @@ const CarModels = (() => {
     for (const t of T) t.k === 'body' || t.k === 'other' ? split(t, 12) : out.push(t);
     for (const t of out){ if (t.k !== 'body' && t.k !== 'other') continue;
       if (dark(t) && t.p.some(p => near(p, 2.1) || p[1] < .42)) t.p = t.p.map(p => { const s = p[0] > 0 ? 1 : -1, x = Math.abs(p[0]); if (x < .45) return p; const f = paint(p, s); return f !== null && x > f - .05 && x < f + .14 ? [s*(f - .05), p[1], p[2]] : p; });
-      t.p = t.p.map(p => { const x = Math.abs(p[0]); for (const z0 of wz){ if (x < (z0 > 0 ? wf : wx) - .2) continue; const y = p[1] - cy, z = p[2] - z0, l = Math.hypot(y, z); if (l >= R) continue;
-          if (y <= 0) return [p[0], p[1], z0 + (z < 0 ? -1 : 1)*R]; const k = R/Math.max(l, 1e-4); return [p[0], cy + y*k, z0 + z*k]; } return p; }); }
-    return out.filter(t => area(t) > 1e-7);
+      const p0 = t.p; t.p = t.p.map(p => { const x = Math.abs(p[0]); for (const z0 of wz){ if (x < (z0 > 0 ? wf : wx) - .2) continue; const y = p[1] - cy, z = p[2] - z0, l = Math.hypot(y, z); if (l >= R) continue;
+          if (y <= 0) return [p[0], p[1], z0 + (z < 0 ? -1 : 1)*R]; const k = R/Math.max(l, 1e-4); return [p[0], cy + y*k, z0 + z*k]; } return p; }); if (t.p.some((q, i) => q !== p0[i])) t.mv = 1; }
+    // V2.1 (Jan 2): panels bent onto the arch circle kept the normals of their old shape, so the cel bands broke into dark
+    // flecks along the lip. Give every bent panel fresh normals from its new shape, smoothed with its neighbours.
+    { const nk = p => Math.round(p[0]*80) + ',' + Math.round(p[1]*80) + ',' + Math.round(p[2]*80), acc = new Map();
+      for (const t of out) if (t.mv || (t.p.some(p => wz.some(z0 => Math.abs(Math.hypot(p[1] - cy, p[2] - z0) - R) < .05)))){ t.mv = 1; const [a,b,c] = t.p, u = [b[0]-a[0], b[1]-a[1], b[2]-a[2]], v = [c[0]-a[0], c[1]-a[1], c[2]-a[2]];
+        let f = [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]]; const o = t.n ? t.n.reduce((q, n) => [q[0]+n[0], q[1]+n[1], q[2]+n[2]], [0,0,0]) : f; if (f[0]*o[0] + f[1]*o[1] + f[2]*o[2] < 0) f = f.map(x => -x);
+        for (const p of t.p){ const k = nk(p) + t.k; const q = acc.get(k) || [0,0,0]; acc.set(k, [q[0]+f[0], q[1]+f[1], q[2]+f[2]]); } }
+      for (const t of out) if (t.mv) t.n = t.p.map(p => acc.get(nk(p) + t.k)); }
+    // V2.1 (Jan 2): dark liner slivers that still sit outside the paint around an arch read as chips in the bodywork; drop them
+    const kept = out.filter(t => { if (area(t) <= 1e-7) return false; if (!dark(t)) return true; const c = [0,1,2].map(k => (t.p[0][k] + t.p[1][k] + t.p[2][k])/3);
+      if (c[1] < cy - .02 || !wz.some(z0 => Math.hypot(c[1] - cy, c[2] - z0) < R*2.4)) return true; const f = paint(c, c[0] > 0 ? 1 : -1); return f === null || Math.abs(c[0]) <= f + .003; });
+    // and the arch lip itself gets one clean ink line that follows the paint, so the outline traces the real fender shape
+    kept.arcs = []; for (const z0 of wz) for (const s of [1, -1]){ const pts = [];
+      for (let i = 0; i <= 40; i++){ const a = -.12 + i*(Math.PI + .24)/40, y = cy + Math.sin(a)*R*1.004, z = z0 + Math.cos(a)*R*1.004, f = paint([0, y, z], s); pts.push(f === null ? null : [s*(f + .004), y, z]); }
+      kept.arcs.push({pts, cy, z0, s, R}); }
+    return kept;
   }
 
   // tris: from triangles(). length: real car length in metres. o.yaw: extra turn (radians) if the nose ends up backwards.
@@ -173,7 +187,7 @@ const CarModels = (() => {
     } else if (fallback){ ({wx, wf, wz, r} = fallback); } else { r = .3; wz = [-length*.3, length*.3]; wx = wf = e.d[0]*.4; }
     // some files hide the tyre in another part: o.r gives the real tyre radius, and whatever sits inside it goes too
     if (o.r){ for (const t of T) if (t.k === 'other' && wz.some(z0 => t.p.every(p => Math.hypot(p[1] - o.r, p[2] - z0) < o.r*1.12 && Math.abs(p[0]) > wx - .22))) t.k = 'wheel'; r = o.r; }
-    if (T.length > 500) T = cleanArches(T, wz, wx, wf, r);
+    let arcs = []; if (T.length > 500){ T = cleanArches(T, wz, wx, wf, r); arcs = T.arcs || []; }
     // 7. into the engine mesh: paint 5 (tinted), glass 6, tail 8, headlamps glow 1, the rest matt 0 in its own colour
     // lamp lenses: the front ones glow white, the rear ones are tail lamps (they brighten when braking)
     for (const t of T) if (t.k === 'lamp') t.k = (t.p[0][2] + t.p[1][2] + t.p[2][2])/3 > 0 ? 'head' : 'tail';
@@ -182,6 +196,11 @@ const CarModels = (() => {
       if (!isFinite(fn[0])) continue; const mt = MAT[t.k], col = t.k === 'head' ? [1.6,1.5,1.3] : t.k === 'tail' ? [1.4,.08,.05] : t.k === 'amber' ? [1.5,.55,.05] : t.k === 'glass' ? [.05,.06,.08] : t.col.map(v => Math.pow(Math.min(1, v), .9));
       for (let k = 0; k < 3; k++){ const n = t.n ? V.norm(t.n[k]) : fn; m.v(t.p[k], isFinite(n[0]) ? n : fn, col, mt); } tri++; }
     const fender = z0 => { let x = 0; for (const t of T) if (t.k === 'body' || t.k === 'other') for (const p of t.p) if (Math.abs(p[2] - z0) < r*.9 && p[1] > r*1.25 && p[1] < r*2.5) x = Math.max(x, Math.abs(p[0])); return x; }, fr = fender(wz[0]), ff = fender(wz[1]);
+    // the arch lines: ink strips (material 14) along each lip; the outline pass leaves its own ragged edges there alone
+    const K = [.012, .008, .025]; m.arch = [];
+    for (const A of arcs){ m.arch.push({s:A.s, cy:A.cy, z0:A.z0, R:A.R}); for (let i = 0; i + 1 < A.pts.length; i++){ const a = A.pts[i], b = A.pts[i + 1]; if (!a || !b) continue;
+        const rad = p => V.norm([0, p[1] - A.cy, p[2] - A.z0]), ra = rad(a), rb = rad(b), na = V.mul(ra, -1), nb = V.mul(rb, -1);
+        for (const [p, e] of [[a, ra], [b, rb], [b, nb], [a, ra], [b, nb], [a, na]]) m.v(p, e, K, 14); } }
     return {mesh:m, tex:null, fr, ff, wx, wf, wz, L:e.d[2], W:e.d[0], H:e.d[1], r, ink:0, model:true, tris:tri};
   }
 
