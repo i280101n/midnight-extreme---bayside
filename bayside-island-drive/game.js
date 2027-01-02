@@ -778,6 +778,8 @@ function nextThumb(){
   if (u){ im.src = u; im.removeAttribute('data-th'); }
 }
 const boostText = o => { const a = psiOf(o.lv, o.st), b = safePsi(o.lv); return a.toFixed(1) + ' psi' + (a > b ? ', over the safe ' + b : ''); };
+// DEV MODE MENU: this garage menu (Cars / Parts / Setup tabs) is for car R&D only. When Bayside Motors in the 369
+// custom shop (hangar) is built, these menus move into that in-world shop. Keep car data in data.js / models.js, not here.
 function draw(){
   refreshThumbs();
   $('gcp').textContent = cash(G.cp); document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab)); const o = own(), n = leaders(G); let h = '';
